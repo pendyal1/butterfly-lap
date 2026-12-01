@@ -1,0 +1,891 @@
+{
+  "training": {
+    "medium": {
+      "intercept": 86.04984444444445,
+      "slope": 0.06139999999999996,
+      "training_laps": [
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ]
+    },
+    "hard": {
+      "intercept": 85.78445454545454,
+      "slope": 0.031181818181817814,
+      "training_laps": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34
+      ]
+    }
+  },
+  "heldout": [
+    {
+      "lap": 16,
+      "observed": 87.155,
+      "predicted": 86.970844,
+      "error": -0.184156
+    },
+    {
+      "lap": 17,
+      "observed": 87.67,
+      "predicted": 87.032244,
+      "error": -0.637756
+    },
+    {
+      "lap": 18,
+      "observed": 87.498,
+      "predicted": 87.093644,
+      "error": -0.404356
+    },
+    {
+      "lap": 22,
+      "observed": 85.742,
+      "predicted": 85.815636,
+      "error": 0.073636
+    },
+    {
+      "lap": 23,
+      "observed": 85.807,
+      "predicted": 85.846818,
+      "error": 0.039818
+    },
+    {
+      "lap": 24,
+      "observed": 85.933,
+      "predicted": 85.878,
+      "error": -0.055
+    },
+    {
+      "lap": 35,
+      "observed": 85.85,
+      "predicted": 86.221,
+      "error": 0.371
+    },
+    {
+      "lap": 36,
+      "observed": 85.631,
+      "predicted": 86.252182,
+      "error": 0.621182
+    },
+    {
+      "lap": 37,
+      "observed": 85.671,
+      "predicted": 86.283364,
+      "error": 0.612364
+    }
+  ],
+  "heldout_mae_seconds": 0.333252,
+  "heldout_rmse_seconds": 0.40997,
+  "heldout_max_absolute_error_seconds": 0.637756,
+  "baseline_max_error_seconds": 0.0,
+  "baseline_tolerance_seconds": 0.001,
+  "source_max_sum_vs_timestamp_drift_seconds": 0.149,
+  "warning": "Identity is guaranteed by residual replay, not independent predictive validation. Held-out lap error is for clean pace; it does not validate an alternate pit strategy.",
+  "reference_results": {
+    "search_pit_duration": {
+      "baseline_gap": 0.718,
+      "minimum_change": 0.728515625,
+      "exact_duration_threshold": 0.7280001735687256,
+      "trace": [
+        {
+          "change": 0,
+          "gap": 0.718,
+          "achieves": false
+        },
+        {
+          "change": 2.0,
+          "gap": -1.282,
+          "achieves": true
+        },
+        {
+          "change": 1.0,
+          "gap": -0.282,
+          "achieves": true
+        },
+        {
+          "change": 0.5,
+          "gap": 0.218,
+          "achieves": false
+        },
+        {
+          "change": 0.75,
+          "gap": -0.032,
+          "achieves": true
+        },
+        {
+          "change": 0.625,
+          "gap": 0.093,
+          "achieves": false
+        },
+        {
+          "change": 0.6875,
+          "gap": 0.0305,
+          "achieves": false
+        },
+        {
+          "change": 0.71875,
+          "gap": -0.00075,
+          "achieves": false
+        },
+        {
+          "change": 0.734375,
+          "gap": -0.016375,
+          "achieves": true
+        },
+        {
+          "change": 0.726562,
+          "gap": -0.008562,
+          "achieves": false
+        },
+        {
+          "change": 0.730469,
+          "gap": -0.012469,
+          "achieves": true
+        },
+        {
+          "change": 0.728516,
+          "gap": -0.010515,
+          "achieves": true
+        },
+        {
+          "change": 0.727539,
+          "gap": -0.009539,
+          "achieves": false
+        }
+      ],
+      "curve": [
+        {
+          "change": 0.0,
+          "gap": 0.718
+        },
+        {
+          "change": 0.02,
+          "gap": 0.698
+        },
+        {
+          "change": 0.04,
+          "gap": 0.678
+        },
+        {
+          "change": 0.06,
+          "gap": 0.658
+        },
+        {
+          "change": 0.08,
+          "gap": 0.638
+        },
+        {
+          "change": 0.1,
+          "gap": 0.618
+        },
+        {
+          "change": 0.12,
+          "gap": 0.598
+        },
+        {
+          "change": 0.14,
+          "gap": 0.578
+        },
+        {
+          "change": 0.16,
+          "gap": 0.558
+        },
+        {
+          "change": 0.18,
+          "gap": 0.538
+        },
+        {
+          "change": 0.2,
+          "gap": 0.518
+        },
+        {
+          "change": 0.22,
+          "gap": 0.498
+        },
+        {
+          "change": 0.24,
+          "gap": 0.478
+        },
+        {
+          "change": 0.26,
+          "gap": 0.458
+        },
+        {
+          "change": 0.28,
+          "gap": 0.438
+        },
+        {
+          "change": 0.3,
+          "gap": 0.418
+        },
+        {
+          "change": 0.32,
+          "gap": 0.398
+        },
+        {
+          "change": 0.34,
+          "gap": 0.378
+        },
+        {
+          "change": 0.36,
+          "gap": 0.358
+        },
+        {
+          "change": 0.38,
+          "gap": 0.338
+        },
+        {
+          "change": 0.4,
+          "gap": 0.318
+        },
+        {
+          "change": 0.42,
+          "gap": 0.298
+        },
+        {
+          "change": 0.44,
+          "gap": 0.278
+        },
+        {
+          "change": 0.46,
+          "gap": 0.258
+        },
+        {
+          "change": 0.48,
+          "gap": 0.238
+        },
+        {
+          "change": 0.5,
+          "gap": 0.218
+        },
+        {
+          "change": 0.52,
+          "gap": 0.198
+        },
+        {
+          "change": 0.54,
+          "gap": 0.178
+        },
+        {
+          "change": 0.56,
+          "gap": 0.158
+        },
+        {
+          "change": 0.58,
+          "gap": 0.138
+        },
+        {
+          "change": 0.6,
+          "gap": 0.118
+        },
+        {
+          "change": 0.62,
+          "gap": 0.098
+        },
+        {
+          "change": 0.64,
+          "gap": 0.078
+        },
+        {
+          "change": 0.66,
+          "gap": 0.058
+        },
+        {
+          "change": 0.68,
+          "gap": 0.038
+        },
+        {
+          "change": 0.7,
+          "gap": 0.018
+        },
+        {
+          "change": 0.72,
+          "gap": -0.002
+        },
+        {
+          "change": 0.74,
+          "gap": -0.022
+        },
+        {
+          "change": 0.76,
+          "gap": -0.042
+        },
+        {
+          "change": 0.78,
+          "gap": -0.062
+        },
+        {
+          "change": 0.8,
+          "gap": -0.082
+        },
+        {
+          "change": 0.82,
+          "gap": -0.102
+        },
+        {
+          "change": 0.84,
+          "gap": -0.122
+        },
+        {
+          "change": 0.86,
+          "gap": -0.142
+        },
+        {
+          "change": 0.88,
+          "gap": -0.162
+        },
+        {
+          "change": 0.9,
+          "gap": -0.182
+        },
+        {
+          "change": 0.92,
+          "gap": -0.202
+        },
+        {
+          "change": 0.94,
+          "gap": -0.222
+        },
+        {
+          "change": 0.96,
+          "gap": -0.242
+        },
+        {
+          "change": 0.98,
+          "gap": -0.262
+        },
+        {
+          "change": 1.0,
+          "gap": -0.282
+        },
+        {
+          "change": 1.02,
+          "gap": -0.302
+        },
+        {
+          "change": 1.04,
+          "gap": -0.322
+        },
+        {
+          "change": 1.06,
+          "gap": -0.342
+        },
+        {
+          "change": 1.08,
+          "gap": -0.362
+        },
+        {
+          "change": 1.1,
+          "gap": -0.382
+        },
+        {
+          "change": 1.12,
+          "gap": -0.402
+        },
+        {
+          "change": 1.14,
+          "gap": -0.422
+        },
+        {
+          "change": 1.16,
+          "gap": -0.442
+        },
+        {
+          "change": 1.18,
+          "gap": -0.462
+        },
+        {
+          "change": 1.2,
+          "gap": -0.482
+        },
+        {
+          "change": 1.22,
+          "gap": -0.502
+        },
+        {
+          "change": 1.24,
+          "gap": -0.522
+        },
+        {
+          "change": 1.26,
+          "gap": -0.542
+        },
+        {
+          "change": 1.28,
+          "gap": -0.562
+        },
+        {
+          "change": 1.3,
+          "gap": -0.582
+        },
+        {
+          "change": 1.32,
+          "gap": -0.602
+        },
+        {
+          "change": 1.34,
+          "gap": -0.622
+        },
+        {
+          "change": 1.36,
+          "gap": -0.642
+        },
+        {
+          "change": 1.38,
+          "gap": -0.662
+        },
+        {
+          "change": 1.4,
+          "gap": -0.682
+        },
+        {
+          "change": 1.42,
+          "gap": -0.702
+        },
+        {
+          "change": 1.44,
+          "gap": -0.722
+        },
+        {
+          "change": 1.46,
+          "gap": -0.742
+        },
+        {
+          "change": 1.48,
+          "gap": -0.762
+        },
+        {
+          "change": 1.5,
+          "gap": -0.782
+        },
+        {
+          "change": 1.52,
+          "gap": -0.802
+        },
+        {
+          "change": 1.54,
+          "gap": -0.822
+        },
+        {
+          "change": 1.56,
+          "gap": -0.842
+        },
+        {
+          "change": 1.58,
+          "gap": -0.862
+        },
+        {
+          "change": 1.6,
+          "gap": -0.882
+        },
+        {
+          "change": 1.62,
+          "gap": -0.902
+        },
+        {
+          "change": 1.64,
+          "gap": -0.922
+        },
+        {
+          "change": 1.66,
+          "gap": -0.942
+        },
+        {
+          "change": 1.68,
+          "gap": -0.962
+        },
+        {
+          "change": 1.7,
+          "gap": -0.982
+        },
+        {
+          "change": 1.72,
+          "gap": -1.002
+        },
+        {
+          "change": 1.74,
+          "gap": -1.022
+        },
+        {
+          "change": 1.76,
+          "gap": -1.042
+        },
+        {
+          "change": 1.78,
+          "gap": -1.062
+        },
+        {
+          "change": 1.8,
+          "gap": -1.082
+        },
+        {
+          "change": 1.82,
+          "gap": -1.102
+        },
+        {
+          "change": 1.84,
+          "gap": -1.122
+        },
+        {
+          "change": 1.86,
+          "gap": -1.142
+        },
+        {
+          "change": 1.88,
+          "gap": -1.162
+        },
+        {
+          "change": 1.9,
+          "gap": -1.182
+        },
+        {
+          "change": 1.92,
+          "gap": -1.202
+        },
+        {
+          "change": 1.94,
+          "gap": -1.222
+        },
+        {
+          "change": 1.96,
+          "gap": -1.242
+        },
+        {
+          "change": 1.98,
+          "gap": -1.262
+        },
+        {
+          "change": 2.0,
+          "gap": -1.282
+        }
+      ],
+      "robustness": {
+        "seed": 4570,
+        "samples": 400,
+        "scenario_success_fraction": 0.4725,
+        "gap_p05": -0.40198,
+        "gap_p95": 0.41014,
+        "envelope": [
+          {
+            "lap": 14,
+            "low": 1.828,
+            "high": 1.828
+          },
+          {
+            "lap": 15,
+            "low": 0.845,
+            "high": 0.845
+          },
+          {
+            "lap": 16,
+            "low": 0.707,
+            "high": 0.707
+          },
+          {
+            "lap": 17,
+            "low": 0.668,
+            "high": 0.668
+          },
+          {
+            "lap": 18,
+            "low": 0.595,
+            "high": 0.595
+          },
+          {
+            "lap": 19,
+            "low": -3.66624,
+            "high": -3.53089
+          },
+          {
+            "lap": 20,
+            "low": -19.39349,
+            "high": -19.12278
+          },
+          {
+            "lap": 21,
+            "low": -0.44625,
+            "high": -0.04019
+          },
+          {
+            "lap": 22,
+            "low": -0.08749,
+            "high": 0.45392
+          },
+          {
+            "lap": 23,
+            "low": -0.38474,
+            "high": 0.29203
+          },
+          {
+            "lap": 24,
+            "low": -0.40198,
+            "high": 0.41014
+          }
+        ],
+        "scenarios": [
+          {
+            "degradation": 0.5,
+            "compound_offset": -0.5,
+            "gap": -0.010515,
+            "achieves": true
+          },
+          {
+            "degradation": 0.5,
+            "compound_offset": 0,
+            "gap": -0.010515,
+            "achieves": true
+          },
+          {
+            "degradation": 0.5,
+            "compound_offset": 0.5,
+            "gap": -0.010515,
+            "achieves": true
+          },
+          {
+            "degradation": 1.0,
+            "compound_offset": -0.5,
+            "gap": -0.010515,
+            "achieves": true
+          },
+          {
+            "degradation": 1.0,
+            "compound_offset": 0,
+            "gap": -0.010515,
+            "achieves": true
+          },
+          {
+            "degradation": 1.0,
+            "compound_offset": 0.5,
+            "gap": -0.010515,
+            "achieves": true
+          },
+          {
+            "degradation": 1.5,
+            "compound_offset": -0.5,
+            "gap": -0.010515,
+            "achieves": true
+          },
+          {
+            "degradation": 1.5,
+            "compound_offset": 0,
+            "gap": -0.010515,
+            "achieves": true
+          },
+          {
+            "degradation": 1.5,
+            "compound_offset": 0.5,
+            "gap": -0.010515,
+            "achieves": true
+          }
+        ],
+        "interpretation": "Fraction of assumed scenarios meeting the objective; not a real-world probability.",
+        "sampling_assumptions": {
+          "net_slope_multiplier": "selected \u00b10.5, clipped to [0,2], uniform",
+          "hard_compound_offset_seconds": "uniform [-0.5,0.5]",
+          "pit_loss_shift_seconds": "uniform [-1,1], cancels after both stops complete",
+          "checkpoint_error_seconds": "normal mean 0, standard deviation 0.25"
+        }
+      }
+    },
+    "search_pit_timing": {
+      "baseline_gap": 0.718,
+      "minimum_change": 19,
+      "exact_duration_threshold": null,
+      "trace": [
+        {
+          "change": 20,
+          "gap": 0.718,
+          "achieves": false
+        },
+        {
+          "change": 19,
+          "gap": -0.589262,
+          "achieves": true
+        },
+        {
+          "change": 21,
+          "gap": 2.117845,
+          "achieves": false
+        },
+        {
+          "change": 18,
+          "gap": -1.803943,
+          "achieves": true
+        },
+        {
+          "change": 22,
+          "gap": 3.610271,
+          "achieves": false
+        }
+      ],
+      "curve": [
+        {
+          "change": 18,
+          "gap": -1.803943,
+          "achieves": true
+        },
+        {
+          "change": 19,
+          "gap": -0.589262,
+          "achieves": true
+        },
+        {
+          "change": 20,
+          "gap": 0.718,
+          "achieves": false
+        },
+        {
+          "change": 21,
+          "gap": 2.117845,
+          "achieves": false
+        },
+        {
+          "change": 22,
+          "gap": 3.610271,
+          "achieves": false
+        }
+      ],
+      "robustness": {
+        "seed": 4570,
+        "samples": 400,
+        "scenario_success_fraction": 0.9,
+        "gap_p05": -1.29057,
+        "gap_p95": 0.12106,
+        "envelope": [
+          {
+            "lap": 14,
+            "low": 1.828,
+            "high": 1.828
+          },
+          {
+            "lap": 15,
+            "low": 0.845,
+            "high": 0.845
+          },
+          {
+            "lap": 16,
+            "low": 0.707,
+            "high": 0.707
+          },
+          {
+            "lap": 17,
+            "low": 0.668,
+            "high": 0.668
+          },
+          {
+            "lap": 18,
+            "low": 0.595,
+            "high": 0.595
+          },
+          {
+            "lap": 19,
+            "low": -0.1196,
+            "high": 0.78295
+          },
+          {
+            "lap": 20,
+            "low": -1.47743,
+            "high": 0.20989
+          },
+          {
+            "lap": 21,
+            "low": -1.65888,
+            "high": -0.24892
+          },
+          {
+            "lap": 22,
+            "low": -1.18683,
+            "high": 0.20363
+          },
+          {
+            "lap": 23,
+            "low": -1.37124,
+            "high": 0.01402
+          },
+          {
+            "lap": 24,
+            "low": -1.29057,
+            "high": 0.12106
+          }
+        ],
+        "scenarios": [
+          {
+            "degradation": 0.5,
+            "compound_offset": -0.5,
+            "gap": -0.568326,
+            "achieves": true
+          },
+          {
+            "degradation": 0.5,
+            "compound_offset": 0,
+            "gap": -0.068326,
+            "achieves": true
+          },
+          {
+            "degradation": 0.5,
+            "compound_offset": 0.5,
+            "gap": 0.431674,
+            "achieves": false
+          },
+          {
+            "degradation": 1.0,
+            "compound_offset": -0.5,
+            "gap": -1.089262,
+            "achieves": true
+          },
+          {
+            "degradation": 1.0,
+            "compound_offset": 0,
+            "gap": -0.589262,
+            "achieves": true
+          },
+          {
+            "degradation": 1.0,
+            "compound_offset": 0.5,
+            "gap": -0.089262,
+            "achieves": true
+          },
+          {
+            "degradation": 1.5,
+            "compound_offset": -0.5,
+            "gap": -1.610199,
+            "achieves": true
+          },
+          {
+            "degradation": 1.5,
+            "compound_offset": 0,
+            "gap": -1.110199,
+            "achieves": true
+          },
+          {
+            "degradation": 1.5,
+            "compound_offset": 0.5,
+            "gap": -0.610199,
+            "achieves": true
+          }
+        ],
+        "interpretation": "Fraction of assumed scenarios meeting the objective; not a real-world probability.",
+        "sampling_assumptions": {
+          "net_slope_multiplier": "selected \u00b10.5, clipped to [0,2], uniform",
+          "hard_compound_offset_seconds": "uniform [-0.5,0.5]",
+          "pit_loss_shift_seconds": "uniform [-1,1], cancels after both stops complete",
+          "checkpoint_error_seconds": "normal mean 0, standard deviation 0.25"
+        }
+      }
+    }
+  }
+}

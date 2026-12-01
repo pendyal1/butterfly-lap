@@ -1,0 +1,64 @@
+{
+  "session_key": 9157,
+  "race": "Italian Grand Prix 2023",
+  "retrieved_at": "2026-12-01T01:55:00Z",
+  "retrieval_note": "OpenF1 API JSON retrieved via web connector; original rows retained. Timestamp is collection-session approximation.",
+  "source_terms": "https://openf1.org/",
+  "usage": "Non-commercial educational fan research; attribution provided; no ownership of F1 data claimed.",
+  "records": [
+    {
+      "file": "raw/drivers55.json",
+      "url": "https://api.openf1.org/v1/drivers?session_key=9157&driver_number=55",
+      "records": 1,
+      "sha256": "a312ae7b2200c0c32d91601951536b20171c34f4b2683c87be8f8bb9cf98cfcf"
+    },
+    {
+      "file": "raw/laps16.json",
+      "url": "https://api.openf1.org/v1/laps?session_key=9157&driver_number=16",
+      "records": 52,
+      "sha256": "9e47f0a2b089796dde944be45e48c5531c712cf87522868b72ba119fc57d8fa0"
+    },
+    {
+      "file": "raw/laps55.json",
+      "url": "https://api.openf1.org/v1/laps?session_key=9157&driver_number=55",
+      "records": 52,
+      "sha256": "f88f9fc5b4997a5b1eb53d5b53bd56cf9e704bf0c684cf5d8c5bdb77c2847f45"
+    },
+    {
+      "file": "raw/pit16.json",
+      "url": "https://api.openf1.org/v1/pit?session_key=9157&driver_number=16",
+      "records": 1,
+      "sha256": "3a05e187987b554dd265a97ed417a59a275742395dca2212f07e1b982ec43f0e"
+    },
+    {
+      "file": "raw/pit55.json",
+      "url": "https://api.openf1.org/v1/pit?session_key=9157&driver_number=55",
+      "records": 1,
+      "sha256": "d0f46a9647f0ed7bfb2b34e73f92a6414d0bc8fa1c5d08df10d09428cbff9671"
+    },
+    {
+      "file": "raw/race_control.json",
+      "url": "https://api.openf1.org/v1/race_control?session_key=9157",
+      "records": 45,
+      "sha256": "14a81a134a2b925f6844175f579bbe53c44567bbf956d0ddb876cde0579f55b1"
+    },
+    {
+      "file": "raw/stints16.json",
+      "url": "https://api.openf1.org/v1/stints?session_key=9157&driver_number=16",
+      "records": 2,
+      "sha256": "f985cfb539ce7b41e9b84c1441b780cab83a35c9de03076e6db019b1442ac027"
+    },
+    {
+      "file": "raw/stints55.json",
+      "url": "https://api.openf1.org/v1/stints?session_key=9157&driver_number=55",
+      "records": 2,
+      "sha256": "ec8538fa2a9c2aa39e864b709eae0dc5f81a310f035f9b4e567d2e69a9e82696"
+    },
+    {
+      "file": "raw/weather.json",
+      "url": "https://api.openf1.org/v1/weather?session_key=9157",
+      "records": 156,
+      "sha256": "a30a74944dea30a7e537a9a9d45710ea6740bd7512496eae981edbcb0a915d5a"
+    }
+  ]
+}

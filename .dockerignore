@@ -1,0 +1,9 @@
+.git
+.venv
+.cache
+tests
+docs
+artifacts
+*.zip
+*.log
+__pycache__

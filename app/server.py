@@ -1,0 +1,174 @@
+"""Small single-origin HTTP app; local stdlib runner and Cloud Run function adapter."""
+from __future__ import annotations
+
+import json
+import mimetypes
+import os
+import threading
+import time
+from collections import OrderedDict, defaultdict, deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse
+
+from app.agent import AgentUnavailable, interpret, run_analysis
+from app.model import ROOT, Objective, dataset, robustness, search, trajectory
+
+STATIC = ROOT / 'static'
+LOCK = threading.Lock()
+SLOTS = threading.BoundedSemaphore(3)
+RATE = defaultdict(deque)
+CACHE = OrderedDict()
+GLOBAL_CALLS = deque()
+
+
+def allow(key):
+    now = time.monotonic()
+    with LOCK:
+        # Bound cardinality. Cloud Run X-Forwarded-For is not trusted for auth or security.
+        if len(RATE) > 2000:
+            RATE.clear()
+        q = RATE[key]
+        while q and q[0] < now - 600:
+            q.popleft()
+        while GLOBAL_CALLS and GLOBAL_CALLS[0] < now - 3600:
+            GLOBAL_CALLS.popleft()
+        if len(q) >= 12 or len(GLOBAL_CALLS) >= 100:
+            return False
+        q.append(now)
+        GLOBAL_CALLS.append(now)
+        return True
+
+
+def cached(key, calculate):
+    with LOCK:
+        hit = CACHE.get(key)
+        if hit and hit[0] > time.monotonic() - 3600:
+            CACHE.move_to_end(key)
+            return hit[1]
+    answer = calculate()
+    with LOCK:
+        CACHE[key] = (time.monotonic(), answer)
+        while len(CACHE) > 128:
+            CACHE.popitem(last=False)
+    return answer
+
+
+def encoded(data):
+    return json.dumps(data, allow_nan=False).encode()
+
+
+def dispatch(method, path, body=b'', identity='local'):
+    path = urlparse(path).path
+    if method == 'GET':
+        if path == '/health':
+            return 200, 'application/json', encoded({'status':'ok','service':'butterfly-lap','dataset':'monza-2023-v1'})
+        if path == '/api/dataset':
+            return 200, 'application/json', encoded(dataset())
+        if path == '/api/reference':
+            return 200, 'application/json', encoded(list(run_analysis({},reference=True))[-1]['result'])
+        relative = 'index.html' if path == '/' else path.lstrip('/')
+        file = (STATIC / relative).resolve()
+        if not file.is_relative_to(STATIC.resolve()) or not file.is_file():
+            return 404, 'application/json', encoded({'error':'Not found'})
+        return 200, mimetypes.guess_type(file)[0] or 'application/octet-stream', file.read_bytes()
+    if method != 'POST' or path not in ('/api/interpret','/api/analyze','/api/explore'):
+        return 404, 'application/json', encoded({'error':'Not found'})
+    if len(body) > 4096:
+        return 413, 'application/json', encoded({'error':'Request too large'})
+    try:
+        data = json.loads(body)
+        if not isinstance(data,dict):
+            raise ValueError('Request must be a JSON object.')
+        if path == '/api/explore':
+            obj = Objective.parse(data.get('objective',{}))
+            change = data.get('change',0 if obj.tool=='search_pit_duration' else 20)
+            points = trajectory(obj,change)
+            return 200,'application/json',encoded({'trajectory':points,'sensitivity':robustness(obj,change)})
+        if not allow(identity):
+            return 429,'application/json',encoded({'error':'Analysis limit reached. Please try again later. Sliders and reference results remain available.'})
+        if not SLOTS.acquire(blocking=False):
+            return 429,'application/json',encoded({'error':'All analysis slots are busy. Please try again shortly.'})
+        if path == '/api/interpret':
+            try:
+                prompt = data.get('prompt')
+                if not isinstance(prompt,str) or not 8 <= len(prompt.strip()) <= 800:
+                    raise ValueError('Describe an objective in 8–800 characters.')
+                answer = cached(('plan',prompt),lambda:interpret(prompt))
+                return 200,'application/json',encoded(answer)
+            finally:
+                SLOTS.release()
+        try:
+            obj = Objective.parse(data.get('objective',{}))
+        except Exception:
+            SLOTS.release()
+            raise
+        # Streaming keeps actual analytical tool progress visible.
+        def events():
+            try:
+                for event in run_analysis(obj.__dict__,reference=data.get('reference') is True):
+                    yield b'data: ' + encoded(event) + b'\n\n'
+            except Exception:
+                yield b'data: ' + encoded({'stage':'error','message':'Analysis could not complete. Check the supported bounds and try again.'}) + b'\n\n'
+            finally:
+                SLOTS.release()
+        return 200,'text/event-stream',events()
+    except AgentUnavailable as exc:
+        return 503,'application/json',encoded({'error':str(exc),'agent_available':False})
+    except (ValueError,TypeError,KeyError) as exc:
+        return 422,'application/json',encoded({'error':str(exc)[:400]})
+    except Exception:
+        return 503,'application/json',encoded({'error':'Vertex AI is currently unavailable. The deterministic reference analysis remains available.','agent_available':False})
+
+
+SECURITY = {'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin',
+            'Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"}
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'
+
+    def do_GET(self):
+        self.handle_request()
+
+    def do_POST(self):
+        self.handle_request()
+
+    def handle_request(self):
+        try:
+            length = int(self.headers.get('Content-Length','0'))
+        except ValueError:
+            length = 4097
+        payload = self.rfile.read(length) if 0 < length <= 4096 else b' ' * 4097 if length else b''
+        status,content_type,content = dispatch(self.command,self.path,payload,self.client_address[0])
+        self.send_response(status)
+        self.send_header('Content-Type',content_type + ('; charset=utf-8' if content_type.startswith('text/') else ''))
+        for key,value in SECURITY.items():
+            self.send_header(key,value)
+        self.send_header('Cache-Control','public, max-age=300' if self.command=='GET' and self.path not in ('/health',) else 'no-store')
+        if isinstance(content,bytes):
+            self.send_header('Content-Length',str(len(content)))
+        else:
+            self.send_header('Connection','close')
+            self.close_connection = True
+        self.end_headers()
+        try:
+            if isinstance(content,bytes):
+                self.wfile.write(content)
+            else:
+                for item in content:
+                    self.wfile.write(item)
+                    self.wfile.flush()
+        except (BrokenPipeError,ConnectionResetError):
+            if not isinstance(content,bytes):
+                content.close()
+
+    def log_message(self,fmt,*args):
+        # Never log submitted objective text.
+        return
+
+
+if __name__ == '__main__':
+    port = int(os.environ.get('PORT','8080'))
+    print(f'Butterfly Lap serving on http://127.0.0.1:{port}',flush=True)
+    ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()
