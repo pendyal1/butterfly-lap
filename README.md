@@ -19,6 +19,10 @@ The first case is deliberately small: **Charles Leclerc relative to Carlos Sainz
 
 The reference analysis loads without an LLM call. Custom natural-language interpretation and the independent critic use **Gemini 3.8 Flash through Vertex AI**. Reference mode, unavailable critics and unsupported objectives are explicitly labeled.
 
+![Desktop timeline, minimum-change control and sensitivity analysis](docs/screenshots/desktop.png)
+
+[View the mobile screenshot](docs/screenshots/mobile.png). Both screenshots were captured by the passing browser suite against the actual Python-backed app in reference mode.
+
 ## Architecture
 
 ```mermaid
@@ -78,6 +82,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 | Check | Result |
 | --- | --- |
 | Model and API suite | **33 tests passed** |
+| Automated desktop / mobile browser suite | **10 tests passed**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/46561139755) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
 | Pit-timing fixture | Independent medium/hard delta arithmetic agrees to 0.00001 s |

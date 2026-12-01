@@ -8,3 +8,5 @@
 /* Reading sizes for the analytical controls and evidence. */
 .objective-panel>.muted{font-size:16px}.plan>p{font-size:14px}.plan-facts{font-size:13px}.plan-label{font-size:10px}.agent-status{font-size:12px}.chart-subtitle{font-size:12px}.chart-legend{font-size:11px}.sensitivity-grid{font-size:12px}.result-top .muted{font-size:13px}.result-note p{font-size:13px}.control-title{font-size:14px}.range-labels,.range-labels button{font-size:12px}#critic-list{font-size:14px}.evidence-inner{font-size:14px}table{font-size:12px}.small{font-size:13px}.assumption-details,.assumption-details summary{font-size:14px}
 @media(max-width:560px){.sensitivity-grid{font-size:11px}.range-labels{font-size:11px}.result-top .muted{font-size:12px}.branch-area svg{min-height:145px}.result-note p{font-size:13px}}
+
+.candidate-scroll{max-height:210px;margin-top:12px}.progress-panel details summary{font-size:13px;color:var(--purple)}.candidate-scroll th,.candidate-scroll td{font-size:12px}.candidate-scroll td:last-child{color:var(--purple)}

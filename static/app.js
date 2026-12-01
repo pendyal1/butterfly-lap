@@ -118,7 +118,7 @@ async function explore(){
 }
 async function run(){
   if(state.busy)return;setBusy(true);++state.exploreVersion;
-  $('progress').hidden=false;$('progress').classList.remove('done');$('progress-events').replaceChildren();$('progress-title').textContent='Running analytical tools';
+  $('progress').hidden=false;$('progress').classList.remove('done');$('progress-events').replaceChildren();$('candidate-rows').replaceChildren();$('candidate-details').hidden=true;$('progress-title').textContent='Running analytical tools';
   try{
     const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objective:state.planObjective,reference:state.reference})});
     if(!res.ok){const error=await res.json();throw new Error(error.error);}
@@ -126,7 +126,7 @@ async function run(){
     while(true){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});let boundary;while((boundary=buffer.indexOf('\n\n'))>=0){const block=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2);if(!block.startsWith('data: '))continue;const event=JSON.parse(block.slice(6));
       if(event.stage==='complete'){renderResult(event.result);completed=true;}
       else if(event.stage==='error')throw new Error(event.message);
-      else{const li=document.createElement('li');li.textContent=event.message;$('progress-events').append(li);}
+      else{const li=document.createElement('li');li.textContent=event.message;$('progress-events').append(li);if(event.stage==='search'&&event.trace){$('candidate-details').hidden=false;$('candidate-rows').innerHTML=event.trace.map(row=>`<tr><td>${state.planObjective.tool==='search_pit_duration'?Number(row.change).toFixed(3)+' s saved':'Pit lap '+row.change}</td><td>${signed(row.gap)} s</td><td>${row.achieves?'Met':'Not met'}</td></tr>`).join('');}}
     }}
     if(!completed)throw new Error('Analysis stream ended before a complete result.');
     $('progress').classList.add('done');$('progress-title').textContent='Search complete · conclusion challenged';status(state.reference?'Reference tools completed. Gemini was not run.':'Agent analysis complete. Inspect the assumptions and critic.');

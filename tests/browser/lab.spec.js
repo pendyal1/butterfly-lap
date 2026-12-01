@@ -22,6 +22,7 @@ test('objective entry selects validated tool and executes real Python search',as
   await expect(page.locator('#run')).toBeDisabled();await page.locator('#interpret').click();await expect(page.locator('#plan-bound')).toHaveText('Laps 18–22');
   await page.locator('#run').click();await expect(page.locator('#minimum')).toHaveText('1');await expect(page.locator('#checkpoint-gap')).toHaveText('−0.589 s');
   await expect(page.locator('#progress-events')).toContainText('search_pit_timing');await expect(page.locator('#progress-events')).toContainText('400 seeded scenarios');
+  await expect(page.locator('#candidate-rows tr')).toHaveCount(5);
   await expect(page.locator('#analysis-badge')).toHaveText('AGENT TOOL RESULT');
   await expect(page.locator('#critic-status')).toContainText('Gemini critic unavailable');
   await expect(page.locator('#sensitivity-grid .fail')).toHaveCount(1);

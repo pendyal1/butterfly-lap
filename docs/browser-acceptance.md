@@ -17,3 +17,5 @@ Verified against https://butterfly-lap-1027747864849.us-east1.run.app/ on Novemb
 | Unsupported Hamilton / Abu Dhabi / weather request | Agent rejects unsupported scope and search remains disabled |
 
 The live tests used the actual Vertex integration. `tests/browser/lab.spec.js` separately mocks only the planning transport so CI can test UI behavior and real Python tool execution without paid model calls or credentials. CI covers desktop and mobile dimensions independently; the browser's viewport override did not change the interactive tab's dimensions during the manual session, so that attempt is not counted as a mobile pass.
+
+The [automated run](https://github.com/pendyal1/butterfly-lap/actions/runs/46561139755) passed **all 10 browser tests** and **all 33 Python tests**, including the 390 × 844 mobile layout and keyboard interaction. Screenshots are retained in `docs/screenshots/`. The final health response verified Gemini model `gemini-3.8-flash` and Google Gen AI SDK `2.34.0`; the SDK requirement is pinned to that deployed version.
