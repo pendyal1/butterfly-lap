@@ -8,6 +8,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -19,11 +21,15 @@ jobs:
       - run: npm install --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - name: Export reproducible source checkout
+        run: git bundle create artifacts/repository.bundle --all
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: butterfly-lap-browser-evidence
           path: |
             artifacts/screenshots
+            artifacts/repository.bundle
+            package-lock.json
             test-results
           retention-days: 14
