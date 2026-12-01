@@ -81,7 +81,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 | Check | Result |
 | --- | --- |
-| Model and API suite | **33 tests passed** |
+| Model and API suite | **36 tests passed** |
 | Automated desktop / mobile browser suite | **10 tests passed**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/46561139755) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
@@ -159,7 +159,7 @@ Public invocation uses a **service-scoped `roles/run.invoker` binding for `allUs
 
 Analyses are limited to 3 concurrent generator/critic workflows per process, 12 analytical requests per source address per 10 minutes and 100 per process per hour. Request bodies are capped at 4 KiB; objective text at 800 characters; uncertainty at 1,000 draws, with 400 in the UI. Planning, reference results and slider explorations use a 128-entry, one-hour in-memory cache. Those limits reset on cold starts and **are not a hard billing cap**. Prompt text is not logged or stored in a database.
 
-The maximum output budgets across generator and critic total 3,000 tokens. At the [published Gemini 3.8 Flash introductory pricing](https://cloud.google.com/model-garden/pricing) checked November 30, 2026, $0.75 per million input and $3.75 per million output tokens, a typical uncached two-call analysis is approximately **$0.01–$0.03**, including an allowance for variable reasoning/output. The reference and sliders make no LLM calls. A light portfolio workload should be roughly a few dollars per month; build storage and shared Cloud Run free-tier usage can add cost. This is an estimate, not measured billing. Rates change, including the announced post-introductory pricing.
+The maximum output budgets across generator and critic total 5,896 tokens, with LOW thinking configured to leave room for complete structured output. At the [published Gemini 3.8 Flash introductory pricing](https://cloud.google.com/model-garden/pricing) checked November 30, 2026, $0.75 per million input and $3.75 per million output tokens, a typical uncached two-call analysis is approximately **$0.01–$0.04**, including an allowance for variable reasoning/output. The reference and sliders make no LLM calls. A light portfolio workload should be roughly a few dollars per month; build storage and shared Cloud Run free-tier usage can add cost. This is an estimate, not measured billing. Rates change, including the announced post-introductory pricing.
 
 ## Three exact demo walkthroughs
 

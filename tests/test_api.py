@@ -1,8 +1,9 @@
 import json
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
-from app.agent import AgentUnavailable, run_analysis
+from app.agent import AgentUnavailable, parse_critique, run_analysis
 from app.server import CACHE, GLOBAL_CALLS, RATE, dispatch
 
 
@@ -80,6 +81,20 @@ class ApiValidation(unittest.TestCase):
             result=list(run_analysis({}))[-1]['result']
         self.assertTrue(result['critic']['unavailable'])
         self.assertEqual(result['critic']['provider'],'deterministic checklist')
+
+    def test_truncated_critic_rejected(self):
+        response=SimpleNamespace(candidates=[SimpleNamespace(finish_reason='MAX_TOKENS')],
+            parsed={'assessment':'fragile','threats':['traffic']},text='')
+        with self.assertRaises(ValueError):parse_critique(response)
+
+    def test_unknown_critic_claim_rejected(self):
+        response=SimpleNamespace(parsed=None,text='{"assessment":"conditional","threats":["mechanical_failure"]}')
+        with self.assertRaises(ValueError):parse_critique(response)
+
+    def test_structured_critic_response(self):
+        data={'assessment':'fragile','threats':['traffic']}
+        response=SimpleNamespace(candidates=[SimpleNamespace(finish_reason='STOP')],parsed=data,text=None)
+        self.assertEqual(parse_critique(response),data)
 
 
 if __name__=='__main__':unittest.main()

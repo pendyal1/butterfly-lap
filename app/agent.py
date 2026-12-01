@@ -72,6 +72,7 @@ def interpret(prompt):
     try:
         response = client().models.generate_content(model=MODEL, contents=prompt, config=types.GenerateContentConfig(
             system_instruction=system, temperature=0, max_output_tokens=1800,
+            thinking_config=types.ThinkingConfig(thinking_level='LOW'),
             tools=[types.Tool(function_declarations=declarations)],
             automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
             tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(mode='ANY'))))
@@ -111,21 +112,33 @@ CAVEATS = {
 }
 
 
+def parse_critique(response):
+    """Reject truncated responses; never salvage partial model JSON into a review."""
+    candidates = getattr(response, 'candidates', None) or []
+    if candidates and str(candidates[0].finish_reason).split('.')[-1] != 'STOP':
+        raise ValueError('Critic response did not complete.')
+    data = getattr(response, 'parsed', None)
+    if not isinstance(data, dict):
+        data = json.loads(response.text)
+    if not isinstance(data, dict) or set(data) != {'assessment','threats'} or data['assessment'] not in ('fragile','conditional') or not isinstance(data['threats'],list) or len(data['threats']) > len(CAVEATS) or any(not isinstance(t,str) or t not in CAVEATS for t in data['threats']):
+        raise ValueError('Critic returned an invalid assessment.')
+    return data
+
+
 def challenge(obj, result, sensitivity):
     """Independent critic chooses constrained threat labels; no model-authored numerical conclusion."""
     from google.genai import types
     schema = {'type':'object','properties':{
         'assessment':{'type':'string','enum':['fragile','conditional']},
-        'threats':{'type':'array','items':{'type':'string','enum':list(CAVEATS)}}},'required':['assessment','threats']}
+        'threats':{'type':'array','maxItems':len(CAVEATS),'items':{'type':'string','enum':list(CAVEATS)}}},'required':['assessment','threats'],'additionalProperties':False}
     evidence = {'objective':asdict(obj),'minimum_change':result['minimum_change'],'status':result['status'],
                 'sensitivity':{k:v for k,v in sensitivity.items() if k not in ('envelope',)},
                 'validation':validation_report(), 'assumptions':ASSUMPTIONS}
     response = client().models.generate_content(model=MODEL, contents=json.dumps(evidence),config=types.GenerateContentConfig(
         system_instruction='You are an independent critic. Challenge the generator’s bounded counterfactual using only supplied computed evidence. Never calculate race positions or invent historical causes. Select all applicable threat labels. A threshold with near-zero margin is fragile. Return schema only.',
-        temperature=0, response_mime_type='application/json', response_json_schema=schema, max_output_tokens=1200))
-    data = json.loads(response.text)
-    if set(data) != {'assessment','threats'} or data['assessment'] not in ('fragile','conditional') or not isinstance(data['threats'],list) or any(t not in CAVEATS for t in data['threats']):
-        raise ValueError('Critic returned an invalid assessment.')
+        temperature=0, thinking_config=types.ThinkingConfig(thinking_level='LOW'),
+        response_mime_type='application/json', response_json_schema=schema, max_output_tokens=4096))
+    data = parse_critique(response)
     mandatory = ['rival_reaction','traffic','holdout_error','window_only']
     if obj.tool == 'search_pit_duration':
         mandatory.append('service_time_missing')
