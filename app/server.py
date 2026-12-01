@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import importlib.metadata
 import mimetypes
 import os
 import threading
@@ -62,11 +63,16 @@ def dispatch(method, path, body=b'', identity='local'):
     path = urlparse(path).path
     if method == 'GET':
         if path == '/health':
-            return 200, 'application/json', encoded({'status':'ok','service':'butterfly-lap','dataset':'monza-2023-v1'})
+            from app.agent import MODEL
+            try:
+                sdk_version = importlib.metadata.version('google-genai')
+            except importlib.metadata.PackageNotFoundError:
+                sdk_version = None
+            return 200, 'application/json', encoded({'status':'ok','service':'butterfly-lap','dataset':'monza-2023-v1','agent_model':MODEL,'google_genai_sdk':sdk_version})
         if path == '/api/dataset':
             return 200, 'application/json', encoded(dataset())
         if path == '/api/reference':
-            return 200, 'application/json', encoded(list(run_analysis({},reference=True))[-1]['result'])
+            return 200, 'application/json', encoded(cached(('reference',),lambda:list(run_analysis({},reference=True))[-1]['result']))
         relative = 'index.html' if path == '/' else path.lstrip('/')
         file = (STATIC / relative).resolve()
         if not file.is_relative_to(STATIC.resolve()) or not file.is_file():
@@ -83,8 +89,10 @@ def dispatch(method, path, body=b'', identity='local'):
         if path == '/api/explore':
             obj = Objective.parse(data.get('objective',{}))
             change = data.get('change',0 if obj.tool=='search_pit_duration' else 20)
+            # Validate even when a request would hit a previous cache entry.
             points = trajectory(obj,change)
-            return 200,'application/json',encoded({'trajectory':points,'sensitivity':robustness(obj,change)})
+            answer = cached(('explore',obj,change),lambda:{'trajectory':points,'sensitivity':robustness(obj,change)})
+            return 200,'application/json',encoded(answer)
         if not allow(identity):
             return 429,'application/json',encoded({'error':'Analysis limit reached. Please try again later. Sliders and reference results remain available.'})
         if not SLOTS.acquire(blocking=False):

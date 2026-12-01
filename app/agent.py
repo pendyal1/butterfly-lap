@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import logging
 import os
 from dataclasses import asdict
 from functools import lru_cache
@@ -150,7 +151,9 @@ def run_analysis(values, reference=False):
         if reference:
             raise AgentUnavailable('Reference mode')
         critic = challenge(obj, result, sensitivity)
-    except Exception:
+    except Exception as exc:
+        if not reference:
+            logging.warning('critic_unavailable exception_type=%s', type(exc).__name__)
         critic = {'assessment':'fragile','provider':'deterministic checklist','model':None,
                   'caveats':list(CAVEATS.values()), 'unavailable':not reference}
     yield {'stage':'critic','message':('Vertex AI critic challenged the conclusion.' if critic['provider']=='Vertex AI' else 'Applied the explicit model-limit checklist; Gemini critic was not run.'),'tool':'critic'}

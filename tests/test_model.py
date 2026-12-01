@@ -99,7 +99,7 @@ class ModelValidation(unittest.TestCase):
                 Objective.parse(values)
 
     def test_intervention_bounds(self):
-        for saving in (-1,2.1,float('nan')):
+        for saving in (-1,2.1,float('nan'),True):
             with self.assertRaises(ValueError):trajectory(Objective(),saving)
         for lap in (17,23,19.5):
             with self.assertRaises(ValueError):trajectory(Objective(tool='search_pit_timing'),lap)

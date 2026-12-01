@@ -1,0 +1,182 @@
+# Butterfly Lap
+
+**Find the smallest modeled change to a race moment. Then challenge the conclusion.**
+
+[Open the live lab](https://butterfly-lap-1027747864849.us-east1.run.app/) · [Public health endpoint](https://butterfly-lap-1027747864849.us-east1.run.app/health) · [Numerical validation](docs/validation.json)
+
+Butterfly Lap turns a narrow F1 “what if” into a bounded, inspectable experiment. A Gemini agent interprets an objective, selects an analytical tool, and passes validated parameters to a deterministic Python engine. The interface makes the minimum change tangible through a branching timeline, a linked threshold slider, and an uncertainty envelope. A second Gemini call critiques the computed evidence.
+
+The first case is deliberately small: **Charles Leclerc relative to Carlos Sainz at Monza in 2023**, around their medium-to-hard pit stops. The app compares common lap crossings, not an exact pit-exit coordinate or an alternate finishing order.
+
+## The experience
+
+1. Select the supported race and pair; choose pit duration or pit timing.
+2. Enter a narrow objective or choose a suggestion.
+3. Review the agent's checkpoint, intervention bounds, required lead and fixed rival strategy.
+4. Run the search and watch completed tool events arrive.
+5. Move the smallest-change control; timing charts and the scenario envelope update together.
+6. Inspect the sensitivity grid, critic, underlying observations and model error.
+
+The reference analysis loads without an LLM call. Custom natural-language interpretation and the independent critic use **Gemini 3.8 Flash through Vertex AI**. Reference mode, unavailable critics and unsupported objectives are explicitly labeled.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  UI["Objective and timeline"] --> G["Gemini generator on Vertex AI"]
+  G --> V["Validated objective and tool registry"]
+  V --> S["Deterministic Python search"]
+  D["Cached OpenF1 observations"] --> S
+  S --> R["Seeded robustness analysis"]
+  R --> C["Independent Gemini critic"]
+  C --> UI
+  R --> UI
+```
+
+The generator makes one function call from `search_pit_duration`, `search_pit_timing` or `unsupported_objective`. The server validates every parameter again before execution. There is no general code executor, shell tool, `eval`, model-generated Python or model-generated finishing position.
+
+The critic receives computed results and validation evidence and selects constrained challenge labels. Numerical conclusions and historical claims remain deterministic templates. A critic outage produces an explicit checklist fallback rather than a fabricated review.
+
+**Stack:** Python 3.12, standard-library analytical engine and local HTTP server, Google Gen AI SDK, vanilla JavaScript, SVG, CSS, Cloud Run. No frontend build or external database is required. The same request dispatcher supports the Docker image and a Cloud Run HTTP function adapter.
+
+## What the model actually says
+
+Positive gaps mean Leclerc crosses later than Sainz. Every objective requires a modeled lead of at least 0.01 s; a tie is not counted as success.
+
+| Intervention | Supported range | Minimum at the default lap-24 checkpoint | Conditional outcome |
+| --- | --- | --- | --- |
+| Total pit-lane duration | 0–2 s saved | 0.728515625 s feasible search bound, displayed as approximately **0.729 s** | About 0.011 s earlier crossing |
+| Pit timing | Integer laps 18–22 | **Lap 19**, one lap earlier than observed | 0.589 s earlier crossing |
+
+These are answers to a mathematical model, not claims about what Ferrari definitely could or would have achieved.
+
+### Direct duration model
+
+At the end of lap 24 the observed timestamp gap is **+0.718 s**. Holding all subsequent actions and pace fixed, saving `s` seconds changes the gap to `0.718 − s`. The exact threshold for a 0.010 s lead is **0.728 s**. Bisection returns a feasible upper bound with a bracket width no larger than **0.001 s**.
+
+OpenF1 has a **23.9 s total pit-lane duration** for Leclerc's lap-20 stop. Stationary service time is missing. The intervention is therefore an assumed reduction in total pit-lane time; it is not a claim that a wheel change could be shortened by that amount. The saving is applied after the observed out-lap, conservatively avoiding an invented distribution inside the pit lane.
+
+### Simplified pit-timing model
+
+The clean-pace fit is `intercept + effective_slope × tyre_age`, separately for medium and hard tyres. These are **net stint slopes**, confounded by fuel, traffic and tyre behavior:
+
+| Fit | Training laps | Intercept | Effective slope |
+| --- | --- | --- | --- |
+| Leclerc medium | 6–14 | 86.049844 s | +0.061400 s/lap of age |
+| Leclerc hard | 25–34 | 85.784455 s | +0.031182 s/lap of age |
+
+For a candidate pit lap, the engine changes the medium/hard schedule, relocates the empirical in/out-lap excess, and adds the cumulative difference to observed crossing timestamps. Historical residuals remain on their original laps. This makes the observed stop an exact identity, while making the assumption about transferable residuals explicit.
+
+The empirical in/out-lap excess is about **3.939 + 20.058 s** relative to fitted clean pace. This excess lap time is distinct from the measured pit-lane duration. Moving the same total excess does not change a checkpoint after both stops have completed; pace, tyre age and the extra old/new-tyre laps drive the endpoint difference.
+
+The search checks every supported integer pit lap, minimizes absolute change from lap 20, and breaks equal-distance ties toward the earlier stop. Stops that would be incomplete at the selected checkpoint are excluded. Supported checkpoints are end laps **21–24**. Sainz keeps his observed stop and pace. No rival-reaction or traffic model is implemented.
+
+## Validation
+
+Run `python scripts/validate.py` to execute the tests and regenerate the published report.
+
+| Check | Result |
+| --- | --- |
+| Model and API suite | **33 tests passed** |
+| Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
+| Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
+| Pit-timing fixture | Independent medium/hard delta arithmetic agrees to 0.00001 s |
+| Monotonicity | Larger duration savings strictly improve the modeled checkpoint gap |
+| Impossible objectives | Explicit `impossible_within_bounds`, no extrapolated answer |
+| Reproducible sampling | Identical seed and parameters produce identical scenario results |
+| Held-out clean-lap pace MAE | **0.333252 s**, 9 laps |
+| Held-out clean-lap pace RMSE | **0.409970 s** |
+| Largest held-out absolute error | **0.637756 s** |
+| Independent sum-versus-timestamp consistency | Maximum discrepancy **0.149 s** within checked laps |
+
+Held-out laps are 16–18, 22–24 and 35–37; none are used in fitting. The identity baseline is exact by construction and **does not independently validate counterfactual accuracy**. The richer model's held-out error is material relative to the gap being analyzed. This is a retrospective analysis with off-window training data, not a real-time prediction system.
+
+The browser suite covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
+
+### Robustness assumptions
+
+The app uses 400 draws with seed 4570. It samples a net-slope multiplier within selected value ±0.5, clipped to [0,2]; a hard-compound offset uniformly in ±0.5 s/lap; pit-loss variation uniformly in ±1 s; and an illustrative checkpoint error with standard deviation 0.25 s. These distributions are assumptions, not calibrated probabilities. Pit-loss variation cancels after both stops complete.
+
+At the minimum-duration threshold, roughly **47% of the assumed scenarios** satisfy the requested lead. At pit lap 19, **90%** do. Neither figure is a real-world success probability. The sensitivity grid exposes a supported assumption combination that reverses the lap-19 conclusion.
+
+## Data provenance
+
+All historical observations come from [OpenF1](https://openf1.org/docs/), session **9157**, the Italian Grand Prix race on **3 September 2023**. Files and SHA-256 hashes are listed in [data/manifest.json](data/manifest.json). The snapshot includes two full lap series, both drivers' pits and stints, race-control messages and weather. Incomplete lap-52 rows are excluded from computation; laps 1–51 remain available for validation.
+
+The model uses UTC lap-start timestamps plus recorded lap durations, avoiding silent accumulated rounding drift. The selected race window has dry recorded weather and no recorded safety-car or red-flag intervention. The raw observations remain separate from simulated trajectories.
+
+[OpenF1's access and usage notes](https://openf1.org/) describe free historical access from 2023 onward, educational and non-commercial fan uses, and appreciated attribution. This project is a non-commercial research demonstration. Data rights and trademarks remain with their owners. It is not affiliated with Formula 1, the FIA, Ferrari or OpenF1. The circuit artwork is schematic.
+
+To deliberately refresh the bounded snapshot, run `python scripts/refresh_data.py`, inspect the resulting diff, regenerate validation and rerun tests before deploying. The live application never fetches arbitrary race data on request.
+
+## Local setup
+
+```bash
+git clone https://github.com/pendyal1/butterfly-lap.git
+cd butterfly-lap
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=ieor-4570-f26-ap4839
+export GOOGLE_CLOUD_LOCATION=global
+export GEMINI_MODEL=gemini-3.8-flash
+python -m app.server
+```
+
+Open `http://127.0.0.1:8080`. The deterministic reference and tests run without Google credentials or installed SDK dependencies. Natural-language interpretation needs Vertex access. No API key is shipped to the browser.
+
+```bash
+python -m unittest discover -s tests -v
+node --check static/app.js
+npm install
+npx playwright install chromium
+npm run test:browser
+```
+
+## Deployment and operating limits
+
+The live service is **`butterfly-lap`** in **`ieor-4570-f26-ap4839`**, region **`us-east1`**. It has request-based billing, 0 minimum instances, 2 maximum instances, 1 CPU, 512 MiB memory, concurrency 8 and a 90 s request timeout. The initial release used the Cloud console's HTTP-function editor. `scripts/package_function.py` embeds an immutable, checksummed snapshot of the same source into that editor's two-file format. It expands under the instance's temporary directory; no source is downloaded at runtime.
+
+For the normal Docker-based source deployment:
+
+```bash
+gcloud run deploy butterfly-lap --source . \
+  --project ieor-4570-f26-ap4839 --region us-east1 \
+  --account ap4839@columbia.edu \
+  --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 \
+  --set-env-vars GOOGLE_CLOUD_PROJECT=ieor-4570-f26-ap4839,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash
+```
+
+Public invocation uses a **service-scoped `roles/run.invoker` binding for `allUsers`**. The organization's Invoker IAM check remains enabled. No organization policy or billing configuration was changed. The runtime uses the project's pre-existing default compute identity and its existing permissions; no broad new project-level role was granted.
+
+[The GitHub deployment workflow](.github/workflows/deploy.yml) validates the source, authenticates with Workload Identity Federation, and deploys only this service. It is manually dispatched and expects repository variables `WIF_PROVIDER`, `DEPLOY_SERVICE_ACCOUNT` and `RUNTIME_SERVICE_ACCOUNT`. Federated deployment identity configuration is an explicit prerequisite; it has not been enabled by copying credentials from another application. The runtime identity needs Vertex invocation permission; the deployment identity needs service deployment, build submission and permission to act as that runtime identity. Scope federation to this repository and branch.
+
+Analyses are limited to 3 concurrent generator/critic workflows per process, 12 analytical requests per source address per 10 minutes and 100 per process per hour. Request bodies are capped at 4 KiB; objective text at 800 characters; uncertainty at 1,000 draws, with 400 in the UI. Planning, reference results and slider explorations use a 128-entry, one-hour in-memory cache. Those limits reset on cold starts and **are not a hard billing cap**. Prompt text is not logged or stored in a database.
+
+The maximum output budgets across generator and critic total 3,000 tokens. At the [published Gemini 3.8 Flash introductory pricing](https://cloud.google.com/model-garden/pricing) checked November 30, 2026, $0.75 per million input and $3.75 per million output tokens, a typical uncached two-call analysis is approximately **$0.01–$0.03**, including an allowance for variable reasoning/output. The reference and sliders make no LLM calls. A light portfolio workload should be roughly a few dollars per month; build storage and shared Cloud Run free-tier usage can add cost. This is an estimate, not measured billing. Rates change, including the announced post-introductory pricing.
+
+## Three exact demo walkthroughs
+
+**1. The fraction-of-a-second threshold — about 75 seconds**
+
+Enter: `How much shorter would Leclerc’s pit-lane time need to be to cross ahead of Sainz by the end of lap 24?` Click **Interpret objective**, review the plan, then **Run agent’s search & critic**. The minimum displays about **0.729 s shorter**. Press Home on the slider: the original **+0.718 s** gap returns. Press End: the modeled gap becomes **−1.282 s**. Snap back to the minimum and show why its uncertainty result is fragile.
+
+**2. Move a lap, challenge the tyres — about 90 seconds**
+
+Enter: `Within laps 18–22, what is the smallest change to Leclerc’s pit lap that puts him ahead of Sainz at the end of lap 24?` Interpret and run. The exhaustive search selects **lap 19**, one lap earlier, with a modeled **−0.589 s** checkpoint gap. Move the slider to lap 20 to reproduce history. Return to lap 19 and inspect the grid: the low-degradation, slower-hard-tyre combination changes the sign. Open the validation dialog to show the **0.333 s held-out MAE**.
+
+**3. Respect the boundary — about 60 seconds**
+
+Enter: `Find the smallest pit-lane time saving for Leclerc to cross at least 5 seconds ahead of Sainz at the end of lap 24, with at most 2 seconds saved.` Interpret and run. The answer is **None in bounds**. Then enter `Make Hamilton win the 2021 Abu Dhabi Grand Prix by changing the weather.` Interpretation rejects the unsupported race, driver and intervention. No invented result appears.
+
+## Remaining limitations
+
+- One race, one directional pair, two interventions and a short checkpoint window.
+- No reactive rivals, traffic relocation, overtaking, detailed tyre thermodynamics, fuel model, safety-car counterfactual or finishing-order simulation.
+- Effective degradation is not causally identified; uncertainty distributions are illustrative.
+- Identity replay carries historical residuals into a changed strategy, which can fail after a different traffic encounter.
+- Live LLM availability can vary; fallback is explicit. In-memory caches and rate counters are per instance.
+- The deployment workflow requires federated identity configuration before its first automated production run.
+
+Code is MIT licensed. Historical source data is excluded from the code license; see [NOTICE](NOTICE).

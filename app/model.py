@@ -114,7 +114,7 @@ def trajectory(obj, change=0, degradation=None, pace_shift=0.0, pit_loss_shift=0
     if not math.isfinite(d) or not 0 <= d <= 2:
         raise ValueError('Degradation outside supported range.')
     if obj.tool == 'search_pit_duration':
-        if not isinstance(change, (int, float)) or not math.isfinite(change) or not 0 <= change <= obj.max_reduction:
+        if isinstance(change, bool) or not isinstance(change, (int, float)) or not math.isfinite(change) or not 0 <= change <= obj.max_reduction:
             raise ValueError('Timing saving outside configured bounds.')
         pit = 20
     else:

@@ -15,7 +15,7 @@ async function jsonRequest(url,body){
   const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Request could not complete.');return data;
 }
-function setBusy(value){state.busy=value;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value;}
+function setBusy(value){state.busy=value;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid;$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value;}
 function setMode(mode,replacePrompt=true){
   const duration=mode==='duration';$('duration-mode').classList.toggle('active',duration);$('timing-mode').classList.toggle('active',!duration);
   $('duration-mode').setAttribute('aria-pressed',String(duration));$('timing-mode').setAttribute('aria-pressed',String(!duration));
@@ -34,6 +34,12 @@ function svgText(x,y,text,extra=''){return `<text x="${x}" y="${y}" fill="#a4b2b
 function drawBranch(rows){
   const last=rows.at(-1),obj=state.objective,duration=obj.tool==='search_pit_duration';
   const candidate=duration?20:state.change;
+  if(window.matchMedia('(max-width:560px)').matches){
+    $('branch').setAttribute('viewBox','0 0 340 160');
+    $('branch').innerHTML=`<title>Historical and conditional modeled crossing gaps, lap ${obj.horizon}</title><path d="M15 57H325" fill="none" stroke="#819198" stroke-width="2"/><path d="M15 57H105C150 57 155 116 205 116H325" fill="none" stroke="#c5f96a" stroke-width="2.3"/><circle cx="105" cy="57" r="4" fill="#111b20" stroke="#b7abfd" stroke-width="2"/><circle cx="325" cy="57" r="4" fill="#a4b2b6"/><circle cx="325" cy="116" r="4" fill="#c5f96a"/>${svgText(15,24,'OBSERVED · PIT LAP 20')}${svgText(325,44,`${signed(last.observed_gap)} s`,'text-anchor="end"')}${svgText(15,148,duration?`MODELED · ${state.change.toFixed(3)} s SAVED`:`MODELED · PIT LAP ${candidate}`)}${svgText(325,101,`${signed(last.modeled_gap)} s`,'text-anchor="end"')}`;
+    return;
+  }
+  $('branch').setAttribute('viewBox','0 0 760 142');
   $('branch').innerHTML=`<title>Historical timeline and a conditional modeled branch, end of lap ${obj.horizon}</title>
   <defs><linearGradient id="branch-grad"><stop stop-color="#b7abfd"/><stop offset="1" stop-color="#c5f96a"/></linearGradient></defs>
   <path d="M22 68H722" fill="none" stroke="#819198" stroke-width="2"/>
@@ -102,7 +108,7 @@ function renderResult(result){
   $('curve-unit').textContent=duration?'SECONDS SAVED':'INTEGER PIT LAPS';$('snap').disabled=!feasible;
   $('critic-provider').textContent=result.critic.provider==='Vertex AI'?'GEMINI CRITIC':'MODEL-LIMIT CHECKLIST';
   $('critic-list').innerHTML=result.critic.caveats.map(c=>`<li>${safe(c)}</li>`).join('');
-  $('critic-status').textContent=result.critic.provider==='Vertex AI'?`Independent critic: ${result.critic.assessment}. Model: ${result.critic.model}.`:result.critic.unavailable?'Gemini critic unavailable. The deterministic checklist is shown.':'Reference analysis: Gemini was not run. The deterministic checklist is shown.';
+  $('critic-status').textContent=result.critic.provider==='Vertex AI'?`Independent critic of the searched minimum: ${result.critic.assessment}. Model: ${result.critic.model}.`:result.critic.unavailable?'Gemini critic unavailable. The deterministic checklist is shown.':'Reference analysis: Gemini was not run. The deterministic checklist is shown.';
   updateExploration(result.trajectory,result.sensitivity);
 }
 async function explore(){
@@ -152,3 +158,4 @@ async function start(){
   }catch(e){status('The reference data could not load. Please refresh.',true);toast(e.message);}
 }
 start();
+window.addEventListener('resize',()=>{if(state.rows)drawBranch(state.rows);});
