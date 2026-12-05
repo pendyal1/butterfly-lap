@@ -46,7 +46,7 @@ if not any(r['status']=='loaded' for r in report):raise SystemExit('No real hist
 # Independently exercise recorded positions/classification, with one clock per source.
 from app.race_view import replay
 replays=[]
-for year,round_number,driver,pit in [(2018,14,44,28),(2021,4,44,28),(2024,16,16,15)]:
+for year,round_number,driver,pit in [(2018,14,44,28),(2021,4,44,28),(2024,16,16,15),(2024,24,4,26)]:
     entry={'year':year,'round':round_number,'driver':driver,'pit_lap':pit}
     try:
         result=replay(year,round_number,driver,pit)
@@ -55,8 +55,12 @@ for year,round_number,driver,pit in [(2018,14,44,28),(2021,4,44,28),(2024,16,16,
         assert len(result['positions'])>=15 and len(result['classification'])>=15
         assert all(result['start']<=p[0]<=result['end'] for rows in result['positions'].values() for p in rows)
         (out/f'replay-{year}-{round_number}.json').write_text(json.dumps(result,allow_nan=False))
+        if (year,round_number)==(2024,24):assert result['pit_route']['underpass'] and min(result['pit_route']['heights']) < -2
+        entry['pit_route']={k:result['pit_route'].get(k) for k in ('status','lane_start','lane_end','merge_resolved','underpass')}
         entry.update({'status':'recorded','cars':len(result['positions']),'classification_cars':len(result['classification']),'pit_entry':result['pit_entry'],'pit_exit':result['pit_exit'],'sha256':result['sha256']})
     except Exception as exc:entry.update({'status':'unavailable','error':str(exc)})
     replays.append(entry);print('REPLAY '+json.dumps(entry),flush=True)
 (out/'replay-report.json').write_text(json.dumps(replays,indent=2))
 if sum(r['status']=='recorded' for r in replays)<2:raise SystemExit('Recorded replay needs acceptance on at least two real races.')
+
+assert any(r['year']==2024 and r['round']==24 and r['status']=='recorded' and r['pit_route']['underpass'] for r in replays), 'Abu Dhabi tunnel must pass live-source acceptance.'

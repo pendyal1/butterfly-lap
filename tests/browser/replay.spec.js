@@ -13,7 +13,9 @@ test('automatic race flow, eligible rival and detailed team-colored 3D cars',asy
   await selectRace(page);await expect(page.locator('#rival option')).toHaveCount(1);await expect(page.locator('#rival')).toHaveValue('44');
   await expect(page.locator('[data-rival="44"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#leaderboard-rows tr')).toHaveCount(2);
   await expect(page.locator('#leaderboard-rows tr').first()).toContainText('BBB');await expect(page.locator('#scene-host')).toHaveAttribute('data-renderer','webgl');
-  await expect(page.locator('#car-status')).toContainText('Detailed 2026 display cars loaded',{timeout:15000});
+  await expect(page.locator('#car-status')).toContainText('F1 models across the field',{timeout:15000});
+  await expect(page.locator('#scene-host')).toHaveAttribute('data-pit-route','recorded');await expect(page.locator('#scene-host')).toHaveAttribute('data-underpass','true');await expect(page.locator('#scene-host')).toHaveAttribute('data-focus-scale','1.2');await expect(page.locator('#scene-host')).toHaveAttribute('data-field-scale','0.65');
+  await page.getByRole('button',{name:'View pit lane',exact:true}).click();await expect(page.getByRole('button',{name:'View pit lane',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.locator('#pit-route-status')).toContainText('Tunnel depth is schematic');
   await page.getByRole('button',{name:'Jump to pit entry',exact:true}).click();await expect(page.locator('#pit-state')).toHaveText('IN THE PIT LANE');
   await page.getByRole('button',{name:'Jump to pit exit',exact:true}).click();await expect(page.locator('#leaderboard-rows tr').first()).toContainText('AAA');
   await page.getByRole('button',{name:'Top view',exact:true}).click();await expect(page.getByRole('button',{name:'Top view',exact:true})).toHaveAttribute('aria-pressed','true');
@@ -32,7 +34,7 @@ test('automatic race flow, eligible rival and detailed team-colored 3D cars',asy
   expect(errors).toEqual([]);fs.mkdirSync('artifacts/screenshots',{recursive:true});await page.locator('#replay-section').screenshot({path:`artifacts/screenshots/replay-${info.project.name}.png`});
 });
 test('accessible map fallback keeps replay and historical classification interactive',async({page})=>{
-  await selectRace(page,'?map=1');await expect(page.locator('#scene-host')).toHaveAttribute('data-renderer','map');await expect(page.locator('#track-map circle')).toHaveCount(2);
+  await selectRace(page,'?map=1');await expect(page.locator('#scene-host')).toHaveAttribute('data-renderer','map');await expect(page.locator('#track-map circle')).toHaveCount(2);await expect(page.locator('#track-map [data-pit-zone]')).toHaveCount(3);await expect(page.locator('#track-map')).toContainText('PIT EXIT TUNNEL');
   await page.locator('#replay-time').press('End');await expect(page.locator('#leaderboard-rows tr').first()).toContainText('AAA');
   await page.locator('#replay-time').press('Home');await expect(page.locator('#leaderboard-rows tr').first()).toContainText('BBB');
   await page.locator('#race').selectOption('');await expect(page.locator('#interpret')).toBeDisabled();await expect(page.locator('#replay-time')).toBeDisabled();
@@ -52,4 +54,10 @@ test('recorded movement heading survives pit stops and turns without bridging mi
     return {moving:Replay.location(rows,.5),stopped:Replay.location(rows,2.5),turning:Replay.location(rows,3.5),missing:Replay.location([[0,0,0],[10,20,20]],5)};
   });
   expect(result.moving.heading).toEqual([10,0]);expect(result.stopped.heading).toEqual([10,0]);expect(result.turning.heading).toEqual([0,5]);expect(result.missing).toBeNull();
+});
+
+test('pit-exit tunnel is identified on the replay clock with keyboard seeking',async({page})=>{
+  await selectRace(page);const i=replay.pit_route.heights.indexOf(Math.min(...replay.pit_route.heights)),time=replay.pit_route.times[i];
+  await page.locator('#replay-time').fill(String(time));await expect(page.locator('#pit-state')).toHaveText('IN THE PIT EXIT TUNNEL');
+  await page.locator('#replay-time').press('Home');await expect(page.locator('#pit-state')).toHaveText('APPROACHING PIT ENTRY');
 });

@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 from app.race_data import DataUnavailable
-from app.race_view import bounded_columnar, eligible_rivals, replay, archive_session, car_asset, fallback_track
+from app.race_view import bounded_columnar, eligible_rivals, replay, archive_session, archive_laps, car_asset, fallback_track
 from app.server import dispatch, GLOBAL_CALLS, RATE
 from test_race_pipeline import fixture
 
@@ -21,7 +21,7 @@ def replay_fixture(driver=5,rival=44,pit=17):
 
 class RaceViewTests(unittest.TestCase):
     def setUp(self):
-        replay.cache_clear();archive_session.cache_clear();RATE.clear();GLOBAL_CALLS.clear()
+        replay.cache_clear();archive_session.cache_clear();archive_laps.cache_clear();RATE.clear();GLOBAL_CALLS.clear()
 
     def test_rivals_only_supported_pairs_and_nearest_recommendation(self):
         data=fixture();result=eligible_rivals(data,5,17)
@@ -57,7 +57,7 @@ class RaceViewTests(unittest.TestCase):
         def get(url):
             if '/seasons/' in url:return {'events':[{'round':2,'slug':'bahrain'}]}
             if url.endswith('/race'):return {'year':2018,'event_round':2,'status':'archived','drivers':[{'number':'5','abbreviation':'VET','team_colour':'DC0000'}]}
-            if '/laps?' in url:return [{'lap':17,'pit_in_ns':120e9},{'lap':18,'pit_out_ns':145e9}]
+            if url.endswith('/laps'):return [{'driver':'5','lap':17,'pit_in_ns':120e9},{'driver':'5','lap':18,'pit_out_ns':145e9}]
             if url.endswith('/track'):return {'x':list(range(21)),'y':list(range(21))}
             if '/positions?' in url:return {'drivers':{'5':{'ts_ns':[120e9,145e9],'x':[1,2],'y':[3,4]}}}
             if url.endswith('/intervals'):return {'drivers':{'5':{'ts_ns':[80e9,130e9,190e9],'position':[2,1,3],'gap_to_leader':['+1','','+3'],'gap_to_car_ahead':['+1','','+3']}}}
@@ -68,6 +68,8 @@ class RaceViewTests(unittest.TestCase):
         self.assertEqual(result['pit_entry'],120);self.assertEqual(result['pit_exit'],145)
         self.assertEqual(result['positions']['5'][0],[120,1,3]);self.assertEqual(result['drivers'][0]['color'],'#DC0000')
         self.assertEqual(result['classification']['5'][-1][0],130)
+        self.assertEqual(result['pit_windows']['5'],[[120,145]])
+        self.assertEqual(result['pit_route']['status'],'unavailable')
 
     def test_replay_missing_source_does_not_create_car_locations(self):
         with patch('app.server.replay',side_effect=DataUnavailable('Missing coordinates')),patch('app.server.cached_session',return_value=fixture()):

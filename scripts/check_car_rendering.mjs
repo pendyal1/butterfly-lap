@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import {gunzipSync} from 'node:zlib';
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {normalizeCar,colorCar,visibleBounds,CAR_GROUND_Y,contactShadow,movementYaw} from '../static/car-model.mjs';
+import {normalizeCar,colorCar,visibleBounds,CAR_GROUND_Y,contactShadow,movementYaw,fieldCarTemplate,FOCUS_SCALE,FIELD_SCALE} from '../static/car-model.mjs';
+
+import {routeHeight,carRouteHeight} from '../static/pit-route.mjs';
 
 const bytes=gunzipSync(fs.readFileSync('static/assets/car.glb.gz'));
 const gltf=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
@@ -53,5 +55,14 @@ red.traverse(mesh=>{if(!mesh.isMesh)return;
 let bluePaint=false;blue.traverse(mesh=>{if(mesh.isMesh&&/paints/.test(mesh.material.name)){bluePaint=true;assert.equal(mesh.material.color.getHexString(),'249bff');}});assert.ok(bluePaint&&recolored>0,'Team materials remain independent');
 const nested=new THREE.Group();nested.position.set(4,8,-12);nested.rotation.y=.2;const box=new THREE.Mesh(new THREE.BoxGeometry(2,1,6),new THREE.MeshStandardMaterial());nested.add(box);nested.updateMatrix();const nestedMatrix=nested.matrix.clone();const normalized=normalizeCar(nested);assert.deepEqual(nested.matrix.elements,nestedMatrix.elements);assert.ok(Math.abs(visibleBounds(normalized).min.y)<1e-5,'Grounding works with translated imported roots');
 const shadow=contactShadow();assert.equal(shadow.material.depthWrite,false);assert.equal(shadow.userData.contactShadow,true);assert.ok(CAR_GROUND_Y+shadow.position.y>.012&&CAR_GROUND_Y<.04,'Contact shade lies above asphalt and below the tyres');
-const report={model:'2026 Ferrari SF-26, prepared derivative',checks:['finite positions','unit normals','valid indices','four tyre quadrants','preserved imported transforms','centered visible bounds','tyre grounding','independent team materials','hidden transparent overlays','contact shade depth ordering','rear-light forward-axis fixture','eight movement directions','stationary heading preservation'],meshes,vertices,triangles,hidden_overlays:hiddenOverlays,normalized_bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},wheels:Object.fromEntries(wheels),scope:'Geometry/material checks. Browser screenshots separately inspect visual appearance; approximate source positions are not spatial ground truth.'};
+const field=fieldCarTemplate(car),fieldBounds=visibleBounds(field);let fieldTriangles=0,fieldMeshes=0,fieldVertices=0;const wheelQuadrants=new Set();
+field.traverse(mesh=>{if(!mesh.isMesh)return;fieldMeshes++;fieldTriangles+=mesh.geometry.index.count/3;const pos=mesh.geometry.attributes.position;fieldVertices+=pos.count;for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);assert.ok([x,y,z].every(Number.isFinite));if(Math.abs(x)>.55&&y<.8&&Math.abs(z)>.8)wheelQuadrants.add(`${x<0?'left':'right'}-${z<0?'front':'rear'}`);}});
+assert.equal(wheelQuadrants.size,4,'Field LOD keeps all four exposed wheel regions');
+assert.ok(fieldMeshes<=8,'Background parts are batched by material');assert.ok(fieldTriangles<triangles*.3,'Field LOD bounds triangle cost');assert.ok(fieldTriangles>1000,'Field is a geometric F1 model, not a box proxy');
+assert.ok(fieldBounds.min.distanceTo(bounds.min)<.12&&fieldBounds.max.distanceTo(bounds.max)<.12,'Field silhouette preserves original F1 proportions');assert.ok(FOCUS_SCALE/FIELD_SCALE>1.8,'Both focus cars are clearly enlarged');
+const route={status:'recorded',underpass:{schematic:true},scene_scale:1,times:[100,101,102],points:[[0,0],[5,0],[10,0]],heights:[0,-2.8,0]};
+assert.equal(routeHeight(route,100.5),-1.4);assert.equal(routeHeight(route,99),0);assert.equal(carRouteHeight(route,{'4':[[90,105]]},4,101,[5,0]),-2.8);
+assert.equal(carRouteHeight(route,{'4':[[90,105]]},44,101,[5,0]),0,'Car on the main-track bridge never follows another car into the tunnel');
+assert.equal(carRouteHeight(route,{'4':[[90,105]]},4,101,[5,5]),0,'Distant pit-window car stays at track height');
+const report={model:'2026 Ferrari SF-26, prepared derivative',checks:['finite positions','unit normals','valid indices','four tyre quadrants','preserved imported transforms','centered visible bounds','tyre grounding','independent team materials','hidden transparent overlays','contact shade depth ordering','rear-light forward-axis fixture','eight movement directions','stationary heading preservation','geometry-derived field F1 LOD','four field wheel regions','focus scale contrast','pit tunnel height interpolation','main-track bridge isolation'],meshes,vertices,triangles,field_lod:{meshes:fieldMeshes,vertices:fieldVertices,triangles:fieldTriangles,focus_scale:FOCUS_SCALE,field_scale:FIELD_SCALE},hidden_overlays:hiddenOverlays,normalized_bounds:{min:bounds.min.toArray(),max:bounds.max.toArray()},wheels:Object.fromEntries(wheels),scope:'Geometry/material checks. Browser screenshots separately inspect visual appearance; approximate source positions are not spatial ground truth.'};
 fs.mkdirSync('artifacts',{recursive:true});fs.writeFileSync('artifacts/render-validation.json',JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));

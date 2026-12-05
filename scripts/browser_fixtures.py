@@ -13,4 +13,7 @@ next(r for r in f['laps'] if r['lap']==21)['track_status']='4'
 (p/'2022-3.json').write_text(json.dumps(nonlinear_fixture()))
 
 from test_race_view import replay_fixture
-(p/'replay-fixture.json').write_text(json.dumps(replay_fixture()))
+from app.pit_geometry import pit_route
+from test_pit_geometry import route_fixture
+r=replay_fixture();track,rows=route_fixture();r['track']={'points':track};r['positions']['5']=rows;r['pit_entry']=115;r['pit_exit']=140;r['pit_route']=pit_route(track,rows,115,140,'abu-dhabi');r['pit_windows']={'5':[[115,140]]}
+(p/'replay-fixture.json').write_text(json.dumps(r))

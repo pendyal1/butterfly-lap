@@ -16,7 +16,7 @@ const Replay=(()=>{
     return {location:row.slice(1,3),heading};
   }
   function init(onSelect){selectRival=onSelect;
-    try{if(new URLSearchParams(locationSearch()).has('map'))throw Error('Map requested');scene=window.ButterflyScene.create(el('scene-host'),pick,text=>{el('car-status').textContent=text;el('scene-host').dataset.model=text.startsWith('Detailed')?'detailed':'simplified';});el('scene-host').dataset.renderer='webgl';}
+    try{if(new URLSearchParams(locationSearch()).has('map'))throw Error('Map requested');scene=window.ButterflyScene.create(el('scene-host'),pick,text=>{el('car-status').textContent=text;el('scene-host').dataset.model=text.startsWith('F1 models')?'detailed':'simplified';});el('scene-host').dataset.renderer='webgl';}
     catch{fallback=true;el('scene-host').dataset.renderer='map';el('car-status').textContent='Accessible 2D map · 3D unavailable on this device';}
     el('replay-play').addEventListener('click',()=>setPlaying(!playing));
     el('replay-time').addEventListener('input',()=>{setPlaying(false);clock=Number(el('replay-time').value);draw();});
@@ -33,7 +33,7 @@ const Replay=(()=>{
   function clear(message='Choose a race and driver to load the recorded pit window.'){
     setPlaying(false);data=null;el('replay-status').textContent=message;el('replay-section').classList.add('empty-replay');el('leaderboard-rows').replaceChildren();el('scene-placeholder').hidden=false;el('scene-placeholder').textContent=message;
     for(const id of ['replay-time','replay-play','jump-entry','jump-exit'])el(id).disabled=true;
-    scene?.setData({});el('track-map').replaceChildren();
+    scene?.setData({});el('track-map').replaceChildren();el('pit-route-status').textContent='Choose a stop to load its circuit-specific pit route.';document.querySelector('[data-camera=pit]').disabled=true;
   }
   function loading(){clear('Loading recorded coordinates, pit timestamps and running order…');}
   function setData(value){setPlaying(false);data=value;el('replay-section').classList.remove('empty-replay');el('scene-placeholder').hidden=!!value.track?.points?.length;scene?.setData(value);el('track-map').hidden=!fallback;
@@ -42,7 +42,7 @@ const Replay=(()=>{
     for(const id of ['replay-time','replay-play','jump-entry','jump-exit'])el(id).disabled=value.kind!=='recorded';
     if(value.kind==='recorded'){clock=Math.max(value.start,value.pit_entry-8);el('replay-time').min=value.start;el('replay-time').max=value.end;el('replay-time').step='.1';el('replay-status').textContent=`Recorded pit window · lap ${value.pit_lap}. Move the clock to inspect the order; choose an eligible rival in the leaderboard.`;}
     else{el('replay-status').textContent=value.error||'Recorded replay unavailable.';el('scene-placeholder').textContent=value.track?'Downloaded geographical outline only. Car locations are unavailable.':'This source has no recorded track or car locations for this stop.';clock=0;}
-    scene?.select(driver,rival);draw();
+    scene?.select(driver,rival);document.querySelector('[data-camera=pit]').disabled=value.pit_route?.status!=='recorded';el('pit-route-status').textContent=value.pit_route?.status==='recorded'?(value.pit_route.underpass?'Yas Marina · pit exit passes under the main track. Tunnel depth is schematic.':`Recorded entry branch · pit lane · exit${value.pit_route.merge_resolved?' & merge':''}. Road widths are illustrative.`):(value.pit_route?.reason||'Pit-route geometry unavailable for this stop.');draw();
   }
   function select(a,b,allowed){driver=a;rival=b;eligible=new Set(allowed||[]);scene?.select(a,b);if(data)draw();}
   function clockText(t){const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=(t%60).toFixed(1).padStart(4,'0');return `${h?`${h}:`:''}${String(m).padStart(2,'0')}:${s}`;}
@@ -50,16 +50,17 @@ const Replay=(()=>{
     if(data.kind!=='recorded'){el('leaderboard-rows').innerHTML='<tr><td colspan="4">No instantaneous running order available for this replay.</td></tr>';if(fallback)drawMap([]);return;}
     const rows=data.drivers.map(d=>{const c=asOf(data.classification?.[d.number],clock).row,l=location(data.positions?.[d.number],clock);return {...d,position:c?.[1]??null,gap:c?.[2]??'—',updated:c?.[0]??null,...l};}).sort((a,b)=>(a.position??999)-(b.position??999)||a.number-b.number);
     el('replay-time').value=clock;el('replay-clock').textContent=clockText(clock);const inPit=clock>=data.pit_entry&&clock<=data.pit_exit;
-    el('pit-state').textContent=clock<data.pit_entry?'APPROACHING PIT ENTRY':inPit?'IN THE PIT LANE':'BACK ON TRACK';el('pit-state').classList.toggle('in-pit',inPit);
+    el('pit-state').textContent=clock<data.pit_entry?'APPROACHING PIT ENTRY':inPit?'IN THE PIT LANE':'BACK ON TRACK';el('pit-state').classList.toggle('in-pit',inPit);if((window.ButterflyScene?.routeHeight(data.pit_route,clock)||0)<-.2)el('pit-state').textContent='IN THE PIT EXIT TUNNEL';
     el('replay-time').setAttribute('aria-valuetext',`${clockText(clock)}, ${el('pit-state').textContent.toLowerCase()}`);
     const selected=rows.find(d=>d.number===driver),comparison=rows.find(d=>d.number===rival);
     for(const [id,row]of [['selected-car',selected],['comparison-car',comparison]]){el(id).textContent=row?`${row.code} · ${row.team}`:'Choose an eligible rival';el(id).style.setProperty('--team',row?.color||'#97a9b5');}
     el('leaderboard-rows').innerHTML=rows.map(d=>{const active=d.number===driver,against=d.number===rival,can=eligible.has(d.number),age=d.updated===null?null:clock-d.updated;return `<tr class="${active?'selected-row':against?'rival-row':''}" data-number="${d.number}"><td>${d.position??'—'}</td><td><button data-driver="${d.number}" ${!can||active?'disabled':''} aria-label="${can&&!active?'Compare with ':''}${escape(d.name)}${active?', selected driver':against?', comparison driver':''}"><i data-color="${escape(d.color||'#97a9b5')}"></i><span>${escape(d.code)} <small>${escape(d.team)}</small></span>${active?'<b>YOU</b>':against?'<b>VS</b>':''}</button></td><td title="Last reported gap to leader">${escape(d.gap??'—')}</td><td class="update-age" title="Age of last classification update">${age===null?'—':`${Math.floor(age)}s`}</td></tr>`;}).join('');
     for(const mark of el('leaderboard-rows').querySelectorAll('[data-color]'))mark.style.background=mark.dataset.color;
-    scene?.update(rows);if(fallback)drawMap(rows);
+    scene?.update(rows,clock);if(fallback)drawMap(rows);
   }
   function drawMap(rows){const raw=data.track?.points;if(!raw?.length)return;const xs=raw.map(p=>p[0]),ys=raw.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),scale=530/Math.max(maxX-minX,maxY-minY),x=v=>35+(v-minX)*scale,y=v=>35+(maxY-v)*scale,path=raw.map((p,i)=>`${i?'L':'M'}${x(p[0])} ${y(p[1])}`).join(' ');
-    el('track-map').setAttribute('viewBox',`0 0 ${70+(maxX-minX)*scale} ${70+(maxY-minY)*scale}`);el('track-map').innerHTML=`<title>Recorded circuit and car locations at the replay time</title><path d="${path}Z" fill="none" stroke="#576b72" stroke-width="9"/>`+rows.filter(r=>r.location).map(r=>`<g><circle cx="${x(r.location[0])}" cy="${y(r.location[1])}" r="${r.number===driver||r.number===rival?7:4}" fill="${escape(r.color||'#97a9b5')}" stroke="${r.number===driver?'#c5f96a':r.number===rival?'#b7abfd':'#101c22'}" stroke-width="2"/><text x="${x(r.location[0])+9}" y="${y(r.location[1])-8}" fill="#e4ecec" font-size="12">${escape(r.code)}</text></g>`).join('');
+    const route=data.pit_route;let pitMarkup='';if(route?.status==='recorded'){for(const [a,b,color,zone]of [[0,route.lane_start,'#6ce5eb','entry'],[route.lane_start,route.lane_end,'#c5f96a','lane'],[route.lane_end,route.points.length-1,'#b7abfd','exit']]){const d=route.points.slice(a,b+1).map((p,i)=>`${i?'L':'M'}${x(p[0])} ${y(p[1])}`).join(' ');pitMarkup+=`<path data-pit-zone="${zone}" d="${d}" fill="none" stroke="${color}" stroke-width="4"/>`;}if(route.underpass){const p=route.underpass.crossing;pitMarkup+=`<text x="${x(p[0])+8}" y="${y(p[1])-12}" fill="#b7abfd" font-size="10">PIT EXIT TUNNEL · below track</text>`;}}
+    el('track-map').setAttribute('viewBox',`0 0 ${70+(maxX-minX)*scale} ${70+(maxY-minY)*scale}`);el('track-map').innerHTML=`<title>Recorded circuit and car locations at the replay time</title><path d="${path}Z" fill="none" stroke="#576b72" stroke-width="9"/>`+pitMarkup+rows.filter(r=>r.location).map(r=>`<g><circle cx="${x(r.location[0])}" cy="${y(r.location[1])}" r="${r.number===driver||r.number===rival?7:4}" fill="${escape(r.color||'#97a9b5')}" stroke="${r.number===driver?'#c5f96a':r.number===rival?'#b7abfd':'#101c22'}" stroke-width="2"/><text x="${x(r.location[0])+9}" y="${y(r.location[1])-8}" fill="#e4ecec" font-size="12">${escape(r.code)}</text></g>`).join('');
   }
   return {init,clear,loading,setData,select,asOf,location};
 })();

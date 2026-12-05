@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 
 from app.race_data import DataUnavailable, fetch_json, is_stop, number, prepare_case, valid_selection
+from app.pit_geometry import pit_route, pit_windows
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = 1_000_000_000
@@ -102,6 +103,14 @@ def archive_intervals(base):
     return fetch_json(base+'/intervals')
 
 
+@lru_cache(maxsize=8)
+def archive_laps(base):
+    rows=fetch_json(base+'/laps')
+    if not isinstance(rows,list) or len(rows)>4000:
+        raise DataUnavailable('Unexpected field lap series.')
+    return rows
+
+
 @lru_cache(maxsize=16)
 def replay(year, round_number, driver, pit_lap):
     valid_selection(year,round_number)
@@ -110,8 +119,8 @@ def replay(year, round_number, driver, pit_lap):
     base,info=archive_session(year,round_number)
     if str(driver) not in {str(d['number']) for d in info.get('drivers',[])}:
         raise ValueError('Replay driver is not in this race.')
-    raw_laps=fetch_json(base+f'/laps?driver={driver}')
-    if not isinstance(raw_laps,list) or len(raw_laps)>200:raise DataUnavailable('Unexpected driver lap series.')
+    field_laps=archive_laps(base)
+    raw_laps=[r for r in field_laps if str(r.get('driver'))==str(driver)]
     before=next((r for r in raw_laps if r.get('lap')==pit_lap and r.get('pit_in_ns') is not None),None)
     after=next((r for r in raw_laps if r.get('lap')==pit_lap+1 and r.get('pit_out_ns') is not None),None)
     if before is None or after is None:
@@ -129,21 +138,27 @@ def replay(year, round_number, driver, pit_lap):
     positions=bounded_columnar(fetch_json(pos_url),start,end,positions=True)
     intervals=bounded_columnar(archive_intervals(base),start,end)
     if not positions:raise DataUnavailable('No recorded car coordinates exist in this window.')
+    points=list(map(list,zip(xs,ys)))
+    route=pit_route(points,positions.get(str(driver),[]),entry,exit,base.split('/')[-2])
     drivers=[{'number':int(d['number']),'name':d.get('full_name',d['number']),
               'code':d.get('abbreviation',d['number']),'team':d.get('team_name',''),
               'color':color(d.get('team_colour'))} for d in info.get('drivers',[])[:26]]
     answer={'provider':'F1Archive','kind':'recorded','year':year,'round':round_number,'driver':driver,'pit_lap':pit_lap,
             'start':start,'end':end,'pit_entry':entry,'pit_exit':exit,'stream_start_utc':info.get('stream_start_utc'),
-            'drivers':drivers,'track':{'points':list(map(list,zip(xs,ys))),'corners':track.get('corners',[]),'source':track.get('source')},
+            'drivers':drivers,'track':{'points':points,'corners':track.get('corners',[]),'source':track.get('source')},
+            'pit_route':route,'pit_windows':pit_windows(field_laps,start,end),
             'positions':positions,'classification':intervals,
             'columns':{'positions':['session_seconds','x','y'],'classification':['session_seconds','position','gap_to_leader','gap_to_car_ahead']},
             'notes':['Recorded coordinates are approximate. Display interpolation only bridges samples up to 2 seconds apart.',
                      'Leaderboard shows the last source-reported update at or before the replay time; gaps may be stale.',
-                     'Flat 3D track, illustrative 2026 car and team livery. No elevation or historical chassis/sponsor accuracy.',
+                     'Circuit-specific pit route uses recorded XY; road widths and any Yas Marina tunnel depth are schematic, not measured elevation.',
+                     'Illustrative 2026 F1 display chassis for every car; selected driver and rival are enlarged. No historical chassis/sponsor accuracy.',
                      'Historical replay is separate from the modeled counterfactual; rival actions remain observed.'],
             'sources':[{'label':'Recorded session', 'url':base},{'label':'Car coordinates','url':pos_url},
-                       {'label':'Running order and gaps','url':base+'/intervals'},{'label':'Pit timestamps','url':base+f'/laps?driver={driver}'},
+                       {'label':'Running order and gaps','url':base+'/intervals'},{'label':'Field pit timestamps','url':base+'/laps'},
                        {'label':'Track geometry','url':base+'/track'}]}
+    if route.get('underpass'):
+        answer['sources'].append({'label':'Yas Marina tunnel reference','url':route['underpass']['reference']})
     answer['sha256']=hashlib.sha256(json.dumps(answer,sort_keys=True,allow_nan=False).encode()).hexdigest()
     return answer
 
