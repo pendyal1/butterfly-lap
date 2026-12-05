@@ -9,7 +9,7 @@ async function selectRace(page,query=''){
   await expect(page.locator('#minimum')).toHaveText('0.535');await expect(page.locator('#replay-coverage')).toContainText('2 cars');
 }
 test('automatic race flow, eligible rival and detailed team-colored 3D cars',async({page},info)=>{
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGL|shader|THREE/i.test(m.text()))errors.push(m.text());});
   await selectRace(page);await expect(page.locator('#rival option')).toHaveCount(1);await expect(page.locator('#rival')).toHaveValue('44');
   await expect(page.locator('[data-rival="44"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#leaderboard-rows tr')).toHaveCount(2);
   await expect(page.locator('#leaderboard-rows tr').first()).toContainText('BBB');await expect(page.locator('#scene-host')).toHaveAttribute('data-renderer','webgl');
@@ -28,6 +28,7 @@ test('automatic race flow, eligible rival and detailed team-colored 3D cars',asy
 
   const width=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));expect(width.scroll).toBeLessThanOrEqual(width.client+1);
   await page.getByRole('button',{name:'Follow driver',exact:true}).click();
+  const label=page.locator('.car-label.selected');await expect(label).toBeVisible();
   expect(errors).toEqual([]);fs.mkdirSync('artifacts/screenshots',{recursive:true});await page.locator('#replay-section').screenshot({path:`artifacts/screenshots/replay-${info.project.name}.png`});
 });
 test('accessible map fallback keeps replay and historical classification interactive',async({page})=>{
@@ -42,4 +43,13 @@ test('late responses from an old selection cannot restore its result',async({pag
   await page.route('**/api/session',async route=>{await gate;await route.fulfill({json:{year:2018,round:2,name:'Old race',drivers:[{number:5,name:'Old driver',code:'OLD',stops:[17]}]}});});
   await page.goto('/');await page.locator('#season').selectOption('2018');await page.locator('#race').selectOption('2');await page.locator('#season').selectOption('2021');release();
   await expect(page.locator('#race')).toHaveValue('');await expect(page.locator('#driver')).toBeDisabled();await expect(page.locator('#driver')).not.toContainText('Old driver');await expect(page.locator('.analysis-column')).toBeHidden();
+});
+
+test('recorded movement heading survives pit stops and turns without bridging missing coordinates',async({page})=>{
+  await selectRace(page,'?map=1');
+  const result=await page.evaluate(()=>{
+    const rows=[[0,0,0],[1,10,0],[2,10,0],[3,10,0],[4,10,5]];
+    return {moving:Replay.location(rows,.5),stopped:Replay.location(rows,2.5),turning:Replay.location(rows,3.5),missing:Replay.location([[0,0,0],[10,20,20]],5)};
+  });
+  expect(result.moving.heading).toEqual([10,0]);expect(result.stopped.heading).toEqual([10,0]);expect(result.turning.heading).toEqual([0,5]);expect(result.missing).toBeNull();
 });

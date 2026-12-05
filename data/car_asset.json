@@ -6,5 +6,8 @@
   "source": "https://sketchfab.com/3d-models/2026-ferrari-sf-26-e5ca6cecdc42449283f4bed27360f2a7",
   "license": "CC-BY-4.0",
   "license_url": "https://creativecommons.org/licenses/by/4.0/",
-  "modifications": "Texture branding removed; materials simplified and recolored. Geometry retained. Illustrative 2026 display chassis, not a historical reconstruction."
+  "modifications": "Texture branding removed; materials simplified and recolored. Geometry retained. Illustrative 2026 display chassis, not a historical reconstruction.",
+  "source_forward_axis": "+Z",
+  "display_forward_axis": "-Z",
+  "axis_evidence": "Rear-light geometry lies at negative source Z; imported geometry is rotated 180 degrees about scene Y."
 }

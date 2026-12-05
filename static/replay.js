@@ -5,7 +5,16 @@ const Replay=(()=>{
   let data,driver,rival,eligible=new Set(),scene,clock=0,playing=false,lastFrame=0,raf,selectRival=()=>{},fallback=false;
   const finite=n=>typeof n==='number'&&Number.isFinite(n);
   function asOf(rows,time){let lo=0,hi=(rows?.length||0)-1,index=-1;while(lo<=hi){const mid=(lo+hi)>>1;if(rows[mid][0]<=time){index=mid;lo=mid+1;}else hi=mid-1;}return {row:index>=0?rows[index]:null,next:rows?.[index+1]};}
-  function location(rows,time){const {row,next}=asOf(rows,time);if(!row||time-row[0]>2)return null;if(next&&next[0]-row[0]<=2){const t=(time-row[0])/(next[0]-row[0]||1);return {location:[row[1]+t*(next[1]-row[1]),row[2]+t*(next[2]-row[2])],heading:[next[1]-row[1],next[2]-row[2]]};}return {location:row.slice(1,3),heading:null};}
+  function location(rows,time){
+    const {row,next}=asOf(rows,time);if(!row||time-row[0]>2)return null;
+    const index=rows.indexOf(row);let heading=null;
+    const segment=(a,b)=>a&&b&&b[0]>a[0]&&b[0]-a[0]<=2&&Math.hypot(b[1]-a[1],b[2]-a[2])>1e-9?[b[1]-a[1],b[2]-a[2]]:null;
+    heading=segment(row,next);
+    // A stationary stop keeps its last recorded approach direction, including on a seek.
+    if(!heading)for(let i=index;i>0&&row[0]-rows[i-1][0]<=60;i--){if(rows[i][0]-rows[i-1][0]>2)break;heading=segment(rows[i-1],rows[i]);if(heading)break;}
+    if(next&&next[0]-row[0]<=2){const t=(time-row[0])/(next[0]-row[0]||1);return {location:[row[1]+t*(next[1]-row[1]),row[2]+t*(next[2]-row[2])],heading};}
+    return {location:row.slice(1,3),heading};
+  }
   function init(onSelect){selectRival=onSelect;
     try{if(new URLSearchParams(locationSearch()).has('map'))throw Error('Map requested');scene=window.ButterflyScene.create(el('scene-host'),pick,text=>{el('car-status').textContent=text;el('scene-host').dataset.model=text.startsWith('Detailed')?'detailed':'simplified';});el('scene-host').dataset.renderer='webgl';}
     catch{fallback=true;el('scene-host').dataset.renderer='map';el('car-status').textContent='Accessible 2D map · 3D unavailable on this device';}

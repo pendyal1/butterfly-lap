@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if not (ROOT/'static/scene-engine.bundle.js').is_file():
     raise SystemExit('Run npm ci && npm run build before packaging the 3D frontend.')
 files = {str(p.relative_to(ROOT)): p.read_text() for directory in ('app','static','data')
-         for p in sorted((ROOT/directory).rglob('*')) if p.is_file() and p.suffix in ('.py','.json','.html','.css','.js','.svg')}
+         for p in sorted((ROOT/directory).rglob('*')) if p.is_file() and p.suffix in ('.py','.json','.html','.css','.js','.mjs','.svg')}
 blob = gzip.compress(json.dumps(files,separators=(',',':'),sort_keys=True).encode(),mtime=0)
 digest=hashlib.sha256(blob).hexdigest()
 encoded=base64.b64encode(blob).decode()

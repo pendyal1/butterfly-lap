@@ -21,6 +21,7 @@ jobs:
       - run: node --check static/app.js
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - run: npm run check:render
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - name: Check live historical data sources
@@ -33,6 +34,7 @@ jobs:
         with:
           name: butterfly-lap-browser-evidence
           path: |
+            artifacts/render-validation.json
             artifacts/source-validation
             artifacts/screenshots
             artifacts/repository.bundle
