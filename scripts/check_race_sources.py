@@ -23,7 +23,7 @@ for year,round_number,driver,rival in [(2018,2,5,44),(2021,4,33,44),(2024,16,16,
             entry['search']={k:result[k] for k in ('status','minimum_change','baseline_gap','exact_duration_threshold')}
             entry['identity_max_error']=max(abs(r['modeled_gap']-r['observed_gap']) for r in trajectory(obj,0))
         entry['status']='loaded'
-    except Exception as exc:entry.update({'status':'unavailable','error':str(exc)})
+    except Exception as exc:entry.update({'status':'unavailable','error':str(exc),'cause_type':type(exc.__cause__).__name__ if exc.__cause__ else None,'cause':str(exc.__cause__) if exc.__cause__ else None})
     report.append(entry);print(json.dumps(entry),flush=True)
 (out/'report.json').write_text(json.dumps(report,indent=2,allow_nan=False))
 if not any(r['status']=='loaded' for r in report):raise SystemExit('No real historical session could be ingested.')

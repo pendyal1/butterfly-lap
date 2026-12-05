@@ -10,6 +10,8 @@ import math
 import os
 import statistics
 import threading
+import tempfile
+import logging
 from collections import OrderedDict
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -85,7 +87,7 @@ def normalize_fastf1(session, meta):
             'stint':number(r.get('Stint')),'compound':str(r.get('Compound') or 'UNKNOWN'),
             'tyre_life':number(r.get('TyreLife')),'track_status':str(r.get('TrackStatus') or ''),
             'accurate':str(r.get('IsAccurate'))=='True','generated':str(r.get('FastF1Generated'))=='True'})
-    try:weather=[{'time':seconds(r['Time']),'rainfall':str(r.get('Rainfall'))=='True'} for _,r in session.weather_data.iterrows()]
+    try:weather=[{'time':seconds(r['Time']),'rainfall':str(r.get('Rainfall'))=='True'} for _,r in session.weather_data.iterrows() if seconds(r.get('Time')) is not None]
     except Exception:weather=[]
     return {**meta,'schema':SCHEMA,'provider':'FastF1','drivers':drivers,'laps':laps,'weather':weather,
         'track_status_available':any(r['track_status'] for r in laps),
@@ -108,6 +110,24 @@ def load_openf1(meta):
         try:return datetime.fromisoformat(v.replace('Z','+00:00')).timestamp()
         except (TypeError,ValueError,AttributeError):return None
     origin=ts(matches[0]['date_start'])
+    # Conservatively carry SC/VSC/red-flag state across laps; a deployment message
+    # is not merely a flag on its first lap. Unlocated neutralization blocks status coverage.
+    restricted=set();active=None;unlocated=False
+    max_lap=max((r['lap_number'] for r in raw_laps),default=1)
+    for control in sorted(controls,key=lambda c:c.get('date','')):
+        text=str(control.get('message','')).upper();flag=control.get('flag');n=control.get('lap_number')
+        neutral_start=flag=='RED' or ('SAFETY CAR' in text and 'DEPLOYED' in text)
+        neutral_end=flag=='GREEN' or ('SAFETY CAR' in text and ('IN THIS LAP' in text or 'ENDING' in text))
+        if neutral_start:
+            if type(n) is not int:unlocated=True
+            else:active=n if active is None else min(active,n)
+        if neutral_end and active is not None:
+            if type(n) is not int:unlocated=True
+            else:restricted.update(range(active,n+2));active=None
+        if flag in ('YELLOW','DOUBLE YELLOW','RED'):
+            if type(n) is int:restricted.add(n)
+            else:unlocated=True
+    if active is not None:restricted.update(range(active,max_lap+1))
     laps=[]
     for r in raw_laps:
         d,n=r['driver_number'],r['lap_number'];start=ts(r.get('date_start'));duration=number(r.get('lap_duration'))
@@ -115,7 +135,7 @@ def load_openf1(meta):
         stop=next((p for p in pits if p['driver_number']==d and p.get('lap_number')==n),{})
         # OpenF1 does not provide the same accuracy flags as FastF1.
         # Leave that provenance difference visible; don't fabricate an accuracy flag.
-        neutral=any(c.get('lap_number')==n and (c.get('category')=='SafetyCar' or c.get('flag') in ('RED','YELLOW','DOUBLE YELLOW') or c.get('status') in ('DEPLOYED','IN THIS LAP')) for c in controls)
+        neutral=n in restricted
         laps.append({'driver':d,'lap':n,'duration':duration,'crossing':None if start is None or duration is None else start+duration-origin,
           'start':None if start is None else start-origin,'pit_in':None,'pit_out':None,
           'pit_marker':bool(stop),'pit_lane_seconds':number(stop.get('lane_duration',stop.get('pit_duration'))),
@@ -125,7 +145,7 @@ def load_openf1(meta):
     return {**meta,'schema':SCHEMA,'provider':'OpenF1','session_key':key,
         'drivers':[{'number':d['driver_number'],'name':d.get('full_name',str(d['driver_number'])), 'code':d.get('name_acronym',str(d['driver_number'])),'team':d.get('team_name','')} for d in drivers],
         'laps':laps,'weather':[{'time':ts(w['date'])-origin,'rainfall':bool(w.get('rainfall'))} for w in weather if ts(w.get('date')) is not None],
-        'track_status_available':bool(controls),'sources':[{'label':e.replace('_',' ').title()+' · OpenF1','url':f'{base}{e}?session_key={key}'} for e in ('laps','pit','stints','race_control','weather')]}
+        'track_status_available':bool(controls) and not unlocated,'sources':[{'label':e.replace('_',' ').title()+' · OpenF1','url':f'{base}{e}?session_key={key}'} for e in ('laps','pit','stints','race_control','weather')]}
 
 
 def cached_session(year, round_number):
@@ -148,13 +168,15 @@ def _session(year, round_number):
         meta={**race,'year':year,'retrieved_at':datetime.now(timezone.utc).isoformat()}
         try:
             import fastf1
-            # Disable FastF1's larger raw cache; only 12 bounded normalized JSON sessions persist.
-            fastf1.Cache.disable_cache()
-            session=fastf1.get_session(year,round_number,'R')
-            session.load(laps=True,telemetry=False,weather=True,messages=True)
-            data=normalize_fastf1(session,meta)
+            # Raw provider cache lives only for this ingestion; normalized sessions are bounded below.
+            with tempfile.TemporaryDirectory(prefix='butterfly-fastf1-') as raw_cache:
+                fastf1.Cache.enable_cache(raw_cache)
+                session=fastf1.get_session(year,round_number,'R')
+                session.load(laps=True,telemetry=False,weather=True,messages=True)
+                data=normalize_fastf1(session,meta)
             if len(data['laps'])<20:raise DataUnavailable('FastF1 returned no usable timing series.')
         except Exception as exc:
+            logging.warning('race_provider_failed year=%s round=%s exception_type=%s',year,round_number,type(exc).__name__)
             if year>=2023:
                 data=load_openf1(meta)
                 data['provider_note']='FastF1 archive unavailable; OpenF1 fallback. Lap accuracy flags unavailable.'

@@ -126,6 +126,15 @@ class RacePipelineTests(unittest.TestCase):
             status,_,payload=dispatch('POST','/api/session',b'{"year":2018,"round":2}')
             self.assertEqual(status,503);self.assertFalse(json.loads(payload)['data_available'])
 
+    def test_generated_crossing_blocks_execution(self):
+        f=fixture();next(r for r in f['laps'] if r['driver']==5 and r['lap']==17)['generated']=True
+        self.assertFalse(dataset(prepare_case(f,5,44)['id'])['eligible'])
+
+    def test_context_recovers_after_case_cache_eviction(self):
+        f=fixture();case=prepare_case(f,5,44);case_id=case['id'];CASES.clear()
+        with patch('app.race_data.cached_session',return_value=f):
+            self.assertEqual(dataset(case_id)['observed_pit_lap'],17)
+
     def test_inspection_returns_actual_capabilities(self):
         c,_=self.context();report=inspect_available_data(c['id'])
         self.assertEqual(report['pit_lap'],17);self.assertGreater(report['counts']['heldout_laps'],0)

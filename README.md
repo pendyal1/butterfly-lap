@@ -101,7 +101,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 | Check | Result |
 | --- | --- |
-| Model and API suite | **52 tests passed** |
+| Model and API suite | **57 tests** (54 deterministic/API tests plus 3 SDK planner tests; SDK tests skip when dependencies are absent) |
 | Automated desktop / mobile browser suite | **10 tests passed**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/46561139755) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
@@ -116,7 +116,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 Held-out laps are 16–18, 22–24 and 35–37; none are used in fitting. The identity baseline is exact by construction and **does not independently validate counterfactual accuracy**. The richer model's held-out error is material relative to the gap being analyzed. This is a retrospective analysis with off-window training data, not a real-time prediction system.
 
-The browser suite covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
+The browser suite now has 14 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
 
 ### Robustness assumptions
 
