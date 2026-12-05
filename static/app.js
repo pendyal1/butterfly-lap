@@ -81,7 +81,7 @@ function drawGap(){
   const rows=state.rows,sensitivity=state.sensitivity,ys=rows.flatMap(r=>[r.observed_gap,r.modeled_gap]);
   for(const e of sensitivity.envelope)ys.push(e.low,e.high);
   let yMin=Math.min(-.4,...ys),yMax=Math.max(.4,...ys),pad=(yMax-yMin)*.1;yMin-=pad;yMax+=pad;
-  const {x,y,svg,box}=chartBase(rows,14,state.objective.horizon,yMin,yMax);
+  const {x,y,svg,box}=chartBase(rows,rows[0].lap,state.objective.horizon,yMin,yMax);
   const band=sensitivity.envelope.map((r,i)=>`${i?'L':'M'}${x(r.lap)} ${y(r.low)}`).join(' ')+sensitivity.envelope.slice().reverse().map(r=>`L${x(r.lap)} ${y(r.high)}`).join(' ')+'Z';
   $('gap-chart').innerHTML='<title>Historical and modeled end-of-lap gaps with assumed scenario envelope</title>'+svg+
     `<path d="${band}" fill="#b7abfd" opacity=".16"/><path d="${line(rows,x,y,'lap','observed_gap')}" fill="none" stroke="#a4b2b6" stroke-width="1.6" stroke-dasharray="4 4"/><path d="${line(rows,x,y,'lap','modeled_gap')}" fill="none" stroke="#c5f96a" stroke-width="2.2"/><circle cx="${x(rows.at(-1).lap)}" cy="${y(rows.at(-1).modeled_gap)}" r="4" fill="#c5f96a"/>`+svgText(box.r,211,'LAP','text-anchor="end"');
@@ -114,7 +114,28 @@ function renderResult(result){
   $('critic-provider').textContent=result.critic.provider==='Vertex AI'?'GEMINI CRITIC':'MODEL-LIMIT CHECKLIST';
   $('critic-list').innerHTML=result.critic.caveats.map(c=>`<li>${safe(c)}</li>`).join('');
   $('critic-status').textContent=result.critic.provider==='Vertex AI'?`Independent critic of the searched minimum: ${result.critic.assessment}. Model: ${result.critic.model}.`:result.critic.unavailable?'Gemini critic unavailable. The deterministic checklist is shown.':'Reference analysis: Gemini was not run. The deterministic checklist is shown.';
+  renderModeling(result.modeling);
   updateExploration(result.trajectory,result.sensitivity);
+}
+const modelNames={stint_linear:'Simple stint regression',ridge_linear:'Multivariable ridge',ridge_quadratic:'Nonlinear tyre-age ridge'};
+function renderModeling(report){
+  $('model-panel').hidden=!report;if(!report)return;
+  $('model-provider').textContent=report.provider==='Vertex AI specialist'?'GEMINI MODELING SPECIALIST':report.status==='not_needed'?'DIRECT TIMING TOOL':report.unavailable?'SPECIALIST UNAVAILABLE':'PYTHON MODEL COMPARISON';
+  $('model-choice').textContent=report.status==='not_needed'?'This calculation keeps the observed pace.':`${modelNames[report.selected]||report.selected} selected`;
+  $('model-reason').textContent=report.reason||(report.unavailable?'The modeling specialist was unavailable. The checked simple model is retained.':report.selected==='stint_linear'?'The simple model remains available when richer regressions lack sufficient evidence of improvement.':'This model passed the numerical eligibility checks. Inspect its errors and assumptions before trusting the branch.');
+  $('model-comparison').hidden=!report.candidates;if(!report.candidates)return;
+  const metric=x=>x===null||x===undefined?'insufficient data':x.toFixed(3);
+  $('model-rows').innerHTML=report.candidates.map(c=>`<tr><td>${safe(modelNames[c.model])}</td><td>${metric(c.selection.mae)}</td><td>${metric(c.test.mae)}</td><td title="${safe(c.reason)}">${c.model===report.selected?'Selected':c.eligible?'Eligible':'Retained for comparison'}</td></tr>`).join('');
+  const selected=report.candidates.find(c=>c.model===report.selected);
+  $('model-features').textContent=`${report.clean_field_laps} clean whole-field laps. Inputs: ${selected.features.join(', ')}. Unavailable or constant optional inputs: ${report.missing_or_constant_features.join(', ')||'none'}.`;
+  $('model-validation-scope').textContent=report.validation_scope+' '+report.selection_rule;
+  const interval=report.interval;
+  $('model-interval').textContent=interval?.half_width_seconds!==null&&interval?.half_width_seconds!==undefined?`90% empirical lap-pace band: ±${interval.half_width_seconds.toFixed(3)} s; ${interval.calibration_laps} calibration laps; observed final-test coverage ${Math.round(interval.test_coverage*100)}% across ${interval.test_laps} laps. ${interval.warning}`:'Insufficient chronological holdout laps for an empirical residual band.';
+  $('model-folds').innerHTML=selected.folds.map(f=>`<tr><td>${safe(f.role)} · stint ${f.stint}</td><td>${f.train_max_lap??'—'}</td><td>${f.test_min_lap}–${f.test_max_lap}</td><td>${metric(f.mae)}</td><td>${metric(f.rmse)}</td></tr>`).join('');
+  $('model-warnings').innerHTML=report.warnings.map(w=>`<li>${safe(w)}</li>`).join('');
+  const points=[...selected.selection_predictions,...selected.test_predictions].sort((a,b)=>a.lap-b.lap);
+  $('pace-chart').hidden=!points.length;
+  if(points.length){const vals=points.flatMap(p=>[p.observed,p.predicted]);const {x,y,svg,box}=chartBase(points,points[0].lap,points.at(-1).lap,Math.min(...vals)-.3,Math.max(...vals)+.3);$('pace-chart').innerHTML='<title>Chronological backtest observations and predictions, seconds per lap</title>'+svg.replace('GAP · SECONDS','LAP TIME · SECONDS')+points.map(p=>`<circle cx="${x(p.lap)}" cy="${y(p.observed)}" r="3" fill="#a4b2b6"/><circle cx="${x(p.lap)}" cy="${y(p.predicted)}" r="3" fill="#c5f96a"/>`).join('')+svgText(box.r,211,'LAP','text-anchor="end"');}
 }
 async function explore(){
   const version=++state.exploreVersion,obj={...state.objective},change=Number($('change').value);state.change=change;

@@ -4,7 +4,7 @@
 
 [Open the live lab](https://butterfly-lap-1027747864849.us-east1.run.app/) · [Public health endpoint](https://butterfly-lap-1027747864849.us-east1.run.app/health) · [Numerical validation](docs/validation.json)
 
-Butterfly Lap turns a narrow F1 “what if” into a bounded, inspectable experiment. A Gemini agent interprets an objective, selects an analytical tool, and passes validated parameters to a deterministic Python engine. The interface makes the minimum change tangible through a branching timeline, a linked threshold slider, and an uncertainty envelope. A second Gemini call critiques the computed evidence.
+Butterfly Lap turns a narrow F1 “what if” into a bounded, inspectable experiment. A Gemini agent interprets an objective, selects an analytical tool, and passes validated parameters to a deterministic Python engine. The interface makes the minimum change tangible through a branching timeline, a linked threshold slider, and an uncertainty envelope. A separate Gemini critic reviews the computed evidence. For dynamic pit-timing cases, a modeling specialist fits and backtests candidate pace models before the search.
 
 The frozen regression benchmark is: **Charles Leclerc relative to Carlos Sainz at Monza in 2023**, around their medium-to-hard pit stops. The app compares common lap crossings, not an exact pit-exit coordinate or an alternate finishing order.
 
@@ -50,7 +50,9 @@ flowchart TD
   UI["Objective and timeline"] --> G["Gemini generator on Vertex AI"]
   G --> V["Validated objective and tool registry"]
   V --> S["Deterministic Python search"]
-  D["Cached OpenF1 observations"] --> S
+  D["FastF1 / OpenF1 / F1Archive"] --> M["Modeling specialist + Python regressions"]
+  V --> M
+  M --> S
   S --> R["Seeded robustness analysis"]
   R --> C["Independent Gemini critic"]
   C --> UI
@@ -63,7 +65,23 @@ The critic receives computed results and validation evidence and selects constra
 
 **Stack:** FastF1 3.10.0, F1Archive/OpenF1/Jolpica HTTP adapters, Python 3.12, standard-library analytical engine and local HTTP server, Google Gen AI SDK, vanilla JavaScript, SVG, CSS, Cloud Run. No frontend build or external database is required. The same request dispatcher supports the Docker image and a Cloud Run HTTP function adapter.
 
-## What the model actually says
+## Modeling specialist and prediction tools
+
+Dynamic pit-timing analyses now run a bounded specialist workflow: `fit_pace_regressions` → `backtest_pace_models` → `select_pace_model`. Each step is a real Gemini function call followed by predefined Python execution. Direct duration arithmetic does not need a pace regression; the frozen benchmark keeps its original model. Deterministic previews and specialist outages are explicitly labeled.
+
+Three fixed candidates are compared: the existing separate-stint linear model, standardized ridge regression, and ridge with compound-specific quadratic tyre-age terms. Ridge uses fixed alpha 10, race lap as a progression proxy, actual observed tyre age, event-relative compounds, driver effects and, when sufficiently observed and variable, track temperature, air temperature, wind speed and prior-lap crossing gap. There is no measured fuel-load input. The small pivoted ridge solver has an independently calculated shrinkage fixture.
+
+Weather joins use the last sample at or before lap start, at most 180 seconds old. Traffic uses the previous lap’s crossing timestamps, clipped to 30 seconds; it is not spatial separation. Optional inputs need 95% training coverage and variation; missing values use training-only medians. Feature selection and scaling are refitted inside every chronological fold. No model-generated code is executed.
+
+The selected driver’s qualifying stints use the first 60% of clean laps for initial history, the next 20% for model selection and the final 20% for a separate test. Training includes only earlier whole-field laps, with a one-lap embargo. A contextual model needs complete comparable folds, at least four selection and four test predictions, at least 5% lower selection MAE, and supported intervention tyre ages/pace. The final test is not used for tuning, but a disclosed 1.5-second MAE safety gate can reject a model. No independent cross-race or causal validation is claimed.
+
+After selection, the race-specific model is refitted to all eligible historical observations. These are retrospective fits, not live forecasts. The UI shows selection/test MAE, features, missing inputs, forecast observations, fold boundaries, RMSE and empirical residual-band coverage. Prediction coefficients and full diagnostics are included in the JSON export. A 90% empirical lap-pace band is calibrated from selection residuals and evaluated on final-test laps; small, dependent samples mean it is not a counterfactual gap confidence interval. The existing scenario envelope remains an explicitly illustrative assumption analysis.
+
+The chosen model drives the pit-timing search and slider. It changes tyre age and compound under the intervention while holding weather and the historical traffic proxy fixed. An unchanged stop still produces exact identity. Rival actions, overtaking, spatial traffic relocation and tyre warm-up physics remain outside the model.
+
+**Try it:** select 2024 → Italian Grand Prix → Charles Leclerc versus Carlos Sainz → lap 15; load and check the data, choose the pit-timing suggestion, interpret, then run. Inspect the modeling specialist’s tool trace and the comparison panel even if no candidate achieves the requested order within bounds. The model may honestly retain the baseline.
+
+## What the frozen benchmark model says
 
 Positive gaps mean Leclerc crosses later than Sainz. Every objective requires a modeled lead of at least 0.01 s; a tie is not counted as success.
 
@@ -106,8 +124,8 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 | Check | Result |
 | --- | --- |
-| Model and API suite | **62 tests** (57 deterministic/API tests, 3 SDK planner tests, 2 Flask adapter tests; dependency-specific tests skip when dependencies are absent) |
-| Automated desktop / mobile browser suite | **14 tests passed**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/47559138367) |
+| Model and API suite | **77 tests** (including regression fixtures, leakage checks, specialist tool orchestration and Flask adapters; dependency-specific tests skip when dependencies are absent) |
+| Automated desktop / mobile browser suite | **16 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/workflows/ci.yml) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
 | Pit-timing fixture | Independent medium/hard delta arithmetic agrees to 0.00001 s |
@@ -121,7 +139,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 Held-out laps are 16–18, 22–24 and 35–37; none are used in fitting. The identity baseline is exact by construction and **does not independently validate counterfactual accuracy**. The richer model's held-out error is material relative to the gap being analyzed. This is a retrospective analysis with off-window training data, not a real-time prediction system.
 
-The browser suite now has 14 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
+The browser suite now has 16 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
 
 ### Robustness assumptions
 
@@ -131,7 +149,7 @@ At the minimum-duration threshold, roughly **47% of the assumed scenarios** sati
 
 ## Data provenance
 
-All historical observations come from [OpenF1](https://openf1.org/docs/), session **9157**, the Italian Grand Prix race on **3 September 2023**. Files and SHA-256 hashes are listed in [data/manifest.json](data/manifest.json). The snapshot includes two full lap series, both drivers' pits and stints, race-control messages and weather. Incomplete lap-52 rows are excluded from computation; laps 1–51 remain available for validation.
+The frozen benchmark’s historical observations come from [OpenF1](https://openf1.org/docs/), session **9157**, the Italian Grand Prix race on **3 September 2023**. Files and SHA-256 hashes are listed in [data/manifest.json](data/manifest.json). The snapshot includes two full lap series, both drivers' pits and stints, race-control messages and weather. Incomplete lap-52 rows are excluded from computation; laps 1–51 remain available for validation.
 
 The model uses UTC lap-start timestamps plus recorded lap durations, avoiding silent accumulated rounding drift. The selected race window has dry recorded weather and no recorded safety-car or red-flag intervention. The raw observations remain separate from simulated trajectories.
 
@@ -184,7 +202,7 @@ Public invocation uses a **service-scoped `roles/run.invoker` binding for `allUs
 
 Analyses are limited to 3 concurrent generator/critic workflows per process, 12 analytical requests per source address per 10 minutes and 100 per process per hour. Request bodies are capped at 4 KiB; objective text at 800 characters; uncertainty at 1,000 draws, with 400 in the UI. Planning, reference results and slider explorations use a 128-entry, one-hour in-memory cache. Those limits reset on cold starts and **are not a hard billing cap**. Prompt text is not logged or stored in a database.
 
-The maximum output budgets across generator and critic total 8,496 tokens, with LOW thinking configured to leave room for complete structured output. At the [published Gemini 3.8 Flash introductory pricing](https://cloud.google.com/model-garden/pricing) checked November 30, 2026, $0.75 per million input and $3.75 per million output tokens, a typical uncached three-call analysis is approximately **$0.02–$0.06**, including an allowance for variable reasoning/output. The reference and sliders make no LLM calls. A light portfolio workload should be roughly a few dollars per month; build storage and shared Cloud Run free-tier usage can add cost. This is an estimate, not measured billing. Rates change, including the announced post-introductory pricing.
+The maximum output budgets across coordinator, modeling specialist and critic total 12,096 tokens, with LOW thinking configured to leave room for complete structured output. At the [published Gemini 3.8 Flash introductory pricing](https://cloud.google.com/model-garden/pricing) checked November 30, 2026, $0.75 per million input and $3.75 per million output tokens, a typical uncached analysis is approximately **$0.02–$0.09** (three calls for duration/reference timing; up to six for dynamic pit timing), including an allowance for variable reasoning/output. The reference and sliders make no LLM calls. A light portfolio workload should be roughly a few dollars per month; build storage and shared Cloud Run free-tier usage can add cost. This is an estimate, not measured billing. Rates change, including the announced post-introductory pricing.
 
 ## Three exact demo walkthroughs
 

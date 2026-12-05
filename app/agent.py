@@ -9,7 +9,7 @@ import inspect
 import json
 import logging
 import os
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from functools import lru_cache
 
 from app.model import (VERSION, Objective, assumptions_for, case_for, dataset, inspect_available_data,
@@ -96,6 +96,7 @@ def interpret(prompt, case_id=VERSION):
         call=calls[0];inspection={'tool':'inspect_available_data','arguments':{},'result':audit}
         if call.name=='unsupported_objective':return {'supported':False,'reason':str(call.args.get('reason','Unsupported objective.'))[:500],'model':MODEL,'data_audit':audit,'inspection':inspection}
         if call.name not in ('search_pit_duration','search_pit_timing'):raise ValueError('Unsupported analytical tool.')
+        if set(call.args or {})!=set(props):raise ValueError('Invalid search tool parameters.')
         obj=Objective.parse({**dict(call.args),'tool':call.name,'race':case_id,'driver':context['default_objective']['driver'],'rival':context['default_objective']['rival']})
         return {'supported':True,'objective':asdict(obj),'model':MODEL,'provider':'Vertex AI','interpretation':describe(obj),
           'assumptions':assumptions_for(obj),'data_audit':audit,'inspection':inspection,'tool_call':{'name':call.name,'arguments':dict(call.args)}}
@@ -123,6 +124,7 @@ CAVEATS = {
     'holdout_error': 'Held-out clean-lap errors are material relative to a narrow lead. Identity replay does not validate a counterfactual.',
     'service_time_missing': 'Stationary service time is missing. This is an assumed pit-lane timing saving, not evidence a crew could achieve it.',
     'window_only': 'This conclusion ends at a common lap checkpoint and does not predict the finishing order.',
+    'regression_limits': 'More predictive variables do not identify a causal tyre effect. These within-race backtests do not establish transfer to another race.',
 }
 
 
@@ -147,7 +149,8 @@ def challenge(obj, result, sensitivity):
         'threats':{'type':'array','maxItems':len(CAVEATS),'items':{'type':'string','enum':list(CAVEATS)}}},'required':['assessment','threats'],'additionalProperties':False}
     evidence = {'objective':asdict(obj),'minimum_change':result['minimum_change'],'status':result['status'],
                 'sensitivity':{k:v for k,v in sensitivity.items() if k not in ('envelope',)},
-                'validation':validation_report(obj), 'assumptions':assumptions_for(obj)}
+                'validation':validation_report(obj), 'assumptions':assumptions_for(obj),
+                'modeling':compact_modeling(result.get('modeling',{}))}
     response = client().models.generate_content(model=MODEL, contents=json.dumps(evidence),config=types.GenerateContentConfig(
         system_instruction='You are an independent critic. Challenge the generator’s bounded counterfactual using only supplied computed evidence. Never calculate race positions or invent historical causes. Select all applicable threat labels. A threshold with near-zero margin is fragile. Return schema only.',
         temperature=0, thinking_config=types.ThinkingConfig(thinking_level='LOW'),
@@ -158,12 +161,95 @@ def challenge(obj, result, sensitivity):
         mandatory.append('service_time_missing')
     else:
         mandatory.extend(['net_degradation','warmup'])
+        if result.get('modeling',{}).get('candidates'):mandatory.append('regression_limits')
     data['threats'] = list(dict.fromkeys(data['threats'] + mandatory))
     data.update({'provider':'Vertex AI','model':MODEL,'caveats':[CAVEATS[t] for t in data['threats']]})
     return data
 
 
 REGISTRY = {'search_pit_duration':search, 'search_pit_timing':search}
+
+
+def compact_modeling(report):
+    return {k:v for k,v in report.items() if k not in ('candidates','tool_calls')} | {
+        'candidates':[{k:v for k,v in c.items() if k not in ('selection_predictions','test_predictions')} for c in report.get('candidates',[])]}
+
+
+def modeling_specialist(obj,reference=False):
+    """Bounded three-call specialist; it must fit, backtest, then select in that order."""
+    from app.modeling import fit_pace_regressions, backtest_pace_models, select_pace_model
+    if obj.tool=='search_pit_duration' or obj.race==VERSION:
+        reason=('Direct pit-duration threshold uses observed timestamps; fitting a pace model would not change this calculation.'
+                if obj.tool=='search_pit_duration' else 'The frozen benchmark retains its independently checked model. Load a historical race to compare regressions.')
+        yield {'stage':'modeling_complete','message':reason,'tool':'select_pace_model',
+            'modeling':{'provider':'not needed','selected':'stint_linear','status':'not_needed','reason':reason},'objective':asdict(obj)}
+        return
+    profile='context';trace=[];live=not reference;messages=[]
+    if live:
+        try:
+            from google.genai import types
+            messages=[types.Content(role='user',parts=[types.Part(text=json.dumps({'objective':asdict(obj),
+                'data_audit':inspect_available_data(obj.race)}))])]
+        except Exception:live=False
+    def ask(name,properties):
+        from google.genai import types
+        declaration=types.FunctionDeclaration(name=name,description={
+            'fit_pace_regressions':'Fit fixed simple and multivariable ridge candidates to the selected race. Context adds supported weather and prior-lap traffic proxies.',
+            'backtest_pace_models':'Evaluate fitted candidates on immutable chronological selection and final-test blocks; inspect errors and missing features.',
+            'select_pace_model':'Select only an eligible model after backtesting. Prefer the recommended model unless the simple baseline is safer.'}[name],
+            parameters_json_schema={'type':'object','properties':properties,'required':list(properties),'additionalProperties':False})
+        response=client().models.generate_content(model=MODEL,contents=messages,config=types.GenerateContentConfig(
+            system_instruction='You are the Butterfly Lap modeling specialist. Call only the provided tool, in order: fit_pace_regressions, backtest_pace_models, select_pace_model. '
+                'Use context by default; Python determines available features. Never invent scores, coefficients or data. '
+                'Choose an eligible model using selection errors, the safety gate and diagnostics. Forecast skill does not establish causal accuracy. '
+                'No measured fuel, spatial traffic simulation, rival reaction or held-out-race validation is supplied.',
+            temperature=0,max_output_tokens=1200,thinking_config=types.ThinkingConfig(thinking_level='LOW'),
+            tools=[types.Tool(function_declarations=[declaration])],automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
+            tool_config=types.ToolConfig(function_calling_config=types.FunctionCallingConfig(mode='ANY'))))
+        calls=response.function_calls or []
+        if len(calls)!=1 or calls[0].name!=name or set(calls[0].args or {})!=set(properties):
+            raise ValueError('Modeling specialist returned an invalid tool call.')
+        return response,dict(calls[0].args or {})
+    def feedback(response,name,args,result):
+        from google.genai import types
+        messages.extend([response.candidates[0].content,types.Content(role='tool',parts=[types.Part.from_function_response(name=name,response=result)])])
+        trace.append({'name':name,'arguments':args})
+    try:
+        if not reference and not live:
+            raise AgentUnavailable('Modeling SDK unavailable')
+        if live:
+            response,args=ask('fit_pace_regressions',{'feature_profile':{'type':'string','enum':['core','context']}})
+            profile=args['feature_profile']
+        fit_report=fit_pace_regressions(obj.race,profile)
+        if live:feedback(response,'fit_pace_regressions',args,fit_report)
+        yield {'stage':'model_fit','tool':'fit_pace_regressions','message':f'Fitted fixed regression candidates using {fit_report["clean_field_laps"]} clean whole-field laps ({profile} features).'}
+        if live:
+            response,args=ask('backtest_pace_models',{})
+        report=backtest_pace_models(obj.race,profile)
+        if live:feedback(response,'backtest_pace_models',args,compact_modeling(report))
+        yield {'stage':'model_backtest','tool':'backtest_pace_models','message':'Completed time-ordered selection and final-test blocks with a one-lap embargo; compared MAE, RMSE and bias.'}
+        chosen=report['recommended']
+        if live:
+            response,args=ask('select_pace_model',{'model':{'type':'string','enum':report['eligible_models']}})
+            chosen=args['model']
+        final=select_pace_model(obj.race,profile,chosen)
+        if live:trace.append({'name':'select_pace_model','arguments':args})
+        final.update({'provider':'Vertex AI specialist' if live else 'deterministic model comparison','agent_model':MODEL if live else None,
+            'tool_calls':trace,'status':'complete','unavailable':not reference and not live})
+    except Exception as exc:
+        logging.warning('modeling_specialist_unavailable exception_type=%s',type(exc).__name__)
+        # A model outage must never silently promote a more complex model.
+        try:
+            final=select_pace_model(obj.race,'context','stint_linear')
+            profile='context';chosen='stint_linear'
+            final.update({'provider':'deterministic fallback','agent_model':None,'tool_calls':trace,'status':'fallback','unavailable':True})
+        except Exception:
+            profile='context';chosen='stint_linear'
+            final={'provider':'deterministic fallback','selected':chosen,'status':'fallback','unavailable':True,
+                'reason':'Regression comparison unavailable; retaining the checked simple model.','tool_calls':trace}
+    final['selected']=chosen
+    yield {'stage':'modeling_complete','tool':'select_pace_model','message':f'Selected {chosen}. '+('Gemini modeling specialist completed its tool workflow.' if final['provider']=='Vertex AI specialist' else 'Deterministic comparison; no Gemini modeling review is claimed.'),
+        'modeling':final,'objective':asdict(replace(obj,pace_model=chosen,feature_profile=profile))}
 
 
 def run_analysis(values, reference=False):
@@ -173,7 +259,13 @@ def run_analysis(values, reference=False):
     if not audit['capabilities'][obj.tool]['supported']:
         raise ValueError('Selected data no longer supports this search.')
     yield {'stage':'constraints','message':'Rechecked observed data, selected driver pair, eligible window and intervention bounds.', 'tool':'check_constraints'}
+    modeling={}
+    for event in modeling_specialist(obj,reference):
+        if event['stage']=='modeling_complete':
+            modeling=event['modeling'];obj=Objective.parse(event['objective'])
+        yield event
     result = REGISTRY[obj.tool](obj)
+    result['modeling']=modeling
     yield {'stage':'search','message':f'Executed {obj.tool}; tested {len(result["trace"])} candidates.', 'tool':obj.tool,'trace':result['trace']}
     sensitivity = robustness(obj, result['selected_change'])
     yield {'stage':'sensitivity','message':'Completed 400 seeded scenarios and the assumption grid.', 'tool':'sample_robustness'}

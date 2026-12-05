@@ -18,7 +18,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-SCHEMA = 1
+SCHEMA = 2
 MAX_YEAR = datetime.now(timezone.utc).year
 CACHE_DIR = Path(os.environ.get('BUTTERFLY_DATA_CACHE', '/tmp/butterfly-lap-data-v1'))
 INGEST_LOCK = threading.Lock()
@@ -87,7 +87,9 @@ def normalize_fastf1(session, meta):
             'stint':number(r.get('Stint')),'compound':str(r.get('Compound') or 'UNKNOWN'),
             'tyre_life':number(r.get('TyreLife')),'track_status':str(r.get('TrackStatus') or ''),
             'accurate':str(r.get('IsAccurate'))=='True','generated':str(r.get('FastF1Generated'))=='True'})
-    try:weather=[{'time':seconds(r['Time']),'rainfall':str(r.get('Rainfall'))=='True'} for _,r in session.weather_data.iterrows() if seconds(r.get('Time')) is not None]
+    try:weather=[{'time':seconds(r['Time']),'rainfall':str(r.get('Rainfall'))=='True',
+        'track_temp':number(r.get('TrackTemp')),'air_temp':number(r.get('AirTemp')),'wind_speed':number(r.get('WindSpeed'))}
+        for _,r in session.weather_data.iterrows() if seconds(r.get('Time')) is not None]
     except Exception:weather=[]
     return {**meta,'schema':SCHEMA,'provider':'FastF1','drivers':drivers,'laps':laps,'weather':weather,
         'track_status_available':any(r['track_status'] for r in laps),
@@ -144,7 +146,9 @@ def load_openf1(meta):
           'track_status':'4' if neutral else '1' if controls else '', 'accurate':None,'generated':False})
     return {**meta,'schema':SCHEMA,'provider':'OpenF1','session_key':key,
         'drivers':[{'number':d['driver_number'],'name':d.get('full_name',str(d['driver_number'])), 'code':d.get('name_acronym',str(d['driver_number'])),'team':d.get('team_name','')} for d in drivers],
-        'laps':laps,'weather':[{'time':ts(w['date'])-origin,'rainfall':bool(w.get('rainfall'))} for w in weather if ts(w.get('date')) is not None],
+        'laps':laps,'weather':[{'time':ts(w['date'])-origin,'rainfall':bool(w.get('rainfall')),
+            'track_temp':number(w.get('track_temperature')),'air_temp':number(w.get('air_temperature')),'wind_speed':number(w.get('wind_speed'))}
+            for w in weather if ts(w.get('date')) is not None],
         'track_status_available':bool(controls) and not unlocated,'sources':[{'label':e.replace('_',' ').title()+' · OpenF1','url':f'{base}{e}?session_key={key}'} for e in ('laps','pit','stints','race_control','weather')]}
 
 
@@ -178,7 +182,9 @@ def load_f1archive(meta):
     return {**meta,'schema':SCHEMA,'provider':'F1Archive',
       'provider_note':'FastF1 archive unavailable. Loaded publicly archived timing; source fields and nanosecond clock preserved.',
       'drivers':[{'number':int(d['number']),'name':d.get('full_name',d['number']),'code':d.get('abbreviation',d['number']),'team':d.get('team_name','')} for d in info['drivers']],
-      'laps':laps,'weather':[{'time':ns(w['ts_ns']),'rainfall':bool(w.get('rainfall'))} for w in weather if ns(w.get('ts_ns')) is not None],
+      'laps':laps,'weather':[{'time':ns(w['ts_ns']),'rainfall':bool(w.get('rainfall')),
+          'track_temp':number(w.get('track_temp_c')),'air_temp':number(w.get('air_temp_c')),'wind_speed':number(w.get('wind_speed_ms'))}
+          for w in weather if ns(w.get('ts_ns')) is not None],
       'track_status_available':any(r['track_status'] for r in laps),
       'sources':[{'label':label+' · F1Archive','url':url} for label,url in [('Session and driver metadata',base),('Lap timing and tyres',base+'/laps'),('Weather',base+'/weather'),('Source conventions','https://f1archive.org/docs')]]}
 

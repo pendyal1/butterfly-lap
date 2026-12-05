@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from app.race_data import cached_session, prepare_case
 from app.model import dataset, Objective, search, trajectory
+from app.modeling import backtest_pace_models, select_pace_model
 
 out=Path('artifacts/source-validation');out.mkdir(parents=True,exist_ok=True)
 report=[]
@@ -28,6 +29,14 @@ for year,round_number,driver,rival in [(2018,14,44,5),(2021,4,33,44),(2024,16,16
                     candidate=Objective.parse({**view['default_objective'],'tool':tool});got=search(candidate)
                     assert max(abs(r['modeled_gap']-r['observed_gap']) for r in trajectory(candidate,0 if tool=='search_pit_duration' else case['pit']))<=.001
                     if got['minimum_change'] is not None:assert got['trajectory'][-1]['modeled_gap']<=-candidate.margin+1e-6
+            if view['audit']['capabilities']['search_pit_timing']['supported']:
+                report=backtest_pace_models(case['id'])
+                entry['modeling']=select_pace_model(case['id'],'context',report['recommended'])
+                rich=Objective.parse({**view['default_objective'],'tool':'search_pit_timing','pace_model':report['recommended']})
+                assert all(r['time_change']==0 for r in trajectory(rich,case['pit']))
+                outcome=search(rich)
+                entry['modeling']['search_status']=outcome['status']
+                entry['modeling']['minimum_change']=outcome['minimum_change']
         entry['status']='loaded'
     except Exception as exc:entry.update({'status':'unavailable','error':str(exc),'cause_type':type(exc.__cause__).__name__ if exc.__cause__ else None,'cause':str(exc.__cause__) if exc.__cause__ else None})
     report.append(entry);print(json.dumps(entry),flush=True)

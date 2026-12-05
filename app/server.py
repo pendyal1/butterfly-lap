@@ -72,7 +72,7 @@ def dispatch(method, path, body=b'', identity='local'):
                 sdk_version = importlib.metadata.version('google-genai')
             except importlib.metadata.PackageNotFoundError:
                 sdk_version = None
-            return 200, 'application/json', encoded({'status':'ok','service':'butterfly-lap','dataset':'2018-onward-v2','min_year':2018,'max_year':MAX_YEAR,'agent_model':MODEL,'google_genai_sdk':sdk_version})
+            return 200, 'application/json', encoded({'status':'ok','service':'butterfly-lap','dataset':'2018-onward-v2','modeling':'pace-v1','min_year':2018,'max_year':MAX_YEAR,'agent_model':MODEL,'google_genai_sdk':sdk_version})
         if path == '/api/catalog':
             try:
                 year=int(query.get('year',['2023'])[0])

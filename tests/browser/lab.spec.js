@@ -80,3 +80,26 @@ test('neutralized race window displays reasons and blocks analysis',async({page}
   await page.locator('#inspect-case').click();await expect(page.locator('#data-report')).toContainText('safety car');
   await expect(page.locator('.analysis-column')).toBeHidden();await expect(page.locator('#interpret')).toBeDisabled();
 });
+
+test('regression comparison, chronological backtests and selected-model slider',async({page})=>{
+  await page.route('**/api/catalog?year=2022',route=>route.fulfill({json:{year:2022,races:[{round:3,name:'Synthetic nonlinear fixture',date:'2022-04-01',completed:true}]}}));
+  await page.goto('/');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.locator('#season').selectOption('2022');await expect(page.locator('#data-status')).toContainText('Choose a completed race');
+  await page.locator('#load-session').click();await expect(page.locator('#data-status')).toContainText('Choose two drivers');
+  await page.locator('#inspect-case').click();await expect(page.locator('#data-status')).toContainText('Data checked. Preview');
+  await expect(page.locator('#model-reason')).toContainText('observed timestamps');
+  await page.locator('#timing-mode').click();await expect(page.locator('#model-rows tr')).toHaveCount(3);
+  await expect(page.locator('#model-provider')).toHaveText('PYTHON MODEL COMPARISON');
+  await expect(page.locator('#model-choice')).toContainText('Nonlinear tyre-age ridge');
+  await expect(page.locator('#model-features')).toContainText('track_temp');
+  await expect(page.locator('#progress-events')).toContainText('time-ordered selection');
+  const summary=page.locator('.model-details summary');await summary.focus();await summary.press('Enter');
+  await expect(page.locator('#pace-chart')).toBeVisible();await expect(page.locator('#model-folds tr')).toHaveCount(4);
+  await expect(page.locator('#model-interval')).toContainText('final-test coverage');
+  await expect(page.locator('#model-validation-scope')).toContainText('No held-out-race');
+  const slider=page.getByRole('slider',{name:'Modeled pit lap',exact:true});await slider.press('Home');
+  await expect(page.locator('#change-value')).toHaveText('Lap 28');
+  await slider.press('End');await expect(page.locator('#change-value')).toHaveText('Lap 32');
+  await expect(page.locator('#model-choice')).toContainText('Nonlinear tyre-age ridge');
+  const size=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));expect(size.scroll).toBeLessThanOrEqual(size.width+1);
+});

@@ -13,8 +13,16 @@ ASSUMPTIONS = reference.ASSUMPTIONS
 
 @dataclass(frozen=True)
 class Objective(reference.Objective):
+    pace_model: str = 'stint_linear'
+    feature_profile: str = 'context'
+
     def __post_init__(self):
+        if type(self.pace_model) is not str or self.pace_model not in ('stint_linear','ridge_linear','ridge_quadratic'):
+            raise ValueError('Unsupported pace model.')
+        if type(self.feature_profile) is not str or self.feature_profile not in ('core','context'):
+            raise ValueError('Unsupported feature profile.')
         if self.race==VERSION:
+            if self.pace_model!='stint_linear':raise ValueError('The frozen benchmark uses its original pace model.')
             reference.Objective.__post_init__(self);return
         case=get_case(self.race)
         if self.tool not in ('search_pit_duration','search_pit_timing'):raise ValueError('Unsupported analytical tool.')
@@ -28,6 +36,10 @@ class Objective(reference.Objective):
         for name,low,high in [('margin',.01,10),('degradation',0,2),('max_reduction',0,2)]:
             value=getattr(self,name)
             if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or not low<=value<=high:raise ValueError(f'{name} outside supported bounds.')
+        if self.pace_model!='stint_linear':
+            if self.tool!='search_pit_timing':raise ValueError('Duration uses direct timestamp subtraction, not a pace prediction.')
+            from app.modeling import select_pace_model
+            select_pace_model(self.race,self.feature_profile,self.pace_model)
 
 
 def case_for(obj):return None if obj.race==VERSION else get_case(obj.race)
@@ -41,7 +53,8 @@ def assumptions_for(obj):
       'Rival actions and historical residuals remain fixed. No reactive rivals, traffic relocation, DRS or battle model.',
       'Duration means hypothetical total pit-lane saving, never an observed stationary crew-service improvement.',
       'Only the inspected dry green-flag window is supported. Both candidate and observed stops must complete by the checkpoint.',
-      'Linear pace is fitted separately to the adjacent stints; fuel, traffic and tyre effects remain confounded.',
+      ('Linear pace is fitted separately to the adjacent stints; fuel, traffic and tyre effects remain confounded.' if obj.pace_model=='stint_linear' else
+       f'{obj.pace_model} uses whole-field race-specific regression, actual tyre age, compound, race progression and driver effects, plus available context. Fuel and tyre effects are not causally identified.'),
       'Disjoint chronological holdout laps measure clean-pace error, not alternate-strategy accuracy.',
       'Uncertainty distributions are illustrative assumptions, not calibrated success probabilities.']
 
@@ -58,6 +71,9 @@ def trajectory(obj,change=0,degradation=None,pace_shift=0.,pit_loss_shift=0.):
         if type(change) is not int or not obj.min_pit_lap<=change<=min(obj.max_pit_lap,obj.horizon-1):raise ValueError('Pit candidate outside inspected window.')
         candidate=change
     def pace(n,stop):
+        if obj.pace_model!='stint_linear':
+            from app.modeling import predict_lap_pace
+            return predict_lap_pace(obj.race,obj.pace_model,obj.feature_profile,n,stop,d,pace_shift)
         f=case['pre'] if n<=stop else case['post']
         age=n-case['pre']['origin'] if n<=stop else n-stop-1
         return f['intercept']+f['slope']*d*age+(pace_shift if n>stop else 0)
@@ -66,7 +82,11 @@ def trajectory(obj,change=0,degradation=None,pace_shift=0.,pit_loss_shift=0.):
         # Excess is defined at the fitted baseline; uncertainty perturbs both schedules equally.
         for offset in (0,1):
             n=p+offset;f=case['pre'] if offset==0 else case['post'];age=n-f['origin']
-            losses[offset]=case['laps'][obj.driver][n]['duration']-(f['intercept']+f['slope']*age)
+            if obj.pace_model=='stint_linear':base_pace=f['intercept']+f['slope']*age
+            else:
+                from app.modeling import predict_lap_pace
+                base_pace=predict_lap_pace(obj.race,obj.pace_model,obj.feature_profile,n,p)
+            losses[offset]=case['laps'][obj.driver][n]['duration']-base_pace
     rows=[];delta=0
     # Start before the earliest candidate so no pace difference is silently dropped.
     for n in range(case['start'],obj.horizon+1):

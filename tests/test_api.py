@@ -42,7 +42,7 @@ class ApiValidation(unittest.TestCase):
         self.assertEqual(status,200)
         self.assertEqual(kind,'text/event-stream')
         events=[json.loads(s[6:]) for s in payload.decode().strip().split('\n\n')]
-        self.assertEqual([e['stage'] for e in events],['constraints','search','sensitivity','critic','complete'])
+        self.assertEqual([e['stage'] for e in events],['constraints','modeling_complete','search','sensitivity','critic','complete'])
         self.assertEqual(events[-1]['result']['agent_mode'],'reference')
         self.assertEqual(events[-1]['result']['critic']['provider'],'deterministic checklist')
 
@@ -72,7 +72,7 @@ class ApiValidation(unittest.TestCase):
         with patch('app.agent.challenge',return_value={'provider':'Vertex AI','model':'test','assessment':'fragile','caveats':['traffic']}) as critic:
             events=list(run_analysis({'tool':'search_pit_timing'}))
         critic.assert_called_once()
-        self.assertEqual(events[1]['tool'],'search_pit_timing')
+        self.assertEqual(next(e for e in events if e['stage']=='search')['tool'],'search_pit_timing')
         self.assertEqual(events[-1]['result']['minimum_change'],19)
         self.assertEqual(events[-1]['result']['critic']['provider'],'Vertex AI')
 

@@ -6,7 +6,7 @@ import unittest
 from dataclasses import replace
 from unittest.mock import patch
 from app.model import Objective, dataset, inspect_available_data, trajectory, search, robustness
-from app.race_data import CASES, DataUnavailable, prepare_case, session_summary, valid_selection, load_f1archive
+from app.race_data import SCHEMA, CASES, DataUnavailable, prepare_case, session_summary, valid_selection, load_f1archive
 from app.server import dispatch, RATE, GLOBAL_CALLS
 
 
@@ -26,7 +26,7 @@ def fixture(year=2018,round_number=2,pit=17,driver=5,rival=44):
               'pit_in':elapsed-8 if n==pit else None,'pit_out':elapsed-duration+16 if n==pit+1 else None,
               'stint':1 if n<=pit else 2,'compound':'SOFT' if n<=pit else 'MEDIUM','tyre_life':age+1,
               'track_status':'1','accurate':True,'generated':False})
-    value={'schema':1,'year':year,'round':round_number,'name':'Fixture GP','circuit':'Fixture circuit','date':f'{year}-04-01','provider':'FastF1',
+    value={'schema':SCHEMA,'year':year,'round':round_number,'name':'Fixture GP','circuit':'Fixture circuit','date':f'{year}-04-01','provider':'FastF1',
       'drivers':[{'number':driver,'name':'Driver A','code':'AAA'},{'number':rival,'name':'Driver B','code':'BBB'}],
       'laps':rows,'weather':[{'time':0,'rainfall':False}],'track_status_available':True,'sources':[]}
     value['sha256']=hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()
