@@ -220,6 +220,8 @@ The maximum output budgets across coordinator, modeling specialist and critic to
 
 ## Three exact demo walkthroughs
 
+For the three numerical walkthroughs below, click **Open validated demo** first (or open `/?demo=1`). To demonstrate the race replay first, select **2024 → Italian Grand Prix → Charles Leclerc → lap 15**, keep the suggested Norris comparison, and try Follow driver, pit entry/exit and the clock slider. The checked snapshot gives a +1.127 s lap-19 baseline gap and a 1.138 s duration threshold. Interpret the prefilled objective and run the agent to reproduce it. Source snapshots can differ and are identified in the report.
+
 **1. The fraction-of-a-second threshold — about 75 seconds**
 
 Enter: `How much shorter would Leclerc’s pit-lane time need to be to cross ahead of Sainz by the end of lap 24?` Click **Interpret objective**, review the plan, then **Run agent’s search & critic**. The minimum displays about **0.729 s shorter**. Press Home on the slider: the original **+0.718 s** gap returns. Press End: the modeled gap becomes **−1.282 s**. Snap back to the minimum and show why its uncertainty result is fragile.

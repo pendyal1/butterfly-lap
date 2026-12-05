@@ -19,7 +19,7 @@ async function jsonRequest(url,body){
   const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Request could not complete.');return data;
 }
-function setBusy(value){state.busy=value;$('objective').disabled=value||!state.data;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;}
+function setBusy(value){state.busy=value;$('objective').disabled=value||!state.data;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;for(const b of document.querySelectorAll('[data-rival]'))b.disabled=value;}
 function setMode(mode,replacePrompt=true){
   const duration=mode==='duration';$('duration-mode').classList.toggle('active',duration);$('timing-mode').classList.toggle('active',!duration);
   $('duration-mode').setAttribute('aria-pressed',String(duration));$('timing-mode').setAttribute('aria-pressed',String(!duration));
@@ -259,7 +259,7 @@ state.replayVersion=0;state.rivals=null;
 $('season').innerHTML=Array.from({length:new Date().getFullYear()-2017},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}" ${y===2024?'selected':''}>${y}</option>`).join('');
 $('season').addEventListener('change',loadCalendar);$('race').addEventListener('change',loadSession);$('load-session').addEventListener('click',loadSession);$('inspect-case').addEventListener('click',()=>inspectPair());$('reference-case').addEventListener('click',restoreReference);
 $('driver').addEventListener('change',()=>{updateStops();chooseStop();});$('pit-stop').addEventListener('change',chooseStop);$('rival').addEventListener('change',()=>inspectPair());
-$('rival-choices').addEventListener('click',e=>{const b=e.target.closest('[data-rival]');if(b){$('rival').value=b.dataset.rival;inspectPair();}});
+$('rival-choices').addEventListener('click',e=>{if(state.busy)return;const b=e.target.closest('[data-rival]');if(b){$('rival').value=b.dataset.rival;inspectPair();}});
 Replay.init(number=>{if(state.busy||!state.rivals?.eligible.some(d=>d.number===number))return;$('rival').value=String(number);inspectPair();});
 async function start(){clearSelection('Choose a season and Grand Prix to begin.');if(new URLSearchParams(location.search).has('demo'))await restoreReference();else await loadCalendar();}
 start();

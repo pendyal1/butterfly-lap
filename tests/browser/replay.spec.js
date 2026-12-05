@@ -21,6 +21,11 @@ test('automatic race flow, eligible rival and detailed team-colored 3D cars',asy
   await slider.press('End');await expect(page.locator('#replay-clock')).toHaveText('02:40.0');await expect(page.locator('#pit-state')).toHaveText('BACK ON TRACK');
   await page.locator('#jump-entry').click();await page.locator('#replay-play').click();await expect(page.locator('#replay-play')).toHaveText('Pause');await page.locator('#replay-play').click();
   await expect(page.locator('#replay-play')).toHaveText('Play');
+  let releasePlan;const planGate=new Promise(resolve=>releasePlan=resolve);
+  await page.route('**/api/interpret',async route=>{await planGate;await route.fulfill({json:{supported:false,reason:'Transport fixture completed.'}});});
+  await page.locator('#interpret').click();await expect(page.locator('[data-rival="44"]')).toBeDisabled();await expect(page.locator('#driver')).toBeDisabled();
+  releasePlan();await expect(page.locator('[data-rival="44"]')).toBeEnabled();
+
   const width=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));expect(width.scroll).toBeLessThanOrEqual(width.client+1);
   await page.getByRole('button',{name:'Follow driver',exact:true}).click();
   expect(errors).toEqual([]);fs.mkdirSync('artifacts/screenshots',{recursive:true});await page.locator('#replay-section').screenshot({path:`artifacts/screenshots/replay-${info.project.name}.png`});
