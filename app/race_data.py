@@ -55,7 +55,7 @@ def catalog(year):
     rows=fetch_json(url)['MRData']['RaceTable']['Races']
     today=datetime.now(timezone.utc).date().isoformat()
     return {'year':year,'source':url,'races':[{'round':int(r['round']),'name':r['raceName'],
-        'circuit':r['Circuit']['circuitName'],'date':r['date'],'completed':r['date']<today} for r in rows]}
+        'circuit':r['Circuit']['circuitName'],'circuit_id':r['Circuit']['circuitId'],'date':r['date'],'completed':r['date']<today} for r in rows]}
 
 
 def number(value):
@@ -238,7 +238,7 @@ def _session(year, round_number):
 
 
 def session_summary(data):
-    summary={k:data.get(k) for k in ('year','round','name','date','circuit','provider','provider_note','sha256','retrieved_at')}
+    summary={k:data.get(k) for k in ('year','round','name','date','circuit','circuit_id','provider','provider_note','sha256','retrieved_at')}
     summary['drivers']=[{**d,'stops':sorted(r['lap'] for r in data['laps'] if r['driver']==d['number'] and is_stop(r))} for d in data['drivers']]
     return summary
 

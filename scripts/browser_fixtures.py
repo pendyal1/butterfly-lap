@@ -11,3 +11,6 @@ f=fixture(2021,4,20,33,77)
 next(r for r in f['laps'] if r['lap']==21)['track_status']='4'
 (p/'2021-4.json').write_text(json.dumps(f))
 (p/'2022-3.json').write_text(json.dumps(nonlinear_fixture()))
+
+from test_race_view import replay_fixture
+(p/'replay-fixture.json').write_text(json.dumps(replay_fixture()))

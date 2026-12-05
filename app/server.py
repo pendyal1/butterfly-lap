@@ -15,17 +15,19 @@ from urllib.parse import urlparse, parse_qs
 from app.agent import AgentUnavailable, interpret, run_analysis
 from app.model import ROOT, VERSION, Objective, case_for, dataset, robustness, search, trajectory
 from app.race_data import MAX_YEAR, DataUnavailable, cached_session, catalog, prepare_case, session_summary
+from app.race_view import car_asset, eligible_rivals, fallback_track, replay
 
 STATIC = ROOT / 'static'
 LOCK = threading.Lock()
 SLOTS = threading.BoundedSemaphore(3)
 DATA_SLOTS = threading.BoundedSemaphore(1)
+REPLAY_SLOTS = threading.BoundedSemaphore(1)
 RATE = defaultdict(deque)
 CACHE = OrderedDict()
 GLOBAL_CALLS = deque()
 
 
-def allow(key):
+def allow(key, data=False):
     now = time.monotonic()
     with LOCK:
         # Bound cardinality. Cloud Run X-Forwarded-For is not trusted for auth or security.
@@ -36,10 +38,10 @@ def allow(key):
             q.popleft()
         while GLOBAL_CALLS and GLOBAL_CALLS[0] < now - 3600:
             GLOBAL_CALLS.popleft()
-        if len(q) >= 12 or len(GLOBAL_CALLS) >= 100:
+        if len(q) >= (60 if data else 12) or (not data and len(GLOBAL_CALLS) >= 100):
             return False
         q.append(now)
-        GLOBAL_CALLS.append(now)
+        if not data:GLOBAL_CALLS.append(now)
         return True
 
 
@@ -66,6 +68,9 @@ def dispatch(method, path, body=b'', identity='local'):
     query = parse_qs(parsed.query)
     path = parsed.path
     if method == 'GET':
+        if path == '/assets/car.glb.gz':
+            try:return 200,'application/octet-stream',car_asset()
+            except DataUnavailable as exc:return 503,'application/json',encoded({'error':str(exc)})
         if path == '/health':
             from app.agent import MODEL
             try:
@@ -88,7 +93,7 @@ def dispatch(method, path, body=b'', identity='local'):
         if not file.is_relative_to(STATIC.resolve()) or not file.is_file():
             return 404, 'application/json', encoded({'error':'Not found'})
         return 200, mimetypes.guess_type(file)[0] or 'application/octet-stream', file.read_bytes()
-    if method != 'POST' or path not in ('/api/interpret','/api/analyze','/api/explore','/api/session','/api/case'):
+    if method != 'POST' or path not in ('/api/interpret','/api/analyze','/api/explore','/api/session','/api/case','/api/rivals','/api/replay'):
         return 404, 'application/json', encoded({'error':'Not found'})
     if len(body) > 4096:
         return 413, 'application/json', encoded({'error':'Request too large'})
@@ -96,12 +101,23 @@ def dispatch(method, path, body=b'', identity='local'):
         data = json.loads(body)
         if not isinstance(data,dict):
             raise ValueError('Request must be a JSON object.')
-        if path in ('/api/session','/api/case'):
-            if not allow(identity+':data'):return 429,'application/json',encoded({'error':'Data loading limit reached; try again shortly.'})
+        if path == '/api/replay':
+            if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'Replay loading limit reached; retry shortly.'})
+            if not REPLAY_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'A replay is loading; retry shortly.'})
+            try:
+                try:return 200,'application/json',encoded(replay(data.get('year'),data.get('round'),data.get('driver'),data.get('pit_lap')))
+                except DataUnavailable as exc:
+                    session=cached_session(data.get('year'),data.get('round'))
+                    return 200,'application/json',encoded({'kind':'unavailable','error':str(exc),'track':fallback_track(session),'drivers':session_summary(session)['drivers'],
+                        'notes':['No car locations or instantaneous leaderboard are invented when the recorded feed is missing.']})
+            finally:REPLAY_SLOTS.release()
+        if path in ('/api/session','/api/case','/api/rivals'):
+            if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'Data loading limit reached; try again shortly.'})
             if not DATA_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'A race is already loading. Retry shortly.'})
             try:
                 session=cached_session(data.get('year'),data.get('round'))
                 if path=='/api/session':return 200,'application/json',encoded(session_summary(session))
+                if path=='/api/rivals':return 200,'application/json',encoded(eligible_rivals(session,data.get('driver'),data.get('pit_lap')))
                 case=prepare_case(session,data.get('driver'),data.get('rival'),data.get('pit_lap'))
                 view=dataset(case['id'])
                 result=list(run_analysis(view['default_objective'],reference=True))[-1]['result'] if view['eligible'] else None

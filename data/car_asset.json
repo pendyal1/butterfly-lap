@@ -1,0 +1,10 @@
+{
+  "url": "https://raw.githubusercontent.com/pendyal1/butterfly-lap/4e8c0ef5e0b20e52ed19b2b33a6e1c9e718299cb/static/assets/car.glb.gz",
+  "sha256": "7ca568ab8fafa2ff6694f79990b1340d6ab2e5a6aa97eab14f233b16c43b008e",
+  "author": "Dave Love SketchFab",
+  "title": "2026 Ferrari SF-26",
+  "source": "https://sketchfab.com/3d-models/2026-ferrari-sf-26-e5ca6cecdc42449283f4bed27360f2a7",
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "modifications": "Texture branding removed; materials simplified and recolored. Geometry retained. Illustrative 2026 display chassis, not a historical reconstruction."
+}

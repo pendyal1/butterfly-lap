@@ -10,3 +10,5 @@ artifacts/
 node_modules/
 test-results/
 playwright-report/
+
+static/scene-engine.bundle.js

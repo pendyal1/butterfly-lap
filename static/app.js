@@ -19,7 +19,7 @@ async function jsonRequest(url,body){
   const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Request could not complete.');return data;
 }
-function setBusy(value){state.busy=value;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} for(const id of ['season','race','driver','rival','pit-stop','load-session','inspect-case','reference-case'])$(id).disabled=value||state.dataBusy;$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value;}
+function setBusy(value){state.busy=value;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;}
 function setMode(mode,replacePrompt=true){
   const duration=mode==='duration';$('duration-mode').classList.toggle('active',duration);$('timing-mode').classList.toggle('active',!duration);
   $('duration-mode').setAttribute('aria-pressed',String(duration));$('timing-mode').setAttribute('aria-pressed',String(!duration));
@@ -193,33 +193,74 @@ function applyDataset(data,result){
   else{state.planValid=false;status('This stop does not support either local model. Review the data report or choose another stop.');}
   setBusy(false);$('interpret').disabled=!result;
 }
-function clearSelection(message){state.planValid=false;$('duration-mode').disabled=true;$('timing-mode').disabled=true;$('snap').disabled=true;$('run').disabled=true;$('interpret').disabled=true;$('plan').hidden=true;document.querySelector('.analysis-column').hidden=true;$('progress').hidden=true;$('audit-badge').textContent='SELECTION CHANGED';$('data-report').replaceChildren();$('data-status').textContent=message;}
-function dataBusy(value){state.dataBusy=value;for(const id of ['season','race','driver','rival','pit-stop','load-session','inspect-case','reference-case'])$(id).disabled=value;}
-function updateStops(){const d=state.session?.drivers.find(d=>d.number===Number($('driver').value));$('pit-stop').innerHTML=(d?.stops||[]).map(n=>`<option value="${n}">Lap ${n}</option>`).join('');}
+function syncSelectors(){
+  const locked=state.busy;
+  $('season').disabled=locked;$('race').disabled=locked||!$('race').options.length;
+  $('driver').disabled=locked||!state.session;$('pit-stop').disabled=locked||!$('pit-stop').value;
+  $('rival').disabled=locked||!(state.rivals?.eligible.length);
+  for(const id of ['reference-case','load-session','inspect-case'])$(id).disabled=locked;
+}
+function clearSelection(message){
+  state.data=null;state.result=null;state.objective=null;++state.exploreVersion;state.planValid=false;
+  for(const id of ['duration-mode','timing-mode','snap','run','interpret'])$(id).disabled=true;
+  $('plan').hidden=true;document.querySelector('.analysis-column').hidden=true;$('progress').hidden=true;$('audit-badge').textContent='AWAITING DATA';$('data-report').replaceChildren();$('data-status').textContent=message;
+}
+function dataBusy(value){state.dataBusy=value;syncSelectors();}
+function resetDrivers(){state.session=null;state.rivals=null;$('driver').innerHTML='<option value="">Choose a driver</option>';$('pit-stop').innerHTML='<option value="">Choose a driver first</option>';$('rival').innerHTML='<option value="">Choose a driver first</option>';$('rival-choices').replaceChildren();$('blocked-drivers').hidden=true;}
+function updateStops(){const d=state.session?.drivers.find(d=>d.number===Number($('driver').value));$('pit-stop').innerHTML=(d?.stops||[]).map(n=>`<option value="${n}">Lap ${n}</option>`).join('')||'<option value="">No observed stop</option>';}
+function selection(){return {year:Number($('season').value),round:Number($('race').value),driver:Number($('driver').value),pit_lap:Number($('pit-stop').value)};}
 async function loadCalendar(){
-  clearSelection('Loading the historical race calendar…');state.session=null;const version=++state.selectionVersion;dataBusy(true);
-  try{const data=await jsonRequest(`/api/catalog?year=${$('season').value}`);if(version!==state.selectionVersion)return;$('race').innerHTML=data.races.filter(r=>r.completed).map(r=>`<option value="${r.round}">${safe(r.name)} · ${safe(r.date)}</option>`).join('');$('data-status').textContent='Choose a completed race, then load its timing data.';}catch(e){$('data-status').textContent=e.message;toast(e.message);}finally{dataBusy(false);}
+  const version=++state.selectionVersion;++state.replayVersion;clearSelection('Loading the historical race calendar…');resetDrivers();Replay.clear();dataBusy(true);
+  $('race').innerHTML='<option value="">Loading calendar…</option>';
+  try{const data=await jsonRequest(`/api/catalog?year=${$('season').value}`);if(version!==state.selectionVersion)return;
+    $('race').innerHTML='<option value="">Choose a Grand Prix</option>'+data.races.filter(r=>r.completed).map(r=>`<option value="${r.round}">${safe(r.name)} · ${safe(r.date)}</option>`).join('');$('data-status').textContent='Choose a completed Grand Prix. Its timing data will load automatically.';
+  }catch(e){if(version===state.selectionVersion){$('race').innerHTML='<option value="">Calendar unavailable</option>';$('data-status').textContent=e.message;toast(e.message);}}
+  finally{if(version===state.selectionVersion)dataBusy(false);}
 }
 async function loadSession(){
-  clearSelection('Loading timing, stints and track conditions. A new race can take a minute or more…');dataBusy(true);
-  try{const data=await jsonRequest('/api/session',{year:Number($('season').value),round:Number($('race').value)});state.session=data;
-    const options=data.drivers.map(d=>`<option value="${d.number}">${safe(d.name)} · ${safe(d.code)}</option>`).join('');$('driver').innerHTML=options;$('rival').innerHTML=options;$('rival').selectedIndex=Math.min(1,data.drivers.length-1);updateStops();$('data-status').textContent=`${data.name} loaded via ${data.provider}. Choose two drivers and an observed stop, then check their window.${data.provider_note?' '+data.provider_note:''}`;
-  }catch(e){state.session=null;$('data-status').textContent=e.message;toast(e.message);}finally{dataBusy(false);}
+  const version=++state.selectionVersion;++state.replayVersion;clearSelection('Loading timing, stints and track conditions. A new race can take a minute…');resetDrivers();Replay.clear();if(!$('race').value){syncSelectors();return;}dataBusy(true);
+  try{const data=await jsonRequest('/api/session',selection());if(version!==state.selectionVersion)return;state.session=data;
+    $('driver').innerHTML='<option value="">Choose your driver</option>'+data.drivers.map(d=>`<option value="${d.number}" ${!d.stops.length?'disabled':''}>${safe(d.name)} · ${safe(d.code)}${!d.stops.length?' · no recorded stop':''}</option>`).join('');
+    $('data-status').textContent=`${data.name} · ${data.year} loaded via ${data.provider}. Choose your driver; we’ll show eligible rivals and their pit window.`;
+  }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;toast(e.message);}}
+  finally{if(version===state.selectionVersion)dataBusy(false);}
 }
-async function inspectPair(){
-  if(!state.session){await loadSession();return;}
-  clearSelection('Checking the selected pair, stop, clean stints and continuous timing window…');dataBusy(true);
-  try{const data=await jsonRequest('/api/case',{year:Number($('season').value),round:Number($('race').value),driver:Number($('driver').value),rival:Number($('rival').value),pit_lap:Number($('pit-stop').value)});
-    applyDataset(data.dataset,data.result);$('data-status').textContent=data.result?'Data checked. Preview uses Python only. Interpret an objective to make Gemini inspect the evidence and choose a search.':'Data checked. This stop is outside the supported model; see the reasons below.';
-  }catch(e){$('data-status').textContent=e.message;toast(e.message);}finally{dataBusy(false);}
+function renderRivals(report){
+  state.rivals=report;$('rival').innerHTML=report.eligible.length?report.eligible.map(d=>`<option value="${d.number}">${safe(d.name)} · ${d.tools.length===2?'both tools':'pit duration'}</option>`).join(''):'<option value="">No eligible rivals at this stop</option>';
+  $('rival-choices').innerHTML=report.eligible.map(d=>`<button class="rival-chip" data-rival="${d.number}" aria-pressed="false"><strong>${safe(d.code)}</strong> ${safe(d.name)} <span>${d.tools.length===2?'Duration + timing':'Duration'}</span></button>`).join('');
+  $('blocked-drivers').hidden=!report.blocked.length;$('blocked-driver-list').innerHTML=report.blocked.map(d=>`<li><strong>${safe(d.name)}</strong>: ${d.reasons.map(safe).join(' ')}</li>`).join('');
+}
+function markRival(){const number=Number($('rival').value);for(const b of document.querySelectorAll('[data-rival]'))b.setAttribute('aria-pressed',String(Number(b.dataset.rival)===number));Replay.select(Number($('driver').value),number,state.rivals?.eligible.map(d=>d.number)||[]);}
+async function inspectPair(version=++state.selectionVersion){
+  if(!state.session||!$('rival').value)return;
+  clearSelection('Checking the selected pair and computing its deterministic preview…');dataBusy(true);markRival();
+  try{const data=await jsonRequest('/api/case',{...selection(),rival:Number($('rival').value)});if(version!==state.selectionVersion)return;
+    applyDataset(data.dataset,data.result);$('data-status').textContent=data.result?'Data checked. Preview uses Python only. Enter an objective below to run the AI agent.':'This pair is outside the supported model. Review the data report.';
+  }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;toast(e.message);}}
+  finally{if(version===state.selectionVersion)dataBusy(false);}
+}
+async function chooseStop(){
+  const version=++state.selectionVersion,replayVersion=++state.replayVersion;clearSelection('Checking which rivals have usable data around this pit stop…');state.rivals=null;$('rival-choices').replaceChildren();$('rival').innerHTML='<option value="">Checking eligible rivals…</option>';Replay.loading();
+  if(!$('driver').value||!$('pit-stop').value){Replay.clear();syncSelectors();return;}dataBusy(true);const params=selection();
+  try{const report=await jsonRequest('/api/rivals',params);if(version!==state.selectionVersion)return;renderRivals(report);markRival();
+    // Replay has its own generation: changing only the rival does not reload positions.
+    jsonRequest('/api/replay',params).then(d=>{if(replayVersion===state.replayVersion)Replay.setData(d);}).catch(e=>{if(replayVersion===state.replayVersion)Replay.clear(e.message);});
+    if(report.eligible.length){$('rival').value=String(report.recommended);await inspectPair(version);}
+    else{$('data-status').textContent='No eligible comparison at this stop. Explore the recorded replay, inspect the reasons, or choose another stop.';status('Choose an eligible stop before asking the agent to search.');}
+  }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;Replay.clear(e.message);toast(e.message);}}
+  finally{if(version===state.selectionVersion)dataBusy(false);}
 }
 async function restoreReference(){
-  dataBusy(true);try{const [data,result]=await Promise.all([jsonRequest('/api/dataset'),jsonRequest('/api/reference')]);applyDataset(data,result);state.session=null;$('season').value='2023';$('race').innerHTML='<option value="14">Italian Grand Prix · 2023-09-03</option>';$('driver').innerHTML='<option value="16">Charles Leclerc</option>';$('rival').innerHTML='<option value="55">Carlos Sainz</option>';$('pit-stop').innerHTML='<option value="20">Lap 20</option>';$('data-status').textContent='Frozen Monza regression benchmark restored. Choose a season and race to explore new data.';const version=state.selectionVersion;jsonRequest('/api/catalog?year=2023').then(calendar=>{if(version!==state.selectionVersion||$('season').value!=='2023')return;$('race').innerHTML=calendar.races.filter(r=>r.completed).map(r=>`<option value="${r.round}">${safe(r.name)} · ${safe(r.date)}</option>`).join('');$('race').value='14';}).catch(()=>{});}catch(e){status(e.message,true);}finally{dataBusy(false);}
+  const version=++state.selectionVersion;++state.replayVersion;resetDrivers();Replay.clear('Frozen numerical benchmark. Select a historical race to load its recorded track replay.');dataBusy(true);
+  try{const [data,result]=await Promise.all([jsonRequest('/api/dataset'),jsonRequest('/api/reference')]);if(version!==state.selectionVersion)return;applyDataset(data,result);$('season').value='2023';$('race').innerHTML='<option value="">Choose another Grand Prix</option><option value="14" selected>Italian Grand Prix · 2023-09-03</option>';$('driver').innerHTML='<option value="16">Charles Leclerc</option>';$('rival').innerHTML='<option value="55">Carlos Sainz</option>';$('pit-stop').innerHTML='<option value="20">Lap 20</option>';$('data-status').textContent='Frozen Monza benchmark loaded. Use the season and Grand Prix selectors for historical replay and other drivers.';}
+  catch(e){status(e.message,true);}finally{if(version===state.selectionVersion)dataBusy(false);}
 }
-$('season').innerHTML=Array.from({length:new Date().getFullYear()-2017},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}" ${y===2023?'selected':''}>${y}</option>`).join('');
-$('season').addEventListener('change',loadCalendar);$('race').addEventListener('change',()=>{state.session=null;clearSelection('Race changed. Load this race’s timing data.');});$('load-session').addEventListener('click',loadSession);$('inspect-case').addEventListener('click',inspectPair);$('reference-case').addEventListener('click',restoreReference);
-for(const id of ['driver','rival','pit-stop'])$(id).addEventListener('change',()=>{if(id==='driver')updateStops();clearSelection('Driver pair or stop changed. Check the new window before analysis.');});
-async function start(){await restoreReference();}
-
+state.replayVersion=0;state.rivals=null;
+$('season').innerHTML=Array.from({length:new Date().getFullYear()-2017},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}" ${y===2024?'selected':''}>${y}</option>`).join('');
+$('season').addEventListener('change',loadCalendar);$('race').addEventListener('change',loadSession);$('load-session').addEventListener('click',loadSession);$('inspect-case').addEventListener('click',()=>inspectPair());$('reference-case').addEventListener('click',restoreReference);
+$('driver').addEventListener('change',()=>{updateStops();chooseStop();});$('pit-stop').addEventListener('change',chooseStop);$('rival').addEventListener('change',()=>inspectPair());
+$('rival-choices').addEventListener('click',e=>{const b=e.target.closest('[data-rival]');if(b){$('rival').value=b.dataset.rival;inspectPair();}});
+Replay.init(number=>{if(state.busy||!state.rivals?.eligible.some(d=>d.number===number))return;$('rival').value=String(number);inspectPair();});
+async function start(){clearSelection('Choose a season and Grand Prix to begin.');if(new URLSearchParams(location.search).has('demo'))await restoreReference();else await loadCalendar();}
 start();
-window.addEventListener('resize',()=>{if(state.rows)drawBranch(state.rows);});
+window.addEventListener('resize',()=>{if(state.rows&&state.objective)drawBranch(state.rows);});

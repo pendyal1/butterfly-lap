@@ -42,3 +42,21 @@ for year,round_number,driver,rival in [(2018,14,44,5),(2021,4,33,44),(2024,16,16
     report.append(entry);print(json.dumps(entry),flush=True)
 (out/'report.json').write_text(json.dumps(report,indent=2,allow_nan=False))
 if not any(r['status']=='loaded' for r in report):raise SystemExit('No real historical session could be ingested.')
+
+# Independently exercise recorded positions/classification, with one clock per source.
+from app.race_view import replay
+replays=[]
+for year,round_number,driver,pit in [(2018,14,44,28),(2021,4,44,28),(2024,16,16,15)]:
+    entry={'year':year,'round':round_number,'driver':driver,'pit_lap':pit}
+    try:
+        result=replay(year,round_number,driver,pit)
+        assert result['pit_exit']>result['pit_entry']
+        assert result['end']-result['start']<=180
+        assert len(result['positions'])>=15 and len(result['classification'])>=15
+        assert all(result['start']<=p[0]<=result['end'] for rows in result['positions'].values() for p in rows)
+        (out/f'replay-{year}-{round_number}.json').write_text(json.dumps(result,allow_nan=False))
+        entry.update({'status':'recorded','cars':len(result['positions']),'classification_cars':len(result['classification']),'pit_entry':result['pit_entry'],'pit_exit':result['pit_exit'],'sha256':result['sha256']})
+    except Exception as exc:entry.update({'status':'unavailable','error':str(exc)})
+    replays.append(entry);print('REPLAY '+json.dumps(entry),flush=True)
+(out/'replay-report.json').write_text(json.dumps(replays,indent=2))
+if sum(r['status']=='recorded' for r in replays)<2:raise SystemExit('Recorded replay needs acceptance on at least two real races.')

@@ -1,0 +1,55 @@
+'use strict';
+// Display-only replay. No position or classification enters the simulation engine.
+const Replay=(()=>{
+  const el=id=>document.getElementById(id),escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let data,driver,rival,eligible=new Set(),scene,clock=0,playing=false,lastFrame=0,raf,selectRival=()=>{},fallback=false;
+  const finite=n=>typeof n==='number'&&Number.isFinite(n);
+  function asOf(rows,time){let lo=0,hi=(rows?.length||0)-1,index=-1;while(lo<=hi){const mid=(lo+hi)>>1;if(rows[mid][0]<=time){index=mid;lo=mid+1;}else hi=mid-1;}return {row:index>=0?rows[index]:null,next:rows?.[index+1]};}
+  function location(rows,time){const {row,next}=asOf(rows,time);if(!row||time-row[0]>2)return null;if(next&&next[0]-row[0]<=2){const t=(time-row[0])/(next[0]-row[0]||1);return {location:[row[1]+t*(next[1]-row[1]),row[2]+t*(next[2]-row[2])],heading:[next[1]-row[1],next[2]-row[2]]};}return {location:row.slice(1,3),heading:null};}
+  function init(onSelect){selectRival=onSelect;
+    try{if(new URLSearchParams(locationSearch()).has('map'))throw Error('Map requested');scene=window.ButterflyScene.create(el('scene-host'),pick,text=>{el('car-status').textContent=text;el('scene-host').dataset.model=text.startsWith('Detailed')?'detailed':'simplified';});el('scene-host').dataset.renderer='webgl';}
+    catch{fallback=true;el('scene-host').dataset.renderer='map';el('car-status').textContent='Accessible 2D map · 3D unavailable on this device';}
+    el('replay-play').addEventListener('click',()=>setPlaying(!playing));
+    el('replay-time').addEventListener('input',()=>{setPlaying(false);clock=Number(el('replay-time').value);draw();});
+    el('jump-entry').addEventListener('click',()=>jump(data?.pit_entry));el('jump-exit').addEventListener('click',()=>jump(data?.pit_exit));
+    for(const b of document.querySelectorAll('[data-camera]'))b.addEventListener('click',()=>{scene?.focus(b.dataset.camera);for(const other of document.querySelectorAll('[data-camera]'))other.setAttribute('aria-pressed',String(other===b));});
+    el('leaderboard-rows').addEventListener('click',e=>{const button=e.target.closest('[data-driver]');if(button)pick(Number(button.dataset.driver));});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlaying(false);});
+  }
+  function locationSearch(){return window.location.search;}
+  function pick(id){if(id!==driver&&eligible.has(id))selectRival(id);}
+  function setPlaying(value){playing=!!value&&data?.kind==='recorded';el('replay-play').textContent=playing?'Pause':'Play';el('replay-play').setAttribute('aria-pressed',String(playing));cancelAnimationFrame(raf);lastFrame=0;if(playing)raf=requestAnimationFrame(tick);}
+  function tick(now){if(!playing)return;if(lastFrame)clock+=Math.min((now-lastFrame)/1000,.2)*Number(el('replay-speed').value);lastFrame=now;if(clock>=data.end){clock=data.end;setPlaying(false);}draw();if(playing)raf=requestAnimationFrame(tick);}
+  function jump(time){if(!finite(time))return;setPlaying(false);clock=time;draw();}
+  function clear(message='Choose a race and driver to load the recorded pit window.'){
+    setPlaying(false);data=null;el('replay-status').textContent=message;el('replay-section').classList.add('empty-replay');el('leaderboard-rows').replaceChildren();el('scene-placeholder').hidden=false;el('scene-placeholder').textContent=message;
+    for(const id of ['replay-time','replay-play','jump-entry','jump-exit'])el(id).disabled=true;
+    scene?.setData({});el('track-map').replaceChildren();
+  }
+  function loading(){clear('Loading recorded coordinates, pit timestamps and running order…');}
+  function setData(value){setPlaying(false);data=value;el('replay-section').classList.remove('empty-replay');el('scene-placeholder').hidden=!!value.track?.points?.length;scene?.setData(value);el('track-map').hidden=!fallback;
+    el('replay-sources').innerHTML=(value.sources||[]).map(s=>`<a href="${escape(s.url)}" target="_blank" rel="noreferrer">${escape(s.label)} ↗</a>`).join('');
+    el('replay-notes').textContent=(value.notes||[]).join(' ');el('replay-coverage').textContent=value.kind==='recorded'?`${Object.keys(value.positions).length} cars with coordinates · ${value.provider}`:'COORDINATES UNAVAILABLE';
+    for(const id of ['replay-time','replay-play','jump-entry','jump-exit'])el(id).disabled=value.kind!=='recorded';
+    if(value.kind==='recorded'){clock=Math.max(value.start,value.pit_entry-8);el('replay-time').min=value.start;el('replay-time').max=value.end;el('replay-time').step='.1';el('replay-status').textContent=`Recorded pit window · lap ${value.pit_lap}. Move the clock to inspect the order; choose an eligible rival in the leaderboard.`;}
+    else{el('replay-status').textContent=value.error||'Recorded replay unavailable.';el('scene-placeholder').textContent=value.track?'Downloaded geographical outline only. Car locations are unavailable.':'This source has no recorded track or car locations for this stop.';clock=0;}
+    scene?.select(driver,rival);draw();
+  }
+  function select(a,b,allowed){driver=a;rival=b;eligible=new Set(allowed||[]);scene?.select(a,b);if(data)draw();}
+  function clockText(t){const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=(t%60).toFixed(1).padStart(4,'0');return `${h?`${h}:`:''}${String(m).padStart(2,'0')}:${s}`;}
+  function draw(){if(!data)return;
+    if(data.kind!=='recorded'){el('leaderboard-rows').innerHTML='<tr><td colspan="4">No instantaneous running order available for this replay.</td></tr>';if(fallback)drawMap([]);return;}
+    const rows=data.drivers.map(d=>{const c=asOf(data.classification?.[d.number],clock).row,l=location(data.positions?.[d.number],clock);return {...d,position:c?.[1]??null,gap:c?.[2]??'—',updated:c?.[0]??null,...l};}).sort((a,b)=>(a.position??999)-(b.position??999)||a.number-b.number);
+    el('replay-time').value=clock;el('replay-clock').textContent=clockText(clock);const inPit=clock>=data.pit_entry&&clock<=data.pit_exit;
+    el('pit-state').textContent=clock<data.pit_entry?'APPROACHING PIT ENTRY':inPit?'IN THE PIT LANE':'BACK ON TRACK';el('pit-state').classList.toggle('in-pit',inPit);
+    el('replay-time').setAttribute('aria-valuetext',`${clockText(clock)}, ${el('pit-state').textContent.toLowerCase()}`);
+    const selected=rows.find(d=>d.number===driver),comparison=rows.find(d=>d.number===rival);
+    for(const [id,row]of [['selected-car',selected],['comparison-car',comparison]]){el(id).textContent=row?`${row.code} · ${row.team}`:'Choose an eligible rival';el(id).style.setProperty('--team',row?.color||'#97a9b5');}
+    el('leaderboard-rows').innerHTML=rows.map(d=>{const active=d.number===driver,against=d.number===rival,can=eligible.has(d.number),age=d.updated===null?null:clock-d.updated;return `<tr class="${active?'selected-row':against?'rival-row':''}" data-number="${d.number}"><td>${d.position??'—'}</td><td><button data-driver="${d.number}" ${!can||active?'disabled':''} aria-label="${can&&!active?'Compare with ':''}${escape(d.name)}${active?', selected driver':against?', comparison driver':''}"><i style="background:${escape(d.color||'#97a9b5')}"></i><span>${escape(d.code)} <small>${escape(d.team)}</small></span>${active?'<b>YOU</b>':against?'<b>VS</b>':''}</button></td><td title="Last reported gap to leader">${escape(d.gap??'—')}</td><td class="update-age" title="Age of last classification update">${age===null?'—':`${Math.floor(age)}s`}</td></tr>`;}).join('');
+    scene?.update(rows);if(fallback)drawMap(rows);
+  }
+  function drawMap(rows){const raw=data.track?.points;if(!raw?.length)return;const xs=raw.map(p=>p[0]),ys=raw.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),scale=530/Math.max(maxX-minX,maxY-minY),x=v=>35+(v-minX)*scale,y=v=>35+(maxY-v)*scale,path=raw.map((p,i)=>`${i?'L':'M'}${x(p[0])} ${y(p[1])}`).join(' ');
+    el('track-map').setAttribute('viewBox',`0 0 ${70+(maxX-minX)*scale} ${70+(maxY-minY)*scale}`);el('track-map').innerHTML=`<title>Recorded circuit and car locations at the replay time</title><path d="${path}Z" fill="none" stroke="#576b72" stroke-width="9"/>`+rows.filter(r=>r.location).map(r=>`<g><circle cx="${x(r.location[0])}" cy="${y(r.location[1])}" r="${r.number===driver||r.number===rival?7:4}" fill="${escape(r.color||'#97a9b5')}" stroke="${r.number===driver?'#c5f96a':r.number===rival?'#b7abfd':'#101c22'}" stroke-width="2"/><text x="${x(r.location[0])+9}" y="${y(r.location[1])-8}" fill="#e4ecec" font-size="12">${escape(r.code)}</text></g>`).join('');
+  }
+  return {init,clear,loading,setData,select,asOf,location};
+})();
