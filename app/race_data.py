@@ -210,7 +210,7 @@ def prepare_case(data,driver,rival,pit_lap=None):
     start=max(previous+1,p-6,1)
     horizon=next((n for n in (p+4,p+3,p+2,p+1) if n in common),None)
     end=horizon or p+1
-    complete=all(n in laps[d] and number(laps[d][n].get('crossing')) is not None and number(laps[d][n].get('duration')) is not None and laps[d][n]['duration']>0 for d in laps for n in range(start,end+1))
+    complete=all(n in laps[d] and number(laps[d][n].get('crossing')) is not None and number(laps[d][n].get('duration')) is not None and laps[d][n]['duration']>0 and not laps[d][n].get('generated') and laps[d][n].get('accurate') is not False for d in laps for n in range(start,end+1))
     window=[r for rows in laps.values() for n,r in rows.items() if min(low,p)<=n<=max(high+1,end)]
     track_known=data.get('track_status_available') and all(r.get('track_status') for r in window)
     neutral=any(any(c not in '1' for c in r['track_status']) for r in window if r.get('track_status'))
@@ -240,7 +240,7 @@ def prepare_case(data,driver,rival,pit_lap=None):
       'pit_lap':p,'window':[start,end],'candidate_window':[low,min(high,end-1)],'available_checkpoints':[n for n in common if n<=end],
       'capabilities':{'search_pit_duration':{'supported':duration_ok,'reasons':reasons},'search_pit_timing':{'supported':not timing_reasons,'reasons':timing_reasons}},
       'counts':{'driver_laps':len(laps[driver]),'rival_laps':len(laps[rival]),'pre_clean_laps':len(pre_rows),'post_clean_laps':len(post_rows),'heldout_laps':len(held)},
-      'warnings':['Rival actions and historical traffic residuals stay fixed.','No stationary service-time observation; duration means hypothetical total pit-lane saving.']+(['OpenF1 has no FastF1 IsAccurate flag.'] if data['provider']=='OpenF1' else [])}
+      'warnings':['Rival actions and historical traffic residuals stay fixed.','No stationary service-time observation; duration means hypothetical total pit-lane saving.']+(['Weather coverage unavailable; dry compounds alone do not prove dry conditions.'] if not data.get('weather') else [])+(['OpenF1 has no FastF1 IsAccurate flag.'] if data['provider']=='OpenF1' else [])}
     case_id=f'f1-{data["year"]}-{data["round"]}-{driver}-{rival}-p{p}-'+data.get('sha256','fixture')[:12]
     case={'id':case_id,'session':data,'laps':laps,'driver_info':names[driver],'rival_info':names[rival], 'pit':p,'start':start,'horizon':end,
         'min_pit_lap':min(low,p),'max_pit_lap':max(p,min(high,end-1)), 'pre':pre,'post':post,'lane':lane,'audit':report,

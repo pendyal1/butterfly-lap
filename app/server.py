@@ -97,7 +97,7 @@ def dispatch(method, path, body=b'', identity='local'):
         if not isinstance(data,dict):
             raise ValueError('Request must be a JSON object.')
         if path in ('/api/session','/api/case'):
-            if not allow(identity):return 429,'application/json',encoded({'error':'Data loading limit reached; try again shortly.'})
+            if not allow(identity+':data'):return 429,'application/json',encoded({'error':'Data loading limit reached; try again shortly.'})
             if not DATA_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'A race is already loading. Retry shortly.'})
             try:
                 session=cached_session(data.get('year'),data.get('round'))

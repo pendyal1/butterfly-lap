@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: pip install -r requirements.txt
       - run: python -m unittest discover -s tests -v
       - run: node --check static/app.js
       - run: npm ci --ignore-scripts
@@ -23,9 +24,7 @@ jobs:
       - run: npm run test:browser
       - name: Check live historical data sources
         timeout-minutes: 6
-        run: |
-          pip install fastf1==3.10.0
-          python scripts/check_race_sources.py
+        run: python scripts/check_race_sources.py
       - name: Export reproducible source checkout
         run: git bundle create artifacts/repository.bundle --all
       - uses: actions/upload-artifact@v4
