@@ -13,11 +13,23 @@
     "contact shade depth ordering",
     "rear-light forward-axis fixture",
     "eight movement directions",
-    "stationary heading preservation"
+    "stationary heading preservation",
+    "geometry-derived field F1 LOD",
+    "four field wheel regions",
+    "focus scale contrast",
+    "pit tunnel height interpolation",
+    "main-track bridge isolation"
   ],
   "meshes": 33,
   "vertices": 211671,
   "triangles": 272038,
+  "field_lod": {
+    "meshes": 2,
+    "vertices": 19054,
+    "triangles": 36153,
+    "focus_scale": 1.2,
+    "field_scale": 0.65
+  },
   "hidden_overlays": 4,
   "normalized_bounds": {
     "min": [
@@ -51,6 +63,7 @@
   },
   "scope": "Geometry/material checks. Browser screenshots separately inspect visual appearance; approximate source positions are not spatial ground truth.",
   "checked_at": "2026-12-05",
-  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47572751334",
-  "browser_tests": 24
+  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47574407709",
+  "browser_tests": 26,
+  "python_tests": 91
 }

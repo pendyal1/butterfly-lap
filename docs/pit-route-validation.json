@@ -1,0 +1,92 @@
+{
+  "checked_at": "2026-12-05",
+  "source_acceptance": [
+    {
+      "year": 2018,
+      "round": 14,
+      "driver": 44,
+      "pit_lap": 28,
+      "pit_route": {
+        "status": "recorded",
+        "lane_start": 0,
+        "lane_end": 22,
+        "merge_resolved": true,
+        "underpass": null
+      },
+      "status": "recorded",
+      "cars": 20,
+      "classification_cars": 20,
+      "pit_entry": 3600.32,
+      "pit_exit": 3624.075,
+      "sha256": "fe3a2ce692c11dcd4c36c0101cfbdfad1732276f475e40c16aa3dd5a0f04a5fc"
+    },
+    {
+      "year": 2021,
+      "round": 4,
+      "driver": 44,
+      "pit_lap": 28,
+      "pit_route": {
+        "status": "recorded",
+        "lane_start": 8,
+        "lane_end": 40,
+        "merge_resolved": true,
+        "underpass": null
+      },
+      "status": "recorded",
+      "cars": 20,
+      "classification_cars": 20,
+      "pit_entry": 4447.343,
+      "pit_exit": 4469.546,
+      "sha256": "d159a18d912efd43b92fdc7058047db6faa0989bd7674a4476b693e6e8f0b2e0"
+    },
+    {
+      "year": 2024,
+      "round": 16,
+      "driver": 16,
+      "pit_lap": 15,
+      "pit_route": {
+        "status": "recorded",
+        "lane_start": 2,
+        "lane_end": 39,
+        "merge_resolved": true,
+        "underpass": null
+      },
+      "status": "recorded",
+      "cars": 20,
+      "classification_cars": 20,
+      "pit_entry": 4628.772,
+      "pit_exit": 4653.191,
+      "sha256": "7a8064d2535c7b0832903e07d9cdc2b67d54a1db16efdc7e9c35578c77537844"
+    },
+    {
+      "year": 2024,
+      "round": 24,
+      "driver": 4,
+      "pit_lap": 26,
+      "pit_route": {
+        "status": "recorded",
+        "lane_start": 7,
+        "lane_end": 40,
+        "merge_resolved": true,
+        "underpass": {
+          "center_distance": 72.28261241424175,
+          "depth": -2.8,
+          "crossing": [
+            4373.778301154304,
+            2824.4154459340543
+          ],
+          "reference": "https://www.formula1.com/en/latest/article/abu-dhabi-grand-prix-helpful-information-when-visiting-the-yas-marina-circuit.2U0AuXq2kXyz6OBxk4iJOc",
+          "schematic": true,
+          "note": "Yas Marina\u2019s pit exit crosses beneath the circuit. Tunnel depth and ramps are schematic; XY follows the recorded path."
+        }
+      },
+      "status": "recorded",
+      "cars": 20,
+      "classification_cars": 20,
+      "pit_entry": 5762.344,
+      "pit_exit": 5783.75,
+      "sha256": "75b041f2e9b56ddaa2935df9f40e8b643e8fa99e6fd5dd38a581dc59028c239f"
+    }
+  ],
+  "scope": "Recorded XY for each session; Yas Marina depth and road widths are schematic. No geometry enters analytical outcomes."
+}
