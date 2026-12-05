@@ -12,7 +12,7 @@ The frozen regression benchmark is: **Charles Leclerc relative to Carlos Sainz a
 
 Choose season and completed race, load timing data, select a driver and rival, select an observed stop, and click **Check pair & window**. The preview is deterministic and explicitly labeled. Enter an objective and click **Interpret objective** to make Gemini call `inspect_available_data` before choosing an eligible numerical search.
 
-Calendars come from Jolpica. FastF1 loads laps, tyres, pit timing, weather and track status without telemetry. When FastF1 cannot load a recent archive, OpenF1 is a fallback from 2023 onward. Provider outages and incomplete sessions are reported; no missing lap is interpolated into the engine.
+Calendars come from Jolpica. FastF1 loads laps, tyres, pit timing, weather and track status without telemetry. When FastF1 cannot load a recent archive, OpenF1 is a fallback from 2023 onward. F1Archive’s documented, read-only public API provides an additional fallback from 2018 onward; its nanosecond clocks are converted explicitly to seconds and its source fields are retained. No F1 login or paid external subscription is required. Provider outages and incomplete sessions are reported; no missing lap is interpolated into the engine.
 
 For each selection the pipeline checks:
 
@@ -61,7 +61,7 @@ The planner first calls `inspect_available_data`, receives the actual capability
 
 The critic receives computed results and validation evidence and selects constrained challenge labels. Numerical conclusions and historical claims remain deterministic templates. A critic outage produces an explicit checklist fallback rather than a fabricated review.
 
-**Stack:** FastF1 3.10.0, Python 3.12, standard-library analytical engine and local HTTP server, Google Gen AI SDK, vanilla JavaScript, SVG, CSS, Cloud Run. No frontend build or external database is required. The same request dispatcher supports the Docker image and a Cloud Run HTTP function adapter.
+**Stack:** FastF1 3.10.0, F1Archive/OpenF1/Jolpica HTTP adapters, Python 3.12, standard-library analytical engine and local HTTP server, Google Gen AI SDK, vanilla JavaScript, SVG, CSS, Cloud Run. No frontend build or external database is required. The same request dispatcher supports the Docker image and a Cloud Run HTTP function adapter.
 
 ## What the model actually says
 
@@ -101,7 +101,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 | Check | Result |
 | --- | --- |
-| Model and API suite | **60 tests** (55 deterministic/API tests, 3 SDK planner tests, 2 Flask adapter tests; dependency-specific tests skip when dependencies are absent) |
+| Model and API suite | **62 tests** (57 deterministic/API tests, 3 SDK planner tests, 2 Flask adapter tests; dependency-specific tests skip when dependencies are absent) |
 | Automated desktop / mobile browser suite | **10 tests passed**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/46561139755) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |

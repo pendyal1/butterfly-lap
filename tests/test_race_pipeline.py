@@ -6,7 +6,7 @@ import unittest
 from dataclasses import replace
 from unittest.mock import patch
 from app.model import Objective, dataset, inspect_available_data, trajectory, search, robustness
-from app.race_data import CASES, DataUnavailable, prepare_case, session_summary, valid_selection
+from app.race_data import CASES, DataUnavailable, prepare_case, session_summary, valid_selection, load_f1archive
 from app.server import dispatch, RATE, GLOBAL_CALLS
 
 
@@ -142,6 +142,18 @@ class RacePipelineTests(unittest.TestCase):
         f=fixture();case=prepare_case(f,5,44);case_id=case['id'];CASES.clear()
         with patch('app.race_data.cached_session',return_value=f):
             self.assertEqual(dataset(case_id)['observed_pit_lap'],17)
+
+    def test_archive_nanoseconds_and_source_identification(self):
+        meta={'year':2018,'round':14,'name':'Italian GP','circuit':'Monza','date':'2018-09-02'}
+        raw=[{'driver':'44','lap':10,'lap_time_ns':85000000000,'start_ns':1000000000000,'end_ns':1085000000000,'pit_in_ns':None,'pit_out_ns':None,'compound':'SOFT','track_status':'1','is_accurate':True}]
+        with patch('app.race_data.fetch_json',side_effect=[{'events':[{'round':14,'slug':'italian','is_testing':False}]},{'event_round':14,'status':'archived','drivers':[{'number':'44','full_name':'Lewis Hamilton','abbreviation':'HAM'}]},raw,[{'ts_ns':1000000000000,'rainfall':False}]]):
+            data=load_f1archive(meta)
+        self.assertEqual(data['provider'],'F1Archive');self.assertEqual(data['laps'][0]['duration'],85.)
+        self.assertEqual(data['laps'][0]['crossing'],1085.);self.assertEqual(data['weather'][0]['time'],1000.)
+
+    def test_archive_rejects_mismatched_round(self):
+        with patch('app.race_data.fetch_json',side_effect=[{'events':[{'round':14,'slug':'italian'}]},{'event_round':15,'status':'archived'}]):
+            with self.assertRaises(DataUnavailable):load_f1archive({'year':2018,'round':14})
 
     def test_inspection_returns_actual_capabilities(self):
         c,_=self.context();report=inspect_available_data(c['id'])

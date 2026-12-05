@@ -37,7 +37,7 @@ def valid_selection(year, round_number):
 
 
 def fetch_json(url):
-    if not url.startswith(('https://api.jolpi.ca/ergast/f1/', 'https://api.openf1.org/v1/')):
+    if not url.startswith(('https://api.jolpi.ca/ergast/f1/', 'https://api.openf1.org/v1/', 'https://f1archive.org/api/v1/')):
         raise ValueError('Unsupported data provider.')
     try:
         with urlopen(Request(url,headers={'User-Agent':'ButterflyLap/2.0 non-commercial research'}),timeout=25) as response:
@@ -148,6 +148,41 @@ def load_openf1(meta):
         'track_status_available':bool(controls) and not unlocated,'sources':[{'label':e.replace('_',' ').title()+' · OpenF1','url':f'{base}{e}?session_key={key}'} for e in ('laps','pit','stints','race_control','weather')]}
 
 
+def load_f1archive(meta):
+    """Public, read-only archive fallback; nanosecond fields share one session clock."""
+    import re
+    season=fetch_json(f'https://f1archive.org/api/v1/seasons/{meta["year"]}')
+    event=next((e for e in season['events'] if e.get('round')==meta['round'] and not e.get('is_testing')),None)
+    if not event or not re.fullmatch(r'[a-z0-9-]{1,80}',event.get('slug','')):
+        raise DataUnavailable('No matching event in the public F1Archive calendar.')
+    base=f'https://f1archive.org/api/v1/sessions/{meta["year"]}/{event["slug"]}/race'
+    info=fetch_json(base)
+    if info.get('event_round')!=meta['round'] or info.get('status')!='archived':
+        raise DataUnavailable('F1Archive session is missing or not yet archived.')
+    raw=fetch_json(base+'/laps');weather=fetch_json(base+'/weather')
+    if not isinstance(raw,list) or len(raw)>5000:raise DataUnavailable('Unexpected archive lap response.')
+    def ns(v):
+        value=number(v);return None if value is None else value/1_000_000_000
+    pit_laps={}
+    for r in raw:
+        d=int(r['driver'])
+        if r.get('pit_in_ns') is not None:pit_laps.setdefault(d,[]).append(r['lap'])
+    laps=[]
+    for r in raw:
+        d=int(r['driver']);n=int(r['lap'])
+        laps.append({'driver':d,'lap':n,'duration':ns(r.get('lap_time_ns')),'crossing':ns(r.get('end_ns')),
+          'start':ns(r.get('start_ns')),'pit_in':ns(r.get('pit_in_ns')),'pit_out':ns(r.get('pit_out_ns')),
+          'stint':1+sum(p<n for p in pit_laps.get(d,[])), 'compound':r.get('compound') or 'UNKNOWN',
+          'tyre_life':number(r.get('tyre_age')),'track_status':r.get('track_status') or '',
+          'accurate':r.get('is_accurate'),'generated':bool(r.get('generated',False))})
+    return {**meta,'schema':SCHEMA,'provider':'F1Archive',
+      'provider_note':'FastF1 archive unavailable. Loaded publicly archived timing; source fields and nanosecond clock preserved.',
+      'drivers':[{'number':int(d['number']),'name':d.get('full_name',d['number']),'code':d.get('abbreviation',d['number']),'team':d.get('team_name','')} for d in info['drivers']],
+      'laps':laps,'weather':[{'time':ns(w['ts_ns']),'rainfall':bool(w.get('rainfall'))} for w in weather if ns(w.get('ts_ns')) is not None],
+      'track_status_available':any(r['track_status'] for r in laps),
+      'sources':[{'label':label+' · F1Archive','url':url} for label,url in [('Session and driver metadata',base),('Lap timing and tyres',base+'/laps'),('Weather',base+'/weather'),('Source conventions','https://f1archive.org/docs')]]}
+
+
 def cached_session(year, round_number):
     valid_selection(year,round_number)
     return _session(year,round_number)
@@ -177,11 +212,16 @@ def _session(year, round_number):
             if len(data['laps'])<20:raise DataUnavailable('FastF1 returned no usable timing series.')
         except Exception as exc:
             logging.warning('race_provider_failed year=%s round=%s exception_type=%s',year,round_number,type(exc).__name__)
-            if year>=2023:
-                data=load_openf1(meta)
-                data['provider_note']='FastF1 archive unavailable; OpenF1 fallback. Lap accuracy flags unavailable.'
-            else:
-                raise DataUnavailable('FastF1 historical timing is unavailable for this session. No observation was invented; try another race.') from exc
+            try:
+                if year>=2023:
+                    try:
+                        data=load_openf1(meta)
+                        data['provider_note']='FastF1 archive unavailable; OpenF1 fallback. Lap accuracy flags unavailable.'
+                    except Exception:
+                        data=load_f1archive(meta)
+                else:data=load_f1archive(meta)
+            except Exception as fallback_exc:
+                raise DataUnavailable('Historical timing providers could not load this session. No observation was invented; retry or choose another race.') from fallback_exc
         if len(data['laps'])>5000:raise DataUnavailable('Session exceeds the bounded ingestion size.')
         semantic={k:data[k] for k in ('year','round','provider','drivers','laps','weather','track_status_available')}
         data['sha256']=hashlib.sha256(json.dumps(semantic,sort_keys=True,allow_nan=False).encode()).hexdigest()
