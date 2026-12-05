@@ -21,6 +21,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
+      - name: Check live historical data sources
+        timeout-minutes: 6
+        run: |
+          pip install fastf1==3.10.0
+          python scripts/check_race_sources.py
       - name: Export reproducible source checkout
         run: git bundle create artifacts/repository.bundle --all
       - uses: actions/upload-artifact@v4
@@ -28,6 +33,7 @@ jobs:
         with:
           name: butterfly-lap-browser-evidence
           path: |
+            artifacts/source-validation
             artifacts/screenshots
             artifacts/repository.bundle
             package-lock.json

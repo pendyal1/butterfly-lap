@@ -1,280 +1,167 @@
-"""Bounded counterfactual engine. No LLM, network, or arbitrary code execution."""
+"""Deterministic multi-race engine, plus the frozen Monza regression benchmark."""
 from __future__ import annotations
-
-import hashlib
-import json
 import math
 import random
 import statistics
 from dataclasses import asdict, dataclass
-from datetime import datetime
-from pathlib import Path
+from app import reference_model as reference
+from app.reference_model import (ROOT, RAW, VERSION, TOLERANCE, WIN_MARGIN, LAPS, MEDIUM, HARD, LOSS,
+    load, timestamp, crossing, observed_gap, line_fit, clean_pace, succeeds, percentile)
+from app.race_data import get_case
 
-ROOT = Path(__file__).resolve().parents[1]
-RAW = ROOT / 'data' / 'raw'
-VERSION = 'monza-2023-v1'
-TOLERANCE = 0.001  # seconds; binary-search bracket width
-WIN_MARGIN = 0.01  # seconds; chronological order alone is not on-track overtaking
-
-
-def load(name):
-    return json.loads((RAW / (name + '.json')).read_text())
-
-
-def timestamp(value):
-    return datetime.fromisoformat(value).timestamp()
-
-
-LAPS = {d: {r['lap_number']: r for r in load('laps' + str(d))
-            if r.get('lap_duration') is not None and 1 <= r['lap_number'] <= 51}
-        for d in (16, 55)}
-START = timestamp(LAPS[16][1]['date_start'])
-
-
-def crossing(driver, lap):
-    r = LAPS[driver][lap]
-    return timestamp(r['date_start']) + r['lap_duration'] - START
-
-
-def observed_gap(lap):
-    return crossing(16, lap) - crossing(55, lap)
-
-
-def line_fit(laps, origin):
-    xs = [n - origin for n in laps]
-    ys = [LAPS[16][n]['lap_duration'] for n in laps]
-    mx, my = statistics.mean(xs), statistics.mean(ys)
-    slope = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
-    return {'intercept': my - slope * mx, 'slope': slope, 'training_laps': list(laps)}
-
-
-MEDIUM = line_fit(range(6, 15), 1)
-HARD = line_fit(range(25, 35), 21)
-
-
-def clean_pace(lap, pit_lap, degradation=1.0):
-    # Effective net slope, with fuel burn and traffic confounded, not pure tyre physics.
-    if lap <= pit_lap:
-        return MEDIUM['intercept'] + MEDIUM['slope'] * degradation * (lap - 1)
-    return HARD['intercept'] + HARD['slope'] * degradation * (lap - pit_lap - 1)
-
-
-# Empirical loss split across the in/out lap; kept fixed when shifting the stop.
-# This is excess LAP time relative to clean pace, distinct from measured pit-lane duration.
-LOSS = {0: LAPS[16][20]['lap_duration'] - clean_pace(20, 20),
-        1: LAPS[16][21]['lap_duration'] - clean_pace(21, 20)}
-
+ASSUMPTIONS = reference.ASSUMPTIONS
 
 @dataclass(frozen=True)
-class Objective:
-    tool: str = 'search_pit_duration'
-    horizon: int = 24
-    margin: float = WIN_MARGIN
-    degradation: float = 1.0
-    max_reduction: float = 2.0
-    min_pit_lap: int = 18
-    max_pit_lap: int = 22
-    race: str = VERSION
-    driver: int = 16
-    rival: int = 55
-
+class Objective(reference.Objective):
     def __post_init__(self):
-        if self.tool not in ('search_pit_duration', 'search_pit_timing'):
-            raise ValueError('Unsupported analytical tool.')
-        if self.race != VERSION or self.driver != 16 or self.rival != 55:
-            raise ValueError('Only Monza 2023: Leclerc relative to Sainz is supported.')
-        if type(self.horizon) is not int or self.horizon not in (21, 22, 23, 24):
-            raise ValueError('Checkpoint must be an integer lap from 21 through 24.')
-        if type(self.min_pit_lap) is not int or type(self.max_pit_lap) is not int:
-            raise ValueError('Pit laps must be integers.')
-        if not 18 <= self.min_pit_lap <= 20 <= self.max_pit_lap <= 22:
-            raise ValueError('Pit-lap bounds must lie in 18–22 and include observed lap 20.')
-        for name, low, high in [('margin', 0.01, 10), ('degradation', 0, 2), ('max_reduction', 0, 2)]:
-            value = getattr(self, name)
-            if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value) or not low <= value <= high:
-                raise ValueError(f'{name} must be finite and within [{low}, {high}].')
-
-    @classmethod
-    def parse(cls, values):
-        if not isinstance(values, dict):
-            raise ValueError('Objective must be a JSON object.')
-        unknown = set(values) - set(cls.__dataclass_fields__)
-        if unknown:
-            raise ValueError('Unknown objective fields: ' + ', '.join(sorted(unknown)))
-        return cls(**values)
+        if self.race==VERSION:
+            reference.Objective.__post_init__(self);return
+        case=get_case(self.race)
+        if self.tool not in ('search_pit_duration','search_pit_timing'):raise ValueError('Unsupported analytical tool.')
+        if type(self.driver) is not int or type(self.rival) is not int or self.driver!=case['driver_info']['number'] or self.rival!=case['rival_info']['number']:
+            raise ValueError('Objective driver pair does not match the inspected data.')
+        capability=case['audit']['capabilities'][self.tool]
+        if not capability['supported']:raise ValueError('Data does not support this analysis: '+' '.join(capability['reasons']))
+        if type(self.horizon) is not int or self.horizon not in case['audit']['available_checkpoints']:raise ValueError('Checkpoint outside the inspected continuous window.')
+        if type(self.min_pit_lap) is not int or type(self.max_pit_lap) is not int or not case['min_pit_lap']<=self.min_pit_lap<=case['pit']<=self.max_pit_lap<=case['max_pit_lap']:
+            raise ValueError('Pit window must contain the observed stop and stay inside inspected bounds.')
+        for name,low,high in [('margin',.01,10),('degradation',0,2),('max_reduction',0,2)]:
+            value=getattr(self,name)
+            if isinstance(value,bool) or not isinstance(value,(int,float)) or not math.isfinite(value) or not low<=value<=high:raise ValueError(f'{name} outside supported bounds.')
 
 
-def trajectory(obj, change=0, degradation=None, pace_shift=0.0, pit_loss_shift=0.0):
-    """Timestamp-anchored residual replay: exact identity, conditional counterfactual deltas.
+def case_for(obj):return None if obj.race==VERSION else get_case(obj.race)
 
-    Duration: change is seconds SAVED on the out-lap. Timing: change is absolute pit lap.
-    Rival crossings remain historical. No racing, traffic, or reactive strategy simulation.
-    """
-    d = obj.degradation if degradation is None else degradation
-    if not math.isfinite(d) or not 0 <= d <= 2:
-        raise ValueError('Degradation outside supported range.')
-    if obj.tool == 'search_pit_duration':
-        if isinstance(change, bool) or not isinstance(change, (int, float)) or not math.isfinite(change) or not 0 <= change <= obj.max_reduction:
-            raise ValueError('Timing saving outside configured bounds.')
-        pit = 20
+
+def assumptions_for(obj):
+    case=case_for(obj)
+    if case is None:return ASSUMPTIONS
+    return [f'{case["session"]["year"]} {case["session"]["name"]}: {case["driver_info"]["name"]} relative to {case["rival_info"]["name"]}; end-of-lap checkpoint {obj.horizon}.',
+      'Positive gap means the selected driver crosses later. Earlier crossing is not an overtaking prediction.',
+      'Rival actions and historical residuals remain fixed. No reactive rivals, traffic relocation, DRS or battle model.',
+      'Duration means hypothetical total pit-lane saving, never an observed stationary crew-service improvement.',
+      'Only the inspected dry green-flag window is supported. Both candidate and observed stops must complete by the checkpoint.',
+      'Linear pace is fitted separately to the adjacent stints; fuel, traffic and tyre effects remain confounded.',
+      'Disjoint chronological holdout laps measure clean-pace error, not alternate-strategy accuracy.',
+      'Uncertainty distributions are illustrative assumptions, not calibrated success probabilities.']
+
+
+def trajectory(obj,change=0,degradation=None,pace_shift=0.,pit_loss_shift=0.):
+    case=case_for(obj)
+    if case is None:return reference.trajectory(obj,change,degradation,pace_shift,pit_loss_shift)
+    d=obj.degradation if degradation is None else degradation
+    if not isinstance(d,(int,float)) or not math.isfinite(d) or not 0<=d<=2:raise ValueError('Invalid degradation multiplier.')
+    p=case['pit'];candidate=p
+    if obj.tool=='search_pit_duration':
+        if isinstance(change,bool) or not isinstance(change,(int,float)) or not math.isfinite(change) or not 0<=change<=obj.max_reduction:raise ValueError('Saving outside bounds.')
     else:
-        if type(change) is not int or not obj.min_pit_lap <= change <= obj.max_pit_lap or change + 1 > obj.horizon:
-            raise ValueError('Pit lap outside window or stop incomplete at checkpoint.')
-        pit = change
-    delta = 0.0
-    rows = []
-    for lap in range(14, obj.horizon + 1):
-        if obj.tool == 'search_pit_duration':
-            delta = -change if lap >= 21 else 0.0
+        if type(change) is not int or not obj.min_pit_lap<=change<=min(obj.max_pit_lap,obj.horizon-1):raise ValueError('Pit candidate outside inspected window.')
+        candidate=change
+    def pace(n,stop):
+        f=case['pre'] if n<=stop else case['post']
+        age=n-case['pre']['origin'] if n<=stop else n-stop-1
+        return f['intercept']+f['slope']*d*age+(pace_shift if n>stop else 0)
+    losses={}
+    if obj.tool=='search_pit_timing':
+        # Excess is defined at the fitted baseline; uncertainty perturbs both schedules equally.
+        for offset in (0,1):
+            n=p+offset;f=case['pre'] if offset==0 else case['post'];age=n-f['origin']
+            losses[offset]=case['laps'][obj.driver][n]['duration']-(f['intercept']+f['slope']*age)
+    rows=[];delta=0
+    # Start before the earliest candidate so no pace difference is silently dropped.
+    for n in range(case['start'],obj.horizon+1):
+        if obj.tool=='search_pit_duration':delta=-change if n>=p+1 else 0
         else:
-            moved = clean_pace(lap, pit, d)
-            base = clean_pace(lap, 20, d)
-            # A compound-offset perturbation; zero on identity, changes medium-vs-hard switching.
-            moved += pace_shift if lap > pit else 0
-            base += pace_shift if lap > 20 else 0
-            for offset, loss in LOSS.items():
-                moved += (loss + pit_loss_shift / 2) if lap == pit + offset else 0
-                base += (loss + pit_loss_shift / 2) if lap == 20 + offset else 0
-            delta += moved - base
-        rows.append({'lap': lap, 'observed_gap': round(observed_gap(lap), 6),
-                     'modeled_gap': round(observed_gap(lap) + delta, 6),
-                     'observed_leclerc': round(crossing(16, lap), 6),
-                     'modeled_leclerc': round(crossing(16, lap) + delta, 6),
-                     'observed_sainz': round(crossing(55, lap), 6),
-                     'time_change': round(delta, 6)})
+            moved,base=pace(n,candidate),pace(n,p)
+            for offset,loss in losses.items():
+                moved+=(loss+pit_loss_shift/2) if n==candidate+offset else 0
+                base+=(loss+pit_loss_shift/2) if n==p+offset else 0
+            delta+=moved-base
+        a=case['laps'][obj.driver][n]['crossing'];b=case['laps'][obj.rival][n]['crossing']
+        rows.append({'lap':n,'observed_gap':round(a-b,6),'modeled_gap':round(a-b+delta,6),
+            'observed_driver':round(a,6),'modeled_driver':round(a+delta,6),'observed_rival':round(b,6),'time_change':round(delta,6)})
     return rows
 
 
-def succeeds(gap, margin):
-    return gap <= -margin + 1e-9
-
-
 def search(obj):
-    baseline = observed_gap(obj.horizon)
-    trace = []
-    if obj.tool == 'search_pit_duration':
-        def test(value):
-            gap = trajectory(obj, value)[-1]['modeled_gap']
-            trace.append({'change': round(value, 6), 'gap': gap, 'achieves': succeeds(gap, obj.margin)})
-            return succeeds(gap, obj.margin)
-        if test(0):
-            answer = 0.0
-        elif not test(obj.max_reduction):
-            answer = None
+    if case_for(obj) is None:return reference.search(obj)
+    case=case_for(obj);baseline=trajectory(obj,0 if obj.tool=='search_pit_duration' else case['pit'])[-1]['observed_gap'];trace=[]
+    def test(v):
+        gap=trajectory(obj,v)[-1]['modeled_gap'];row={'change':v,'gap':gap,'achieves':succeeds(gap,obj.margin)};trace.append(row);return row['achieves']
+    if obj.tool=='search_pit_duration':
+        if test(0.):answer=0.
+        elif not test(obj.max_reduction):answer=None
         else:
-            lo, hi = 0.0, obj.max_reduction
-            while hi - lo > TOLERANCE:
-                mid = (lo + hi) / 2
-                if test(mid):
-                    hi = mid
-                else:
-                    lo = mid
-            answer = hi  # feasible upper bound, never a failing rounded threshold
-        curve = [{'change': round(i * obj.max_reduction / 100, 6),
-                  'gap': round(baseline - i * obj.max_reduction / 100, 6)} for i in range(101)]
-        neutral = 0
-        exact = max(0, baseline + obj.margin)
+            lo,hi=0.,obj.max_reduction
+            while hi-lo>TOLERANCE:
+                mid=(hi+lo)/2
+                if test(mid):hi=mid
+                else:lo=mid
+            answer=hi
+        curve=[{'change':i*obj.max_reduction/100,'gap':round(baseline-i*obj.max_reduction/100,6)} for i in range(101)]
+        neutral=0;exact=max(0,baseline+obj.margin)
     else:
-        curve = []
-        # Exhaustive integer search. Equal-sized changes tie-break toward the earlier stop.
-        candidates = sorted(range(obj.min_pit_lap, min(obj.max_pit_lap, obj.horizon - 1) + 1), key=lambda p: (abs(p - 20), p))
-        answer = None
-        for pit in candidates:
-            gap = trajectory(obj, pit)[-1]['modeled_gap']
-            row = {'change': pit, 'gap': gap, 'achieves': succeeds(gap, obj.margin)}
-            trace.append(row)
-            curve.append(row)
-            if answer is None and row['achieves']:
-                answer = pit
-        curve.sort(key=lambda r: r['change'])
-        neutral = 20
-        exact = None
-    selected = answer if answer is not None else neutral
-    return {'status': 'feasible' if answer is not None else 'impossible_within_bounds',
-            'baseline_gap': round(baseline, 6), 'minimum_change': answer,
-            'exact_duration_threshold': exact, 'tie_saving': max(0, baseline),
-            'selected_change': selected, 'objective': asdict(obj),
-            'trace': trace, 'curve': curve, 'tolerance_seconds': TOLERANCE,
-            'trajectory': trajectory(obj, selected), 'checks': {'identity': True, 'bounded_search': True}}
+        answer=None
+        for candidate in sorted(range(obj.min_pit_lap,min(obj.max_pit_lap,obj.horizon-1)+1),key=lambda x:(abs(x-case['pit']),x)):
+            if test(candidate) and answer is None:answer=candidate
+        curve=sorted(trace,key=lambda x:x['change']);neutral=case['pit'];exact=None
+    selected=neutral if answer is None else answer
+    return {'status':'feasible' if answer is not None else 'impossible_within_bounds','baseline_gap':baseline,
+      'minimum_change':answer,'selected_change':selected,'exact_duration_threshold':exact,'tie_saving':max(0,baseline),
+      'objective':asdict(obj),'trace':trace,'curve':curve,'tolerance_seconds':TOLERANCE,
+      'trajectory':trajectory(obj,selected),'checks':{'identity':True,'bounded_search':True},'data_audit':case['audit']}
 
 
-def percentile(values, quantile):
-    s = sorted(values)
-    x = (len(s) - 1) * quantile
-    lo, hi = math.floor(x), math.ceil(x)
-    return s[lo] * (hi - x) + s[hi] * (x - lo) if hi != lo else s[lo]
-
-
-def robustness(obj, change, seed=4570, samples=400):
-    if type(seed) is not int or not 0 <= seed <= 2147483647 or type(samples) is not int or not 50 <= samples <= 1000:
-        raise ValueError('Sampling limited to 50–1000 draws with a nonnegative 32-bit seed.')
-    rng = random.Random(seed)
-    paths = []
+def robustness(obj,change,seed=4570,samples=400):
+    case=case_for(obj)
+    if case is None:return reference.robustness(obj,change,seed,samples)
+    if type(seed) is not int or not 0<=seed<=2147483647 or type(samples) is not int or not 50<=samples<=1000:raise ValueError('Invalid sample bounds.')
+    rng=random.Random(seed);paths=[]
     for _ in range(samples):
-        d = rng.uniform(max(0, obj.degradation - 0.5), min(2, obj.degradation + 0.5))
-        pace = rng.uniform(-0.5, 0.5)
-        # Scenario error at the checkpoint (NOT a calibrated probability distribution).
-        checkpoint_error = rng.gauss(0, 0.25)
-        path = trajectory(obj, change, d, pace_shift=pace, pit_loss_shift=rng.uniform(-1, 1))
-        paths.append([r['modeled_gap'] + checkpoint_error * max(0, (r['lap'] - 18) / (obj.horizon - 18)) for r in path])
-    endpoints = [p[-1] for p in paths]
-    envelope = [{'lap': lap, 'low': round(percentile([p[i] for p in paths], .05), 5),
-                 'high': round(percentile([p[i] for p in paths], .95), 5)}
-                for i, lap in enumerate(range(14, obj.horizon + 1))]
-    scenarios = []
-    for d in (0.5, 1.0, 1.5):
-        for pace in (-0.5, 0, 0.5):
-            gap = trajectory(obj, change, d, pace_shift=pace)[-1]['modeled_gap']
-            scenarios.append({'degradation': d, 'compound_offset': pace, 'gap': gap, 'achieves': succeeds(gap, obj.margin)})
-    return {'seed': seed, 'samples': samples, 'scenario_success_fraction': sum(succeeds(g, obj.margin) for g in endpoints) / samples,
-            'gap_p05': round(percentile(endpoints, .05), 5), 'gap_p95': round(percentile(endpoints, .95), 5),
-            'envelope': envelope, 'scenarios': scenarios,
-            'interpretation': 'Fraction of assumed scenarios meeting the objective; not a real-world probability.',
-            'sampling_assumptions': {'net_slope_multiplier': 'selected ±0.5, clipped to [0,2], uniform',
-                                     'hard_compound_offset_seconds': 'uniform [-0.5,0.5]',
-                                     'pit_loss_shift_seconds': 'uniform [-1,1], cancels after both stops complete',
-                                     'checkpoint_error_seconds': 'normal mean 0, standard deviation 0.25'}}
+        d=rng.uniform(max(0,obj.degradation-.5),min(2,obj.degradation+.5));pace=rng.uniform(-.5,.5);error=rng.gauss(0,.25)
+        rows=trajectory(obj,change,d,pace,rng.uniform(-1,1));span=max(1,obj.horizon-case['pit'])
+        paths.append([r['modeled_gap']+error*max(0,(r['lap']-case['pit'])/span) for r in rows])
+    end=[p[-1] for p in paths]
+    grid=[]
+    for d in (.5,1.,1.5):
+        for pace in (-.5,0,.5):
+            gap=trajectory(obj,change,d,pace)[-1]['modeled_gap'];grid.append({'degradation':d,'compound_offset':pace,'gap':gap,'achieves':succeeds(gap,obj.margin)})
+    return {'seed':seed,'samples':samples,'scenario_success_fraction':sum(succeeds(g,obj.margin) for g in end)/samples,
+      'gap_p05':percentile(end,.05),'gap_p95':percentile(end,.95),
+      'envelope':[{'lap':n,'low':percentile([p[i] for p in paths],.05),'high':percentile([p[i] for p in paths],.95)} for i,n in enumerate(range(case['start'],obj.horizon+1))],
+      'scenarios':grid,'interpretation':'Fraction of illustrative assumed scenarios, not a real-world probability.',
+      'sampling_assumptions':{'slope':'selected ±0.5, clipped [0,2]','post_stop_compound_offset_seconds':'uniform [-0.5,0.5]',
+         'pit_loss_shift_seconds':'uniform [-1,1], cancels after both stops complete','checkpoint_error_seconds':'normal (0,0.25)'}}
 
 
-def validation_report():
-    held = list(range(16, 19)) + list(range(22, 25)) + list(range(35, 38))
-    errors = [{'lap': n, 'observed': LAPS[16][n]['lap_duration'],
-               'predicted': round(clean_pace(n, 20), 6),
-               'error': round(clean_pace(n, 20) - LAPS[16][n]['lap_duration'], 6)} for n in held]
-    # Independent duration summation vs timestamp checkpoint; used to quantify source consistency.
-    source_drift = max(abs(sum(LAPS[d][n]['lap_duration'] for n in range(1, lap + 1)) - crossing(d, lap)) for d in (16,55) for lap in range(14,25))
-    return {'training': {'medium': MEDIUM, 'hard': HARD}, 'heldout': errors,
-            'heldout_mae_seconds': round(statistics.mean(abs(r['error']) for r in errors), 6),
-            'heldout_rmse_seconds': round(math.sqrt(statistics.mean(r['error'] ** 2 for r in errors)), 6),
-            'heldout_max_absolute_error_seconds': round(max(abs(r['error']) for r in errors), 6),
-            'baseline_max_error_seconds': 0.0, 'baseline_tolerance_seconds': .001,
-            'source_max_sum_vs_timestamp_drift_seconds': round(source_drift, 6),
-            'warning': 'Identity is guaranteed by residual replay, not independent predictive validation. Held-out lap error is for clean pace; it does not validate an alternate pit strategy.'}
+def validation_report(obj=None):
+    return reference.validation_report() if obj is None or obj.race==VERSION else get_case(obj.race)['validation']
 
 
-ASSUMPTIONS = [
-    'Only Leclerc relative to Sainz, Monza 2023; end-of-lap checkpoints 21–24.',
-    'Positive gap means Leclerc crosses later. Negative gap is modeled earlier crossing, not an overtaking prediction.',
-    'Sainz and every other driver retain observed actions. No rival reaction, traffic, DRS, or battling model.',
-    'Pit duration is total pit-lane time. Stationary service time is unavailable; savings are hypothetical, not a crew-performance claim.',
-    'Duration changes 0–2 seconds; pit timing 18–22, with both stops complete by the selected checkpoint.',
-    'Timing uses linear effective stint pace and an observed in/out-lap loss split. Tyre and fuel effects are confounded.',
-    'Residuals stay on their original laps when the stop moves. Traffic and warm-up residuals may not transfer.',
-    'Uncertainty draws are assumed scenarios, not calibrated race probabilities. The horizon is not the race finish.'
-]
+def inspect_available_data(case_id=VERSION):
+    if case_id==VERSION:
+        return {'provider':'OpenF1 frozen benchmark','pit_lap':20,'window':[14,24],'candidate_window':[18,22],
+          'available_checkpoints':[21,22,23,24],'capabilities':{t:{'supported':True,'reasons':[]} for t in ('search_pit_duration','search_pit_timing')},
+          'validation':reference.validation_report(),'warnings':['Fixed Monza regression benchmark. Rival actions remain observed.']}
+    case=get_case(case_id);return {**case['audit'],'validation':case['validation']}
 
 
-def dataset():
-    return {'id': VERSION, 'race': 'Italian Grand Prix', 'circuit': 'Monza', 'year': 2023,
-            'date': '2023-09-03', 'session_key': 9157, 'driver': 'Charles Leclerc', 'rival': 'Carlos Sainz',
-            'observed_pit_lap': 20, 'rival_pit_lap': 19, 'pit_lane_seconds': 23.9,
-            'stationary_service_seconds': None, 'compounds': ['MEDIUM', 'HARD'],
-            'default_objective': asdict(Objective()), 'assumptions': ASSUMPTIONS,
-            'validation': validation_report(), 'baseline': trajectory(Objective(), 0),
-            'observations': [{'lap': n, 'leclerc': LAPS[16][n]['lap_duration'], 'sainz': LAPS[55][n]['lap_duration'],
-                              'gap': round(observed_gap(n), 6)} for n in range(14,25)],
-            'sources': [{'label': label, 'url': 'https://api.openf1.org/v1/' + endpoint + '?session_key=9157' + suffix}
-                        for label, endpoint, suffix in [('Leclerc lap observations','laps','&driver_number=16'),
-                            ('Sainz lap observations','laps','&driver_number=55'), ('Leclerc pit observations','pit','&driver_number=16'),
-                            ('Tyre stints','stints','&driver_number=16'), ('Race control','race_control',''), ('Weather','weather','')]],
-            'attribution': 'Historical observations via OpenF1. Independent, non-commercial fan research project. Not affiliated with Formula 1, FIA, Ferrari, or OpenF1.'}
+def dataset(case_id=VERSION):
+    if case_id==VERSION:
+        data=reference.dataset();data['audit']=inspect_available_data();data['stop_options']=[20];data['driver_code']='LEC';data['rival_code']='SAI';return data
+    case=get_case(case_id);a,b=case['driver_info'],case['rival_info'];session=case['session']
+    tool='search_pit_duration' if case['audit']['capabilities']['search_pit_duration']['supported'] else 'search_pit_timing'
+    values={'tool':tool,'horizon':case['horizon'],'race':case_id,'driver':a['number'],'rival':b['number'],
+      'margin':.01,'degradation':1.,'max_reduction':2.,'min_pit_lap':case['min_pit_lap'],'max_pit_lap':case['max_pit_lap']}
+    # Even unsupported pairs get an audit; no Objective or search is created for them.
+    eligible=any(c['supported'] for c in case['audit']['capabilities'].values())
+    obj=Objective(**values) if eligible else None
+    return {'id':case_id,'race':session['name'],'circuit':session['circuit'],'year':session['year'],'round':session['round'],'date':session['date'],
+      'driver':a['name'],'rival':b['name'],'driver_code':a['code'],'rival_code':b['code'],'observed_pit_lap':case['pit'],
+      'pit_lane_seconds':case['lane'],'stationary_service_seconds':None,'compounds':[case['laps'][a['number']][case['pit']]['compound'],case['laps'][a['number']].get(case['pit']+1,{}).get('compound','UNKNOWN')],
+      'default_objective':values,'assumptions':assumptions_for(obj) if obj else case['audit']['warnings'],
+      'validation':case['validation'],'audit':inspect_available_data(case_id),'eligible':eligible,
+      'stop_options':sorted(n for n,r in case['laps'][a['number']].items() if r.get('pit_in') is not None or r.get('pit_marker')),
+      'baseline':trajectory(obj,0 if tool=='search_pit_duration' else case['pit']) if obj else [],
+      'observations':[{'lap':n,'leclerc':case['laps'][a['number']][n]['duration'],'sainz':case['laps'][b['number']][n]['duration'],'gap':case['laps'][a['number']][n]['crossing']-case['laps'][b['number']][n]['crossing']} for n in range(case['start'],case['horizon']+1)] if obj else [],
+      'sources':session['sources'],'attribution':f'Historical observations via {session["provider"]}; race catalog via Jolpica. Independent non-commercial research.'}

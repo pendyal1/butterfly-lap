@@ -10,14 +10,16 @@ import time
 from collections import OrderedDict, defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 from app.agent import AgentUnavailable, interpret, run_analysis
-from app.model import ROOT, Objective, dataset, robustness, search, trajectory
+from app.model import ROOT, VERSION, Objective, case_for, dataset, robustness, search, trajectory
+from app.race_data import MAX_YEAR, DataUnavailable, cached_session, catalog, prepare_case, session_summary
 
 STATIC = ROOT / 'static'
 LOCK = threading.Lock()
 SLOTS = threading.BoundedSemaphore(3)
+DATA_SLOTS = threading.BoundedSemaphore(1)
 RATE = defaultdict(deque)
 CACHE = OrderedDict()
 GLOBAL_CALLS = deque()
@@ -60,7 +62,9 @@ def encoded(data):
 
 
 def dispatch(method, path, body=b'', identity='local'):
-    path = urlparse(path).path
+    parsed = urlparse(path)
+    query = parse_qs(parsed.query)
+    path = parsed.path
     if method == 'GET':
         if path == '/health':
             from app.agent import MODEL
@@ -68,7 +72,13 @@ def dispatch(method, path, body=b'', identity='local'):
                 sdk_version = importlib.metadata.version('google-genai')
             except importlib.metadata.PackageNotFoundError:
                 sdk_version = None
-            return 200, 'application/json', encoded({'status':'ok','service':'butterfly-lap','dataset':'monza-2023-v1','agent_model':MODEL,'google_genai_sdk':sdk_version})
+            return 200, 'application/json', encoded({'status':'ok','service':'butterfly-lap','dataset':'2018-onward-v2','min_year':2018,'max_year':MAX_YEAR,'agent_model':MODEL,'google_genai_sdk':sdk_version})
+        if path == '/api/catalog':
+            try:
+                year=int(query.get('year',['2023'])[0])
+                return 200,'application/json',encoded(catalog(year))
+            except (ValueError,TypeError):return 422,'application/json',encoded({'error':'Choose a supported season from 2018 onward.'})
+            except DataUnavailable as exc:return 503,'application/json',encoded({'error':str(exc)})
         if path == '/api/dataset':
             return 200, 'application/json', encoded(dataset())
         if path == '/api/reference':
@@ -78,7 +88,7 @@ def dispatch(method, path, body=b'', identity='local'):
         if not file.is_relative_to(STATIC.resolve()) or not file.is_file():
             return 404, 'application/json', encoded({'error':'Not found'})
         return 200, mimetypes.guess_type(file)[0] or 'application/octet-stream', file.read_bytes()
-    if method != 'POST' or path not in ('/api/interpret','/api/analyze','/api/explore'):
+    if method != 'POST' or path not in ('/api/interpret','/api/analyze','/api/explore','/api/session','/api/case'):
         return 404, 'application/json', encoded({'error':'Not found'})
     if len(body) > 4096:
         return 413, 'application/json', encoded({'error':'Request too large'})
@@ -86,9 +96,21 @@ def dispatch(method, path, body=b'', identity='local'):
         data = json.loads(body)
         if not isinstance(data,dict):
             raise ValueError('Request must be a JSON object.')
+        if path in ('/api/session','/api/case'):
+            if not allow(identity):return 429,'application/json',encoded({'error':'Data loading limit reached; try again shortly.'})
+            if not DATA_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'A race is already loading. Retry shortly.'})
+            try:
+                session=cached_session(data.get('year'),data.get('round'))
+                if path=='/api/session':return 200,'application/json',encoded(session_summary(session))
+                case=prepare_case(session,data.get('driver'),data.get('rival'),data.get('pit_lap'))
+                view=dataset(case['id'])
+                result=list(run_analysis(view['default_objective'],reference=True))[-1]['result'] if view['eligible'] else None
+                return 200,'application/json',encoded({'dataset':view,'result':result})
+            finally:DATA_SLOTS.release()
         if path == '/api/explore':
             obj = Objective.parse(data.get('objective',{}))
-            change = data.get('change',0 if obj.tool=='search_pit_duration' else 20)
+            case=case_for(obj)
+            change = data.get('change',0 if obj.tool=='search_pit_duration' else case['pit'] if case else 20)
             # Validate even when a request would hit a previous cache entry.
             points = trajectory(obj,change)
             answer = cached(('explore',obj,change),lambda:{'trajectory':points,'sensitivity':robustness(obj,change)})
@@ -102,7 +124,9 @@ def dispatch(method, path, body=b'', identity='local'):
                 prompt = data.get('prompt')
                 if not isinstance(prompt,str) or not 8 <= len(prompt.strip()) <= 800:
                     raise ValueError('Describe an objective in 8–800 characters.')
-                answer = cached(('plan',prompt),lambda:interpret(prompt))
+                case_id=data.get('race',VERSION)
+                if not isinstance(case_id,str) or len(case_id)>100:raise ValueError('Invalid race context.')
+                answer = cached(('plan',case_id,prompt),lambda:interpret(prompt,case_id))
                 return 200,'application/json',encoded(answer)
             finally:
                 SLOTS.release()
@@ -121,6 +145,8 @@ def dispatch(method, path, body=b'', identity='local'):
             finally:
                 SLOTS.release()
         return 200,'text/event-stream',events()
+    except DataUnavailable as exc:
+        return 503,'application/json',encoded({'error':str(exc),'data_available':False})
     except AgentUnavailable as exc:
         return 503,'application/json',encoded({'error':str(exc),'agent_available':False})
     except (ValueError,TypeError,KeyError) as exc:

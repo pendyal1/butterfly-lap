@@ -1,6 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const state = {data:null,result:null,objective:null,planObjective:null,planValid:true,reference:true,change:0,exploreVersion:0,busy:false};
+const state = {data:null,result:null,objective:null,planObjective:null,planValid:true,reference:true,change:0,exploreVersion:0,busy:false,session:null,selectionVersion:0,dataBusy:false};
 const prompts = {
   duration:'How much shorter would Leclerc’s pit-lane time need to be to cross ahead of Sainz by the end of lap 24?',
   timing:'Within laps 18–22, what is the smallest change to Leclerc’s pit lap that puts him ahead of Sainz at the end of lap 24?',
@@ -8,6 +8,10 @@ const prompts = {
 };
 const signed = (value,digits=3) => `${value>=0?'+':'−'}${Math.abs(value).toFixed(digits)}`;
 const safe = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pitLap=()=>state.data?.observed_pit_lap??20;
+const driverName=()=>state.data?.driver??'Leclerc';
+const rivalName=()=>state.data?.rival??'Sainz';
+function refreshPrompts(){const a=driverName(),b=rivalName(),o=state.data.default_objective;prompts.duration=`How much shorter would ${a}’s pit-lane time need to be to cross ahead of ${b} by the end of lap ${o.horizon}?`;prompts.timing=`Within laps ${o.min_pit_lap}–${o.max_pit_lap}, what is the smallest change to ${a}’s pit lap that puts them ahead of ${b} at the end of lap ${o.horizon}?`;prompts.robustness=`${prompts.timing} Does it survive a different tyre-degradation assumption?`;}
 let toastTimer, sliderTimer;
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5000);}
 function status(message,error=false){$('agent-status').textContent=message;$('agent-status').classList.toggle('error',error);}
@@ -15,7 +19,7 @@ async function jsonRequest(url,body){
   const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Request could not complete.');return data;
 }
-function setBusy(value){state.busy=value;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid;$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value;}
+function setBusy(value){state.busy=value;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} for(const id of ['season','race','driver','rival','pit-stop','load-session','inspect-case','reference-case'])$(id).disabled=value||state.dataBusy;$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value;}
 function setMode(mode,replacePrompt=true){
   const duration=mode==='duration';$('duration-mode').classList.toggle('active',duration);$('timing-mode').classList.toggle('active',!duration);
   $('duration-mode').setAttribute('aria-pressed',String(duration));$('timing-mode').setAttribute('aria-pressed',String(!duration));
@@ -25,7 +29,7 @@ function showPlan(obj,reference){
   state.planObjective=obj;state.planValid=true;state.reference=reference;
   const duration=obj.tool==='search_pit_duration';setMode(duration?'duration':'timing',false);
   $('plan-label').textContent=reference?'REFERENCE OBJECTIVE · READY TO EXPLORE':'VERTEX AI PLAN · REVIEW BEFORE SEARCH';
-  $('interpretation').textContent=`Find the smallest ${duration?'total pit-lane time saving':'pit-lap change from lap 20'} so Leclerc crosses the end of lap ${obj.horizon} at least ${obj.margin.toFixed(2)} s before Sainz. His rival’s observed actions stay fixed.`;
+  $('interpretation').textContent=`Find the smallest ${duration?'total pit-lane time saving':`pit-lap change from lap ${pitLap()}`} so ${driverName()} crosses the end of lap ${obj.horizon} at least ${obj.margin.toFixed(2)} s before ${rivalName()}. The rival’s observed actions stay fixed.`;
   $('plan-horizon').textContent=`End of lap ${obj.horizon}`;
   $('plan-bound').textContent=duration?`0–${obj.max_reduction.toFixed(2)} s saved`:`Laps ${obj.min_pit_lap}–${Math.min(obj.max_pit_lap,obj.horizon-1)}`;
   $('run').textContent=reference?'Search reference & challenge':'Run agent’s search & critic';$('run').disabled=false;
@@ -33,10 +37,10 @@ function showPlan(obj,reference){
 function svgText(x,y,text,extra=''){return `<text x="${x}" y="${y}" fill="#a4b2b6" font-size="11" ${extra}>${safe(text)}</text>`;}
 function drawBranch(rows){
   const last=rows.at(-1),obj=state.objective,duration=obj.tool==='search_pit_duration';
-  const candidate=duration?20:state.change;
+  const candidate=duration?pitLap():state.change;
   if(window.matchMedia('(max-width:560px)').matches){
     $('branch').setAttribute('viewBox','0 0 340 160');
-    $('branch').innerHTML=`<title>Historical and conditional modeled crossing gaps, lap ${obj.horizon}</title><path d="M15 57H325" fill="none" stroke="#819198" stroke-width="2"/><path d="M15 57H105C150 57 155 116 205 116H325" fill="none" stroke="#c5f96a" stroke-width="2.3"/><circle cx="105" cy="57" r="4" fill="#111b20" stroke="#b7abfd" stroke-width="2"/><circle cx="325" cy="57" r="4" fill="#a4b2b6"/><circle cx="325" cy="116" r="4" fill="#c5f96a"/>${svgText(15,24,'OBSERVED · PIT LAP 20')}${svgText(325,44,`${signed(last.observed_gap)} s`,'text-anchor="end"')}${svgText(15,148,duration?`MODELED · ${state.change.toFixed(3)} s SAVED`:`MODELED · PIT LAP ${candidate}`)}${svgText(325,101,`${signed(last.modeled_gap)} s`,'text-anchor="end"')}`;
+    $('branch').innerHTML=`<title>Historical and conditional modeled crossing gaps, lap ${obj.horizon}</title><path d="M15 57H325" fill="none" stroke="#819198" stroke-width="2"/><path d="M15 57H105C150 57 155 116 205 116H325" fill="none" stroke="#c5f96a" stroke-width="2.3"/><circle cx="105" cy="57" r="4" fill="#111b20" stroke="#b7abfd" stroke-width="2"/><circle cx="325" cy="57" r="4" fill="#a4b2b6"/><circle cx="325" cy="116" r="4" fill="#c5f96a"/>${svgText(15,24,`OBSERVED · PIT LAP ${pitLap()}`)}${svgText(325,44,`${signed(last.observed_gap)} s`,'text-anchor="end"')}${svgText(15,148,duration?`MODELED · ${state.change.toFixed(3)} s SAVED`:`MODELED · PIT LAP ${candidate}`)}${svgText(325,101,`${signed(last.modeled_gap)} s`,'text-anchor="end"')}`;
     return;
   }
   $('branch').setAttribute('viewBox','0 0 760 142');
@@ -47,7 +51,7 @@ function drawBranch(rows){
   <path d="M260 31V127" stroke="#b7abfd" stroke-dasharray="3 5" opacity=".4"/>
   <circle cx="260" cy="68" r="5" fill="#111b20" stroke="#b7abfd" stroke-width="2"/>
   <circle cx="722" cy="68" r="4" fill="#a4b2b6"/><circle cx="722" cy="113" r="5" fill="#c5f96a"/>
-  ${svgText(22,34,'OBSERVED')}${svgText(303,34,'PIT LAP 20 · 23.9 s IN LANE')}${svgText(722,53,`${signed(last.observed_gap)} s`,'text-anchor="end"')}
+  ${svgText(22,34,'OBSERVED')}${svgText(303,34,`PIT LAP ${pitLap()} · ${state.data.pit_lane_seconds?.toFixed(1)??"?"} s IN LANE`)}${svgText(722,53,`${signed(last.observed_gap)} s`,'text-anchor="end"')}
   ${svgText(22,134,'MODELED')}${svgText(418,102,duration?`${state.change.toFixed(3)} s SAVED`:`PIT LAP ${candidate}`)}
   <text x="722" y="136" fill="#c5f96a" font-size="12" text-anchor="end">${safe(signed(last.modeled_gap))} s</text>
   ${svgText(22,88,'BEFORE THE CHANGE')}${svgText(722,16,`END OF LAP ${obj.horizon}`,'text-anchor="end"')}`;
@@ -88,7 +92,7 @@ function updateExploration(rows,sensitivity){
   $('checkpoint-gap').textContent=`${signed(last.modeled_gap)} s`;$('checkpoint-label').textContent=`modeled gap · end of lap ${state.objective.horizon}`;
   const pass=last.modeled_gap<=-state.objective.margin+1e-9;
   $('outcome-state').textContent=pass?'OBJECTIVE MET IN THIS MODEL':'OBJECTIVE NOT MET';
-  $('outcome-copy').textContent=`${last.modeled_gap<0?'Leclerc crosses earlier':'Leclerc crosses later'} by ${Math.abs(last.modeled_gap).toFixed(3)} s at this checkpoint. Required lead: ${state.objective.margin.toFixed(2)} s. This is a conditional modeled outcome.`;
+  $('outcome-copy').textContent=`${last.modeled_gap<0?`${driverName()} crosses earlier`:`${driverName()} crosses later`} by ${Math.abs(last.modeled_gap).toFixed(3)} s at this checkpoint. Required lead: ${state.objective.margin.toFixed(2)} s. This is a conditional modeled outcome.`;
   const percent=Math.round(sensitivity.scenario_success_fraction*100);$('success').textContent=`${percent}%`;$('success-bar').style.width=percent+'%';
   let grid='<div>NET SLOPE ×</div><div>Hard −0.5 s/lap</div><div>Fitted pace</div><div>Hard +0.5 s/lap</div>';
   for(const d of [.5,1,1.5]){grid+=`<div class="row-label">${d.toFixed(1)}× degradation</div>`;for(const p of [-.5,0,.5]){const r=sensitivity.scenarios.find(s=>s.degradation===d&&s.compound_offset===p);grid+=`<div class="${r.achieves?'pass':'fail'}" title="${r.achieves?'Meets':'Does not meet'} the required modeled lead">${signed(r.gap)} s ${r.achieves?'✓':'·'}</div>`;}}
@@ -99,9 +103,9 @@ function updateExploration(rows,sensitivity){
 function renderResult(result){
   state.result=result;state.objective=result.objective;state.change=result.selected_change;const duration=result.objective.tool==='search_pit_duration',feasible=result.minimum_change!==null;
   $('analysis-badge').textContent=result.agent_mode==='vertex'?'AGENT TOOL RESULT':'REFERENCE ANALYSIS';
-  $('minimum').textContent=feasible?(duration?result.minimum_change.toFixed(3):Math.abs(result.minimum_change-20)):'None';
-  $('minimum-unit').textContent=feasible?(duration?'s shorter':`lap${Math.abs(result.minimum_change-20)===1?'':'s'} ${result.minimum_change<20?'earlier':result.minimum_change>20?'later':'changed'}`):'in bounds';
-  $('result-description').textContent=feasible?(duration?`Computed feasible threshold · ${result.tolerance_seconds.toFixed(3)} s search tolerance. Tie alone: ${result.tie_saving.toFixed(3)} s.`:`Pit on lap ${result.minimum_change} instead of lap 20. All supported integer candidates checked.`):'No supported candidate achieves this lead. The search does not extrapolate outside its bounds.';
+  $('minimum').textContent=feasible?(duration?result.minimum_change.toFixed(3):Math.abs(result.minimum_change-pitLap())):'None';
+  $('minimum-unit').textContent=feasible?(duration?'s shorter':`lap${Math.abs(result.minimum_change-pitLap())===1?'':'s'} ${result.minimum_change<pitLap()?'earlier':result.minimum_change>pitLap()?'later':'changed'}`):'in bounds';
+  $('result-description').textContent=feasible?(duration?`Computed feasible threshold · ${result.tolerance_seconds.toFixed(3)} s search tolerance. Tie alone: ${result.tie_saving.toFixed(3)} s.`:`Pit on lap ${result.minimum_change} instead of lap ${pitLap()}. All supported integer candidates checked.`):'No supported candidate achieves this lead. The search does not extrapolate outside its bounds.';
   const slider=$('change');slider.min=duration?0:result.objective.min_pit_lap;slider.max=duration?result.objective.max_reduction:Math.min(result.objective.max_pit_lap,result.objective.horizon-1);slider.step=duration?.001:1;slider.value=state.change;
   $('change-label').textContent=duration?'Pit-lane time saved':'Modeled pit lap';slider.setAttribute('aria-label',$('change-label').textContent);
   $('range-left').textContent=duration?'Historical · no change':`Lap ${slider.min}`;$('range-right').textContent=duration?`${Number(slider.max).toFixed(2)} s shorter`:`Lap ${slider.max}`;
@@ -134,13 +138,14 @@ async function run(){
 }
 async function interpretObjective(){
   if(state.busy)return;setBusy(true);status('Interpreting with Gemini on Vertex AI…');
-  try{const plan=await jsonRequest('/api/interpret',{prompt:$('objective').value});
+  try{const plan=await jsonRequest('/api/interpret',{prompt:$('objective').value,race:state.data.id});
+    if(plan.data_audit){renderAudit(plan.data_audit);$('audit-badge').textContent='AI INSPECTED DATA';}
     if(!plan.supported){status(plan.reason,true);state.planValid=false;return;}
     showPlan(plan.objective,false);$('interpretation').textContent=plan.interpretation;status('Review the interpreted objective, then run the search.');
   }catch(e){status(e.message,true);toast(e.message);}finally{setBusy(false);}
 }
 async function referenceMode(mode){
-  if(!state.data||state.busy)return;setMode(mode);const obj={...state.data.default_objective,tool:mode==='duration'?'search_pit_duration':'search_pit_timing'};showPlan(obj,true);status('Reference objective selected. Run the tools or interpret your own request.');await run();
+  if(!state.data||state.busy||!state.data.audit.capabilities[mode==='duration'?'search_pit_duration':'search_pit_timing'].supported)return;setMode(mode);const obj={...state.data.default_objective,tool:mode==='duration'?'search_pit_duration':'search_pit_timing'};showPlan(obj,true);status('Reference objective selected. Run the tools or interpret your own request.');await run();
 }
 $('interpret').addEventListener('click',interpretObjective);$('run').addEventListener('click',run);
 $('duration-mode').addEventListener('click',()=>referenceMode('duration'));$('timing-mode').addEventListener('click',()=>referenceMode('timing'));
@@ -151,11 +156,48 @@ $('change').addEventListener('change',()=>{clearTimeout(sliderTimer);explore();}
 $('snap').addEventListener('click',()=>{if(state.result.minimum_change===null)return;$('change').value=state.result.minimum_change;explore();});
 for(const id of ['method-button','method-inline'])$(id).addEventListener('click',()=>$('method-dialog').showModal());$('close-method').addEventListener('click',()=>$('method-dialog').close());
 $('download').addEventListener('click',()=>{const artifact={...state.result,explored_change:state.change,explored_trajectory:state.rows,explored_sensitivity:state.sensitivity,sources:state.data.sources};const url=URL.createObjectURL(new Blob([JSON.stringify(artifact,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='butterfly-lap-analysis.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
-async function start(){
-  try{const [data,result]=await Promise.all([jsonRequest('/api/dataset'),jsonRequest('/api/reference')]);state.data=data;showPlan(result.objective,true);renderResult(result);
-    $('source-links').innerHTML=data.sources.map(s=>`<a href="${safe(s.url)}" target="_blank" rel="noreferrer">${safe(s.label)} ↗</a>`).join('');
-    const v=data.validation;$('validation-metrics').innerHTML=`<div><strong>${v.baseline_max_error_seconds.toFixed(3)} s</strong><span>identity baseline error</span></div><div><strong>${v.heldout_mae_seconds.toFixed(3)} s</strong><span>held-out lap MAE · 9 laps</span></div><div><strong>${v.heldout_max_absolute_error_seconds.toFixed(3)} s</strong><span>largest held-out error</span></div>`;
-  }catch(e){status('The reference data could not load. Please refresh.',true);toast(e.message);}
+function renderAudit(audit){
+  $('data-report').innerHTML=Object.entries(audit.capabilities).map(([tool,c])=>`<div class="audit-card ${c.supported?'':'blocked'}"><strong>${tool==='search_pit_duration'?'Pit duration':'Pit timing'} · ${c.supported?'available':'unavailable'}</strong>${c.supported?'Observed data passes this model’s prerequisites.':c.reasons.map(safe).join('<br>')}</div>`).join('')+`<div class="audit-meta">Source: ${safe(audit.provider)} · observed stop lap ${audit.pit_lap} · checkpoints ${audit.available_checkpoints.join(', ')||'none'}${audit.counts?` · clean laps ${audit.counts.pre_clean_laps} before / ${audit.counts.post_clean_laps} after · ${audit.counts.heldout_laps} held out`:''}<br>${audit.source_sha256?`Snapshot SHA-256: ${safe(audit.source_sha256)}<br>`:''}${(audit.warnings||[]).map(safe).join(' ')}</div>`;
 }
+function applyDataset(data,result){
+  state.data=data;refreshPrompts();renderAudit(data.audit);$('audit-badge').textContent=data.id==='monza-2023-v1'?'BENCHMARK':'OBSERVATIONS CHECKED';
+  $('card-year').textContent=data.year;$('card-title').textContent=data.race;$('card-pair').textContent=`${data.driver} relative to ${data.rival}`;$('card-circuit').textContent='PIT WINDOW · SCHEMATIC';$('card-date').textContent=data.date;
+  $('gap-subtitle').textContent=`Positive: ${data.driver_code} later · negative: ${data.driver_code} earlier`;$('obs-driver').textContent=`${data.driver_code} lap`;$('obs-rival').textContent=`${data.rival_code} lap`;
+  $('source-links').innerHTML=data.sources.map(s=>`<a href="${safe(s.url)}" target="_blank" rel="noreferrer">${safe(s.label)} ↗</a>`).join('');
+  const v=data.validation,metric=x=>x===null||x===undefined?'unavailable':`${x.toFixed(3)} s`;
+  $('validation-metrics').innerHTML=`<div><strong>${metric(v.baseline_max_error_seconds)}</strong><span>identity baseline error</span></div><div><strong>${metric(v.heldout_mae_seconds)}</strong><span>held-out lap MAE · ${v.heldout.length} laps</span></div><div><strong>${metric(v.heldout_max_absolute_error_seconds)}</strong><span>largest held-out error</span></div>`;
+  $('objective').value=prompts.duration;$('progress').hidden=true;$('plan').hidden=!result;document.querySelector('.analysis-column').hidden=!result;
+  if(result){showPlan(result.objective,true);renderResult(result);$('objective').value=result.objective.tool==='search_pit_duration'?prompts.duration:prompts.timing;}
+  else{state.planValid=false;status('This stop does not support either local model. Review the data report or choose another stop.');}
+  setBusy(false);$('interpret').disabled=!result;
+}
+function clearSelection(message){state.planValid=false;$('duration-mode').disabled=true;$('timing-mode').disabled=true;$('snap').disabled=true;$('run').disabled=true;$('interpret').disabled=true;$('plan').hidden=true;document.querySelector('.analysis-column').hidden=true;$('progress').hidden=true;$('audit-badge').textContent='SELECTION CHANGED';$('data-report').replaceChildren();$('data-status').textContent=message;}
+function dataBusy(value){state.dataBusy=value;for(const id of ['season','race','driver','rival','pit-stop','load-session','inspect-case','reference-case'])$(id).disabled=value;}
+function updateStops(){const d=state.session?.drivers.find(d=>d.number===Number($('driver').value));$('pit-stop').innerHTML=(d?.stops||[]).map(n=>`<option value="${n}">Lap ${n}</option>`).join('');}
+async function loadCalendar(){
+  clearSelection('Loading the historical race calendar…');state.session=null;const version=++state.selectionVersion;dataBusy(true);
+  try{const data=await jsonRequest(`/api/catalog?year=${$('season').value}`);if(version!==state.selectionVersion)return;$('race').innerHTML=data.races.filter(r=>r.completed).map(r=>`<option value="${r.round}">${safe(r.name)} · ${safe(r.date)}</option>`).join('');$('data-status').textContent='Choose a completed race, then load its timing data.';}catch(e){$('data-status').textContent=e.message;toast(e.message);}finally{dataBusy(false);}
+}
+async function loadSession(){
+  clearSelection('Loading timing, stints and track conditions. A new race can take a minute or more…');dataBusy(true);
+  try{const data=await jsonRequest('/api/session',{year:Number($('season').value),round:Number($('race').value)});state.session=data;
+    const options=data.drivers.map(d=>`<option value="${d.number}">${safe(d.name)} · ${safe(d.code)}</option>`).join('');$('driver').innerHTML=options;$('rival').innerHTML=options;$('rival').selectedIndex=Math.min(1,data.drivers.length-1);updateStops();$('data-status').textContent=`${data.name} loaded via ${data.provider}. Choose two drivers and an observed stop, then check their window.${data.provider_note?' '+data.provider_note:''}`;
+  }catch(e){state.session=null;$('data-status').textContent=e.message;toast(e.message);}finally{dataBusy(false);}
+}
+async function inspectPair(){
+  if(!state.session){await loadSession();return;}
+  clearSelection('Checking the selected pair, stop, clean stints and continuous timing window…');dataBusy(true);
+  try{const data=await jsonRequest('/api/case',{year:Number($('season').value),round:Number($('race').value),driver:Number($('driver').value),rival:Number($('rival').value),pit_lap:Number($('pit-stop').value)});
+    applyDataset(data.dataset,data.result);$('data-status').textContent=data.result?'Data checked. Preview uses Python only. Interpret an objective to make Gemini inspect the evidence and choose a search.':'Data checked. This stop is outside the supported model; see the reasons below.';
+  }catch(e){$('data-status').textContent=e.message;toast(e.message);}finally{dataBusy(false);}
+}
+async function restoreReference(){
+  dataBusy(true);try{const [data,result]=await Promise.all([jsonRequest('/api/dataset'),jsonRequest('/api/reference')]);applyDataset(data,result);state.session=null;$('season').value='2023';$('race').innerHTML='<option value="16">Italian Grand Prix · 2023-09-03</option>';$('driver').innerHTML='<option value="16">Charles Leclerc</option>';$('rival').innerHTML='<option value="55">Carlos Sainz</option>';$('pit-stop').innerHTML='<option value="20">Lap 20</option>';$('data-status').textContent='Frozen Monza regression benchmark restored. Choose another season to explore new races.';}catch(e){status(e.message,true);}finally{dataBusy(false);}
+}
+$('season').innerHTML=Array.from({length:new Date().getFullYear()-2017},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}" ${y===2023?'selected':''}>${y}</option>`).join('');
+$('season').addEventListener('change',loadCalendar);$('race').addEventListener('change',()=>{state.session=null;clearSelection('Race changed. Load this race’s timing data.');});$('load-session').addEventListener('click',loadSession);$('inspect-case').addEventListener('click',inspectPair);$('reference-case').addEventListener('click',restoreReference);
+for(const id of ['driver','rival','pit-stop'])$(id).addEventListener('change',()=>{if(id==='driver')updateStops();clearSelection('Driver pair or stop changed. Check the new window before analysis.');});
+async function start(){await restoreReference();}
+
 start();
 window.addEventListener('resize',()=>{if(state.rows)drawBranch(state.rows);});

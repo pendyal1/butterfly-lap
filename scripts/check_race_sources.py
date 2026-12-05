@@ -1,0 +1,29 @@
+"""Network acceptance: real source ingestion across eras, separate from fixture tests.
+
+Writes normalized observations and a report as CI artifacts, never masks an outage.
+Run deliberately: python scripts/check_race_sources.py
+"""
+import json
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from app.race_data import cached_session, prepare_case
+from app.model import dataset, Objective, search, trajectory
+
+out=Path('artifacts/source-validation');out.mkdir(parents=True,exist_ok=True)
+report=[]
+for year,round_number,driver,rival in [(2018,2,5,44),(2021,4,33,44),(2024,16,16,55)]:
+    entry={'year':year,'round':round_number,'driver':driver,'rival':rival}
+    try:
+        session=cached_session(year,round_number)
+        (out/f'{year}-{round_number}.json').write_text(json.dumps(session,allow_nan=False))
+        case=prepare_case(session,driver,rival);view=dataset(case['id']);entry.update({'provider':session['provider'],'sha256':session['sha256'],'audit':view['audit'],'validation':view['validation']})
+        if view['eligible']:
+            obj=Objective.parse(view['default_objective']);result=search(obj)
+            entry['search']={k:result[k] for k in ('status','minimum_change','baseline_gap','exact_duration_threshold')}
+            entry['identity_max_error']=max(abs(r['modeled_gap']-r['observed_gap']) for r in trajectory(obj,0))
+        entry['status']='loaded'
+    except Exception as exc:entry.update({'status':'unavailable','error':str(exc)})
+    report.append(entry);print(json.dumps(entry),flush=True)
+(out/'report.json').write_text(json.dumps(report,indent=2,allow_nan=False))
+if not any(r['status']=='loaded' for r in report):raise SystemExit('No real historical session could be ingested.')

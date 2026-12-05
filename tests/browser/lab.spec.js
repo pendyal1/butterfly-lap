@@ -50,3 +50,31 @@ test('layout has no page overflow and produces portfolio screenshot',async({page
   fs.mkdirSync('artifacts/screenshots',{recursive:true});
   await page.screenshot({path:`artifacts/screenshots/${testInfo.project.name}.png`,fullPage:true});
 });
+
+test('season, race, driver pair and stop load a different real Python context',async({page})=>{
+  await page.route('**/api/catalog?year=2018',route=>route.fulfill({json:{year:2018,races:[{round:2,name:'Synthetic Fixture GP',date:'2018-04-01',completed:true}]}}));
+  await page.goto('/');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.getByLabel('Season',{exact:true}).selectOption('2018');await expect(page.locator('#data-status')).toContainText('Choose a completed race');
+  await expect(page.locator('.analysis-column')).toBeHidden();await expect(page.locator('#duration-mode')).toBeDisabled();
+  await page.locator('#load-session').click();await expect(page.locator('#data-status')).toContainText('Choose two drivers');
+  await page.getByLabel('Driver to change',{exact:true}).selectOption('5');await page.getByLabel('Rival driver',{exact:true}).selectOption('44');
+  await page.locator('#inspect-case').click();await expect(page.locator('#data-status')).toContainText('Data checked. Preview');
+  await expect(page.locator('#minimum')).toHaveText('0.535');await expect(page.locator('#card-pair')).toContainText('Driver A relative to Driver B');
+  await expect(page.locator('#data-report')).toContainText('Pit timing · available');
+  const saved=await page.request.post('/api/case',{data:{year:2018,round:2,driver:5,rival:44,pit_lap:17}});const view=(await saved.json()).dataset;
+  await page.route('**/api/interpret',route=>route.fulfill({json:{supported:true,objective:{...view.default_objective,tool:'search_pit_timing'},data_audit:view.audit,interpretation:'Inspected the selected race. Search neighboring pit laps.'}}));
+  await page.locator('#objective').fill('Find the smallest pit-lap change for Driver A.');await page.locator('#interpret').click();
+  await expect(page.locator('#audit-badge')).toHaveText('AI INSPECTED DATA');await page.locator('#run').click();
+  await expect(page.locator('#minimum')).toHaveText('1');await expect(page.locator('#result-description')).toContainText('lap 16 instead of lap 17');
+  await page.getByRole('slider',{name:'Modeled pit lap',exact:true}).press('ArrowRight');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.525 s');
+  await page.locator('#rival').selectOption('5');await expect(page.locator('.analysis-column')).toBeHidden();await expect(page.locator('#run')).toBeDisabled();
+});
+
+test('neutralized race window displays reasons and blocks analysis',async({page})=>{
+  await page.route('**/api/catalog?year=2021',route=>route.fulfill({json:{year:2021,races:[{round:4,name:'Neutralized Fixture GP',date:'2021-05-01',completed:true}]}}));
+  await page.goto('/');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.locator('#season').selectOption('2021');await expect(page.locator('#data-status')).toContainText('Choose a completed race');
+  await page.locator('#load-session').click();await expect(page.locator('#data-status')).toContainText('Choose two drivers');
+  await page.locator('#inspect-case').click();await expect(page.locator('#data-report')).toContainText('safety car');
+  await expect(page.locator('.analysis-column')).toBeHidden();await expect(page.locator('#interpret')).toBeDisabled();
+});

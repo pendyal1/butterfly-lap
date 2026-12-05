@@ -6,7 +6,27 @@
 
 Butterfly Lap turns a narrow F1 “what if” into a bounded, inspectable experiment. A Gemini agent interprets an objective, selects an analytical tool, and passes validated parameters to a deterministic Python engine. The interface makes the minimum change tangible through a branching timeline, a linked threshold slider, and an uncertainty envelope. A second Gemini call critiques the computed evidence.
 
-The first case is deliberately small: **Charles Leclerc relative to Carlos Sainz at Monza in 2023**, around their medium-to-hard pit stops. The app compares common lap crossings, not an exact pit-exit coordinate or an alternate finishing order.
+The frozen regression benchmark is: **Charles Leclerc relative to Carlos Sainz at Monza in 2023**, around their medium-to-hard pit stops. The app compares common lap crossings, not an exact pit-exit coordinate or an alternate finishing order.
+
+## Historical race pipeline · 2018 onward
+
+Choose season and completed race, load timing data, select a driver and rival, select an observed stop, and click **Check pair & window**. The preview is deterministic and explicitly labeled. Enter an objective and click **Interpret objective** to make Gemini call `inspect_available_data` before choosing an eligible numerical search.
+
+Calendars come from Jolpica. FastF1 loads laps, tyres, pit timing, weather and track status without telemetry. When FastF1 cannot load a recent archive, OpenF1 is a fallback from 2023 onward. Provider outages and incomplete sessions are reported; no missing lap is interpolated into the engine.
+
+For each selection the pipeline checks:
+
+- Continuous, finite lap crossings for both drivers around the selected stop.
+- Known track status and a dry, green-flag local window. Neutralized or wet windows are blocked.
+- Adjacent observed stops, keeping candidate pit laps within ±2 laps and completing both stops by the checkpoint.
+- For pit timing: at least six clean laps in each adjacent stint, with every fourth eligible lap held out before fitting (at least four training and two held-out laps per stint).
+- Effective fitted slopes within ±0.75 s/lap and held-out clean-pace MAE no greater than 1.5 s. These are disclosed eligibility bounds, not proof of counterfactual accuracy.
+
+Pit duration can remain available when clean-stint fitting is insufficient for pit timing. Each report includes supported capabilities, blocking reasons, source checksum, fit/holdout split and validation error. The backend enforces the report independently of Gemini.
+
+Normalized sessions are cached in a bounded `/tmp` store (12 sessions on disk; 4 in memory); derived pair contexts are bounded to 32 in memory and can recover from the session snapshot after a cold start. Source IDs include a semantic data hash. Changed source data requires users to reload/review their selection. No database is required.
+
+`app/reference_model.py` freezes the original independently checked Monza benchmark. `app/model.py` dispatches that benchmark or uses the generalized pair-specific engine. The benchmark’s published numbers below are not advertised as validation for every loaded race.
 
 ## The experience
 
@@ -37,11 +57,11 @@ flowchart TD
   R --> UI
 ```
 
-The generator makes one function call from `search_pit_duration`, `search_pit_timing` or `unsupported_objective`. The server validates every parameter again before execution. There is no general code executor, shell tool, `eval`, model-generated Python or model-generated finishing position.
+The planner first calls `inspect_available_data`, receives the actual capability report, then makes a function call from `search_pit_duration`, `search_pit_timing` or `unsupported_objective`. The server validates every parameter again before execution. There is no general code executor, shell tool, `eval`, model-generated Python or model-generated finishing position.
 
 The critic receives computed results and validation evidence and selects constrained challenge labels. Numerical conclusions and historical claims remain deterministic templates. A critic outage produces an explicit checklist fallback rather than a fabricated review.
 
-**Stack:** Python 3.12, standard-library analytical engine and local HTTP server, Google Gen AI SDK, vanilla JavaScript, SVG, CSS, Cloud Run. No frontend build or external database is required. The same request dispatcher supports the Docker image and a Cloud Run HTTP function adapter.
+**Stack:** FastF1 3.10.0, Python 3.12, standard-library analytical engine and local HTTP server, Google Gen AI SDK, vanilla JavaScript, SVG, CSS, Cloud Run. No frontend build or external database is required. The same request dispatcher supports the Docker image and a Cloud Run HTTP function adapter.
 
 ## What the model actually says
 
@@ -81,7 +101,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 | Check | Result |
 | --- | --- |
-| Model and API suite | **36 tests passed** |
+| Model and API suite | **52 tests passed** |
 | Automated desktop / mobile browser suite | **10 tests passed**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/46561139755) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
@@ -112,7 +132,7 @@ The model uses UTC lap-start timestamps plus recorded lap durations, avoiding si
 
 [OpenF1's access and usage notes](https://openf1.org/) describe free historical access from 2023 onward, educational and non-commercial fan uses, and appreciated attribution. This project is a non-commercial research demonstration. Data rights and trademarks remain with their owners. It is not affiliated with Formula 1, the FIA, Ferrari or OpenF1. The circuit artwork is schematic.
 
-To deliberately refresh the bounded snapshot, run `python scripts/refresh_data.py`, inspect the resulting diff, regenerate validation and rerun tests before deploying. The live application never fetches arbitrary race data on request.
+To deliberately refresh the bounded snapshot, run `python scripts/refresh_data.py`, inspect the resulting diff, regenerate validation and rerun tests before deploying. The live app can now load completed races selected from the Jolpica calendar, using validated year/round identifiers. It never fetches arbitrary user-supplied URLs.
 
 ## Local setup
 
@@ -159,7 +179,7 @@ Public invocation uses a **service-scoped `roles/run.invoker` binding for `allUs
 
 Analyses are limited to 3 concurrent generator/critic workflows per process, 12 analytical requests per source address per 10 minutes and 100 per process per hour. Request bodies are capped at 4 KiB; objective text at 800 characters; uncertainty at 1,000 draws, with 400 in the UI. Planning, reference results and slider explorations use a 128-entry, one-hour in-memory cache. Those limits reset on cold starts and **are not a hard billing cap**. Prompt text is not logged or stored in a database.
 
-The maximum output budgets across generator and critic total 5,896 tokens, with LOW thinking configured to leave room for complete structured output. At the [published Gemini 3.8 Flash introductory pricing](https://cloud.google.com/model-garden/pricing) checked November 30, 2026, $0.75 per million input and $3.75 per million output tokens, a typical uncached two-call analysis is approximately **$0.01–$0.04**, including an allowance for variable reasoning/output. The reference and sliders make no LLM calls. A light portfolio workload should be roughly a few dollars per month; build storage and shared Cloud Run free-tier usage can add cost. This is an estimate, not measured billing. Rates change, including the announced post-introductory pricing.
+The maximum output budgets across generator and critic total 8,496 tokens, with LOW thinking configured to leave room for complete structured output. At the [published Gemini 3.8 Flash introductory pricing](https://cloud.google.com/model-garden/pricing) checked November 30, 2026, $0.75 per million input and $3.75 per million output tokens, a typical uncached three-call analysis is approximately **$0.02–$0.06**, including an allowance for variable reasoning/output. The reference and sliders make no LLM calls. A light portfolio workload should be roughly a few dollars per month; build storage and shared Cloud Run free-tier usage can add cost. This is an estimate, not measured billing. Rates change, including the announced post-introductory pricing.
 
 ## Three exact demo walkthroughs
 
@@ -177,7 +197,7 @@ Enter: `Find the smallest pit-lane time saving for Leclerc to cross at least 5 s
 
 ## Remaining limitations
 
-- One race, one directional pair, two interventions and a short checkpoint window.
+- Season/race/pair selection from 2018 onward; analysis only for observed stops with eligible local windows. Coverage is per session, not a promise that every race loads.
 - No reactive rivals, traffic relocation, overtaking, detailed tyre thermodynamics, fuel model, safety-car counterfactual or finishing-order simulation.
 - Effective degradation is not causally identified; uncertainty distributions are illustrative.
 - Identity replay carries historical residuals into a changed strategy, which can fail after a different traffic encounter.
