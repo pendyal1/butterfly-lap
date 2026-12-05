@@ -71,6 +71,7 @@ class ModelingTests(unittest.TestCase):
         for candidate in r['candidates']:
             for fold in candidate['folds']:
                 self.assertLess(fold['train_max_lap'],fold['test_min_lap']-1)
+                self.assertLess(fold['train_max_crossing'],fold['test_min_start'])
             a={x['lap'] for x in candidate['selection_predictions']};b={x['lap'] for x in candidate['test_predictions']}
             self.assertFalse(a&b)
 

@@ -3,6 +3,6 @@
   "version": "1.0.0",
   "private": true,
   "description": "Browser acceptance tests for the Butterfly Lap counterfactual lab",
-  "scripts": {"test:browser": "playwright test"},
+  "scripts": {"test:browser": "playwright test --project=desktop && playwright test --project=mobile"},
   "devDependencies": {"@playwright/test": "1.56.1"}
 }

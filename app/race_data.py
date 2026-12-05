@@ -86,7 +86,8 @@ def normalize_fastf1(session, meta):
             'pit_in':seconds(r.get('PitInTime')),'pit_out':seconds(r.get('PitOutTime')),
             'stint':number(r.get('Stint')),'compound':str(r.get('Compound') or 'UNKNOWN'),
             'tyre_life':number(r.get('TyreLife')),'track_status':str(r.get('TrackStatus') or ''),
-            'accurate':str(r.get('IsAccurate'))=='True','generated':str(r.get('FastF1Generated'))=='True'})
+            'accurate':str(r.get('IsAccurate'))=='True','generated':str(r.get('FastF1Generated'))=='True',
+            'deleted':str(r.get('Deleted'))=='True'})
     try:weather=[{'time':seconds(r['Time']),'rainfall':str(r.get('Rainfall'))=='True',
         'track_temp':number(r.get('TrackTemp')),'air_temp':number(r.get('AirTemp')),'wind_speed':number(r.get('WindSpeed'))}
         for _,r in session.weather_data.iterrows() if seconds(r.get('Time')) is not None]
@@ -178,7 +179,7 @@ def load_f1archive(meta):
           'start':ns(r.get('start_ns')),'pit_in':ns(r.get('pit_in_ns')),'pit_out':ns(r.get('pit_out_ns')),
           'stint':1+sum(p<n for p in pit_laps.get(d,[])), 'compound':r.get('compound') or 'UNKNOWN',
           'tyre_life':number(r.get('tyre_age')),'track_status':r.get('track_status') or '',
-          'accurate':r.get('is_accurate'),'generated':bool(r.get('generated',False))})
+          'accurate':r.get('is_accurate'),'generated':bool(r.get('generated',False)),'deleted':bool(r.get('deleted',False))})
     return {**meta,'schema':SCHEMA,'provider':'F1Archive',
       'provider_note':'FastF1 archive unavailable. Loaded publicly archived timing; source fields and nanosecond clock preserved.',
       'drivers':[{'number':int(d['number']),'name':d.get('full_name',d['number']),'code':d.get('abbreviation',d['number']),'team':d.get('team_name','')} for d in info['drivers']],

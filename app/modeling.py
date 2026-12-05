@@ -41,9 +41,10 @@ def feature_rows(session):
         t = previous.get('crossing')
         ahead = [x for x in by_lap.get(r['lap']-1, []) if finite(t) and x < t-1e-6]
         r['gap_ahead_prior'] = min(30., t-max(ahead)) if ahead else (30. if finite(t) else None)
-        r['clean'] = (r.get('accurate') is not False and not r.get('generated') and r.get('track_status')=='1'
+        r['clean'] = (r.get('accurate') is not False and not r.get('generated') and not r.get('deleted') and r.get('track_status')=='1'
             and r.get('compound') in DRY and r.get('rainfall') is not True and r['lap']>1
             and finite(r.get('duration')) and r['duration']>0 and finite(r.get('age')) and r['age']>=0
+            and finite(r.get('crossing')) and finite(r.get('start'))
             and r.get('pit_in') is None and not r.get('pit_marker') and r.get('pit_out') is None
             and not previous.get('pit_marker') and previous.get('pit_in') is None)
         rows.append(r)
@@ -144,7 +145,8 @@ def build_folds(rows,case):
         if b>=len(target)-1:continue
         for role,tests in [('selection',target[a:b]),('test',target[b:])]:
             cutoff=min(r['lap'] for r in tests)-1  # one whole lap embargo
-            training=[r for r in rows if r['lap']<cutoff]
+            first_start=min(r['start'] for r in tests)
+            training=[r for r in rows if r['lap']<cutoff and r['crossing']<first_start]
             if len([r for r in training if r['driver']==target[0]['driver'] and r.get('stint')==stint])>=4:
                 folds.append({'role':role,'stint':stint,'cutoff':cutoff,'train':training,'test':tests})
     return folds
@@ -189,6 +191,8 @@ def _bundle(case_id,profile):
             fold_reports.append({'role':fold['role'],'stint':fold['stint'],
                 'train_max_lap':max((r['lap'] for r in fold['train']),default=None),
                 'test_min_lap':min(r['lap'] for r in fold['test']), 'test_max_lap':max(r['lap'] for r in fold['test']),
+                'train_max_crossing':max((r['crossing'] for r in fold['train']),default=None),
+                'test_min_start':min(r['start'] for r in fold['test']),
                 'training_rows':len(fold['train']),**metrics(errors)})
         final_fit=None
         if family!='stint_linear':
