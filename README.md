@@ -79,6 +79,8 @@ After selection, the race-specific model is refitted to all eligible historical 
 
 The chosen model drives the pit-timing search and slider. It changes tyre age and compound under the intervention while holding weather and the historical traffic proxy fixed. An unchanged stop still produces exact identity. Rival actions, overtaking, spatial traffic relocation and tyre warm-up physics remain outside the model.
 
+The [published modeling validation](docs/modeling-validation.json) records fresh source snapshots checked in [CI](https://github.com/pendyal1/butterfly-lap/actions/runs/47564583453). With the fixed selection rule, 2021 Spain selected quadratic ridge: final-test MAE **0.172 s**, versus **0.182 s** for the simple comparator. At 2024 Monza the same family won selection but had worse final-test MAE: **0.283 s**, versus **0.191 s** for the baseline. The linear ridge candidate scored **0.151 s** on that test, but choosing it after seeing the test would be test-set tuning. The app exposes this mismatch; added variables and agents do not guarantee improvement. These small within-race samples are not evidence of a significant general accuracy gain.
+
 **Try it:** select 2024 → Italian Grand Prix → Charles Leclerc versus Carlos Sainz → lap 15; load and check the data, choose the pit-timing suggestion, interpret, then run. Inspect the modeling specialist’s tool trace and the comparison panel even if no candidate achieves the requested order within bounds. The model may honestly retain the baseline.
 
 ## What the frozen benchmark model says
