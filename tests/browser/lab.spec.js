@@ -2,6 +2,8 @@ const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 const objective={tool:'search_pit_timing',horizon:24,margin:.01,degradation:1,max_reduction:2,min_pit_lap:18,max_pit_lap:22,race:'monza-2023-v1',driver:16,rival:55};
 
+test.beforeEach(async({page})=>{await page.route('**/api/catalog?year=2023',route=>route.fulfill({json:{year:2023,races:[{round:14,name:'Italian Grand Prix',date:'2023-09-03',completed:true}]}}));});
+
 test('reference, keyboard slider, linked charts and numerical evidence',async({page})=>{
   await page.goto('/');await expect(page.locator('#minimum')).toHaveText('0.729');
   const slider=page.getByRole('slider',{name:'Pit-lane time saved',exact:true});

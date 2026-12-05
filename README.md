@@ -101,7 +101,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 | Check | Result |
 | --- | --- |
-| Model and API suite | **58 tests** (55 deterministic/API tests plus 3 SDK planner tests; SDK tests skip when dependencies are absent) |
+| Model and API suite | **60 tests** (55 deterministic/API tests, 3 SDK planner tests, 2 Flask adapter tests; dependency-specific tests skip when dependencies are absent) |
 | Automated desktop / mobile browser suite | **10 tests passed**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/46561139755) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
