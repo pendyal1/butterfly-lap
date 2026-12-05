@@ -1,0 +1,56 @@
+{
+  "model": "2026 Ferrari SF-26, prepared derivative",
+  "checks": [
+    "finite positions",
+    "unit normals",
+    "valid indices",
+    "four tyre quadrants",
+    "preserved imported transforms",
+    "centered visible bounds",
+    "tyre grounding",
+    "independent team materials",
+    "hidden transparent overlays",
+    "contact shade depth ordering",
+    "rear-light forward-axis fixture",
+    "eight movement directions",
+    "stationary heading preservation"
+  ],
+  "meshes": 33,
+  "vertices": 211671,
+  "triangles": 272038,
+  "hidden_overlays": 4,
+  "normalized_bounds": {
+    "min": [
+      -0.88464880295279,
+      0,
+      -2.5
+    ],
+    "max": [
+      0.8846488029527901,
+      1.107400237168363,
+      2.5
+    ]
+  },
+  "wheels": {
+    "right-front": {
+      "vertices": 3336,
+      "minY": 0.007354274406740156
+    },
+    "left-front": {
+      "vertices": 3336,
+      "minY": 0.005025492350024228
+    },
+    "left-rear": {
+      "vertices": 3336,
+      "minY": 7.28583859910259e-17
+    },
+    "right-rear": {
+      "vertices": 3336,
+      "minY": 0.0007375517076856179
+    }
+  },
+  "scope": "Geometry/material checks. Browser screenshots separately inspect visual appearance; approximate source positions are not spatial ground truth.",
+  "checked_at": "2026-12-05",
+  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47572751334",
+  "browser_tests": 24
+}

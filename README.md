@@ -53,6 +53,8 @@ The new replay acceptance loaded **20 recorded cars and 20 classification stream
 
 The replay screenshot uses an explicitly synthetic browser fixture to make UI assertions reproducible. Real-source coverage is recorded separately in the validation report.
 
+The 3D model also has a dedicated [geometry and rendering validation report](docs/rendering-validation.json). The pinned SF-26 asset faces +Z; a wrapper rotates it into the replay's -Z nose convention. An independent rear-light landmark checks alignment in eight movement directions. A stopped car keeps its last recorded approach heading. Checks cover finite vertices, unit normals, triangle indices, all four tyre quadrants, imported transforms, ground clearance, independent team colors and four hidden transparent overlays. Soft contact shading, closer labels and a surface beneath the recorded pit path improve grounding. These are display fixes; no historical coordinates or analytical race outcomes are changed. Run `npm run check:render` after `npm ci`; desktop/mobile browser tests also exercise stationary headings, corners and missing-coordinate gaps.
+
 ## Architecture
 
 ```mermaid
@@ -137,7 +139,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 | Check | Result |
 | --- | --- |
 | Model and API suite | **86 tests** (including regression fixtures, leakage checks, specialist tool orchestration and Flask adapters; dependency-specific tests skip when dependencies are absent) |
-| Automated desktop / mobile browser suite | **22 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/workflows/ci.yml) |
+| Automated desktop / mobile browser suite | **24 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/workflows/ci.yml) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
 | Pit-timing fixture | Independent medium/hard delta arithmetic agrees to 0.00001 s |
@@ -151,7 +153,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 Held-out laps are 16–18, 22–24 and 35–37; none are used in fitting. The identity baseline is exact by construction and **does not independently validate counterfactual accuracy**. The richer model's held-out error is material relative to the gap being analyzed. This is a retrospective analysis with off-window training data, not a real-time prediction system.
 
-The browser suite now has 22 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
+The browser suite now has 24 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
 
 ### Robustness assumptions
 
