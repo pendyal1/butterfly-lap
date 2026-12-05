@@ -19,7 +19,7 @@ async function jsonRequest(url,body){
   const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Request could not complete.');return data;
 }
-function setBusy(value){state.busy=value;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;}
+function setBusy(value){state.busy=value;$('objective').disabled=value||!state.data;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;}
 function setMode(mode,replacePrompt=true){
   const duration=mode==='duration';$('duration-mode').classList.toggle('active',duration);$('timing-mode').classList.toggle('active',!duration);
   $('duration-mode').setAttribute('aria-pressed',String(duration));$('timing-mode').setAttribute('aria-pressed',String(!duration));
@@ -201,7 +201,7 @@ function syncSelectors(){
   for(const id of ['reference-case','load-session','inspect-case'])$(id).disabled=locked;
 }
 function clearSelection(message){
-  state.data=null;state.result=null;state.objective=null;++state.exploreVersion;state.planValid=false;
+  state.data=null;state.result=null;state.objective=null;++state.exploreVersion;state.planValid=false;$('objective').disabled=true;$('objective').value='';$('objective').placeholder='Choose a race, driver and eligible rival to ask a precise what-if.';for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=true;
   for(const id of ['duration-mode','timing-mode','snap','run','interpret'])$(id).disabled=true;
   $('plan').hidden=true;document.querySelector('.analysis-column').hidden=true;$('progress').hidden=true;$('audit-badge').textContent='AWAITING DATA';$('data-report').replaceChildren();$('data-status').textContent=message;
 }
@@ -219,7 +219,7 @@ async function loadCalendar(){
 }
 async function loadSession(){
   const version=++state.selectionVersion;++state.replayVersion;clearSelection('Loading timing, stints and track conditions. A new race can take a minute…');resetDrivers();Replay.clear();if(!$('race').value){syncSelectors();return;}dataBusy(true);
-  try{const data=await jsonRequest('/api/session',selection());if(version!==state.selectionVersion)return;state.session=data;
+  try{const data=await jsonRequest('/api/session',selection());if(version!==state.selectionVersion)return;state.session=data;$('replay-title').textContent=`${data.name} · ${data.year}`;
     $('driver').innerHTML='<option value="">Choose your driver</option>'+data.drivers.map(d=>`<option value="${d.number}" ${!d.stops.length?'disabled':''}>${safe(d.name)} · ${safe(d.code)}${!d.stops.length?' · no recorded stop':''}</option>`).join('');
     $('data-status').textContent=`${data.name} · ${data.year} loaded via ${data.provider}. Choose your driver; we’ll show eligible rivals and their pit window.`;
   }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;toast(e.message);}}
@@ -241,7 +241,7 @@ async function inspectPair(version=++state.selectionVersion){
 }
 async function chooseStop(){
   const version=++state.selectionVersion,replayVersion=++state.replayVersion;clearSelection('Checking which rivals have usable data around this pit stop…');state.rivals=null;$('rival-choices').replaceChildren();$('rival').innerHTML='<option value="">Checking eligible rivals…</option>';Replay.loading();
-  if(!$('driver').value||!$('pit-stop').value){Replay.clear();syncSelectors();return;}dataBusy(true);const params=selection();
+  if(!$('driver').value||!$('pit-stop').value){Replay.clear();syncSelectors();return;}dataBusy(true);const params=selection();$('replay-title').textContent=`${state.session.name} · lap ${params.pit_lap}`;
   try{const report=await jsonRequest('/api/rivals',params);if(version!==state.selectionVersion)return;renderRivals(report);markRival();
     // Replay has its own generation: changing only the rival does not reload positions.
     jsonRequest('/api/replay',params).then(d=>{if(replayVersion===state.replayVersion)Replay.setData(d);}).catch(e=>{if(replayVersion===state.replayVersion)Replay.clear(e.message);});

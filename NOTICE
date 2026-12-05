@@ -13,3 +13,17 @@ outside educational research and non-commercial fan engagement.
 The visual identity, schematic artwork, analytical implementation and written
 documentation are project code/content. No team logo, broadcast footage or
 driver photograph is bundled.
+
+Display assets
+--------------
+2026 Ferrari SF-26 by Dave Love SketchFab / Tyler_Dave, CC BY 4.0.
+https://sketchfab.com/3d-models/2026-ferrari-sf-26-e5ca6cecdc42449283f4bed27360f2a7
+https://creativecommons.org/licenses/by/4.0/
+Supplied by the project owner. Sponsor textures removed, materials simplified and
+recolored; geometry retained. Illustrative 2026 chassis for all seasons.
+
+Geographic circuit outlines: Tomislav Bacinger, f1-circuits, MIT.
+https://github.com/bacinger/f1-circuits
+Full license: data/TRACKS-LICENSE.txt and static/credits.html.
+Three.js copyright 2010–2025 three.js authors, MIT; license in static/credits.html
+and bundled runtime comments. Recorded telemetry/data rights remain with owners.

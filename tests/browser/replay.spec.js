@@ -22,6 +22,7 @@ test('automatic race flow, eligible rival and detailed team-colored 3D cars',asy
   await page.locator('#jump-entry').click();await page.locator('#replay-play').click();await expect(page.locator('#replay-play')).toHaveText('Pause');await page.locator('#replay-play').click();
   await expect(page.locator('#replay-play')).toHaveText('Play');
   const width=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));expect(width.scroll).toBeLessThanOrEqual(width.client+1);
+  await page.getByRole('button',{name:'Follow driver',exact:true}).click();
   expect(errors).toEqual([]);fs.mkdirSync('artifacts/screenshots',{recursive:true});await page.locator('#replay-section').screenshot({path:`artifacts/screenshots/replay-${info.project.name}.png`});
 });
 test('accessible map fallback keeps replay and historical classification interactive',async({page})=>{

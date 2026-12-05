@@ -1,0 +1,45 @@
+{
+  "checked_at": "2026-12-05",
+  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47569450930",
+  "python_tests": 86,
+  "browser_tests": 22,
+  "sessions": [
+    {
+      "year": 2018,
+      "round": 14,
+      "driver": 44,
+      "pit_lap": 28,
+      "status": "recorded",
+      "cars": 20,
+      "classification_cars": 20,
+      "pit_entry": 3600.32,
+      "pit_exit": 3624.075,
+      "sha256": "6d3777b5d2b3f395361461e7ddaac852658fba1f8f6c9a3574a480140d924cc4"
+    },
+    {
+      "year": 2021,
+      "round": 4,
+      "driver": 44,
+      "pit_lap": 28,
+      "status": "recorded",
+      "cars": 20,
+      "classification_cars": 20,
+      "pit_entry": 4447.343,
+      "pit_exit": 4469.546,
+      "sha256": "85085fb81870cf8cb2a620aee65224d2318f9049de3ec72f7d58dc6fa7bec875"
+    },
+    {
+      "year": 2024,
+      "round": 16,
+      "driver": 16,
+      "pit_lap": 15,
+      "status": "recorded",
+      "cars": 20,
+      "classification_cars": 20,
+      "pit_entry": 4628.772,
+      "pit_exit": 4653.191,
+      "sha256": "581dee35aed49fe8912974b6f7b6ff2d5e5d32e6c2f0ec767c6e66c0edf29256"
+    }
+  ],
+  "scope": "Coverage and clock/bound checks, not spatial ground-truth or counterfactual validation."
+}

@@ -108,6 +108,8 @@ def replay(year, round_number, driver, pit_lap):
     if type(driver) is not int or not 1<=driver<=999 or type(pit_lap) is not int or not 1<=pit_lap<=150:
         raise ValueError('Invalid replay driver or pit lap.')
     base,info=archive_session(year,round_number)
+    if str(driver) not in {str(d['number']) for d in info.get('drivers',[])}:
+        raise ValueError('Replay driver is not in this race.')
     raw_laps=fetch_json(base+f'/laps?driver={driver}')
     if not isinstance(raw_laps,list) or len(raw_laps)>200:raise DataUnavailable('Unexpected driver lap series.')
     before=next((r for r in raw_laps if r.get('lap')==pit_lap and r.get('pit_in_ns') is not None),None)

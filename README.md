@@ -10,7 +10,11 @@ The frozen regression benchmark is: **Charles Leclerc relative to Carlos Sainz a
 
 ## Historical race pipeline · 2018 onward
 
-Choose season and completed race, load timing data, select a driver and rival, select an observed stop, and click **Check pair & window**. The preview is deterministic and explicitly labeled. Enter an objective and click **Interpret objective** to make Gemini call `inspect_available_data` before choosing an eligible numerical search.
+Choose a season, a completed Grand Prix and a driver. The app loads observed pit stops, checks every rival against the selected local window, and automatically opens the nearest eligible comparison. Rival chips and the historical running-order table let you switch comparisons. Changing the stop rechecks eligibility. Missing or unsupported windows show specific reasons before AI execution. Enter an objective and click **Interpret objective** to make Gemini call `inspect_available_data` before choosing a numerical search.
+
+The replay is a separate historical context layer. F1Archive supplies car coordinates, recorded track geometry, pit timestamps and running-order updates on one session clock. Playback is bounded to at most 180 seconds around an observed stop; coordinates are displayed at up to 2 Hz. The leaderboard uses the most recent source update at or before the replay time and exposes its age. Only display interpolation over gaps of at most two seconds is allowed; no location is carried forward indefinitely. The replay never shows invented alternate car trajectories. Use Play, the keyboard-accessible clock slider, pit entry/exit jumps, Orbit, Top view and Follow driver. A 2D map preserves the playback and leaderboard when WebGL is unavailable.
+
+The supplied **2026 Ferrari SF-26** display model is recolored for the two selected teams; remaining cars use lightweight open-wheel models. Sponsor textures were removed, and driver/team labels identify the cars. The display chassis and livery are illustrative across all seasons, without historical chassis/sponsor accuracy. The flat track has no measured elevation. All 40 geographic outlines from `bacinger/f1-circuits` are bundled as fallbacks; recorded session geometry takes priority. If recorded coordinates are unavailable, the app shows an outline and an explicit coverage message, without fabricated car locations or an instantaneous leaderboard. Model and track credits are visible in the app and in [`static/credits.html`](static/credits.html).
 
 Calendars come from Jolpica. FastF1 loads laps, tyres, pit timing, weather and track status without telemetry. When FastF1 cannot load a recent archive, OpenF1 is a fallback from 2023 onward. F1Archive’s documented, read-only public API provides an additional fallback from 2018 onward; its nanosecond clocks are converted explicitly to seconds and its source fields are retained. No F1 login or paid external subscription is required. Provider outages and incomplete sessions are reported; no missing lap is interpolated into the engine.
 
@@ -43,6 +47,12 @@ The reference analysis loads without an LLM call. Custom natural-language interp
 
 [View the mobile screenshot](docs/screenshots/mobile.png). Both screenshots were captured by the passing browser suite against the actual Python-backed app in reference mode.
 
+The new replay acceptance loaded **20 recorded cars and 20 classification streams** for 2018 Monza (Hamilton, lap 28), 2021 Spain (Hamilton, lap 28) and 2024 Monza (Leclerc, lap 15). See [`docs/replay-validation.json`](docs/replay-validation.json). This verifies coverage, shared-clock joins and bounds; it does not measure coordinate accuracy against independent spatial ground truth.
+
+![Interactive recorded pit window, team-colored cars and historical running order](docs/screenshots/replay-desktop.png)
+
+The replay screenshot uses an explicitly synthetic browser fixture to make UI assertions reproducible. Real-source coverage is recorded separately in the validation report.
+
 ## Architecture
 
 ```mermaid
@@ -63,7 +73,7 @@ The planner first calls `inspect_available_data`, receives the actual capability
 
 The critic receives computed results and validation evidence and selects constrained challenge labels. Numerical conclusions and historical claims remain deterministic templates. A critic outage produces an explicit checklist fallback rather than a fabricated review.
 
-**Stack:** FastF1 3.10.0, F1Archive/OpenF1/Jolpica HTTP adapters, Python 3.12, standard-library analytical engine and local HTTP server, Google Gen AI SDK, vanilla JavaScript, SVG, CSS, Cloud Run. No frontend build or external database is required. The same request dispatcher supports the Docker image and a Cloud Run HTTP function adapter.
+**Stack:** FastF1 3.10.0, F1Archive/OpenF1/Jolpica HTTP adapters, Python 3.12, standard-library analytical engine and local HTTP server, Google Gen AI SDK, vanilla JavaScript, Three.js 0.180.0, SVG, CSS and Cloud Run. esbuild bundles the 3D renderer at build time; the browser loads no third-party runtime JavaScript. No external database is required. The same request dispatcher supports the Docker image and a Cloud Run HTTP function adapter.
 
 ## Modeling specialist and prediction tools
 
@@ -81,7 +91,7 @@ The chosen model drives the pit-timing search and slider. It changes tyre age an
 
 The [published modeling validation](docs/modeling-validation.json) records fresh source snapshots checked in [CI](https://github.com/pendyal1/butterfly-lap/actions/runs/47564583453). With the fixed selection rule, 2021 Spain selected quadratic ridge: final-test MAE **0.172 s**, versus **0.182 s** for the simple comparator. At 2024 Monza the same family won selection but had worse final-test MAE: **0.283 s**, versus **0.191 s** for the baseline. The linear ridge candidate scored **0.151 s** on that test, but choosing it after seeing the test would be test-set tuning. The app exposes this mismatch; added variables and agents do not guarantee improvement. These small within-race samples are not evidence of a significant general accuracy gain.
 
-**Try it:** select 2024 → Italian Grand Prix → Charles Leclerc versus Carlos Sainz → lap 15; load and check the data, choose the pit-timing suggestion, interpret, then run. Inspect the modeling specialist’s tool trace and the comparison panel even if no candidate achieves the requested order within bounds. The model may honestly retain the baseline.
+**Try it:** select 2024 → Italian Grand Prix → Charles Leclerc → lap 15 → Carlos Sainz; eligibility and the recorded replay load automatically, choose the pit-timing suggestion, interpret, then run. Inspect the modeling specialist’s tool trace and the comparison panel even if no candidate achieves the requested order within bounds. The model may honestly retain the baseline.
 
 ## What the frozen benchmark model says
 
@@ -126,8 +136,8 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 | Check | Result |
 | --- | --- |
-| Model and API suite | **77 tests** (including regression fixtures, leakage checks, specialist tool orchestration and Flask adapters; dependency-specific tests skip when dependencies are absent) |
-| Automated desktop / mobile browser suite | **16 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/workflows/ci.yml) |
+| Model and API suite | **86 tests** (including regression fixtures, leakage checks, specialist tool orchestration and Flask adapters; dependency-specific tests skip when dependencies are absent) |
+| Automated desktop / mobile browser suite | **22 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/workflows/ci.yml) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
 | Pit-timing fixture | Independent medium/hard delta arithmetic agrees to 0.00001 s |
@@ -141,7 +151,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 Held-out laps are 16–18, 22–24 and 35–37; none are used in fitting. The identity baseline is exact by construction and **does not independently validate counterfactual accuracy**. The richer model's held-out error is material relative to the gap being analyzed. This is a retrospective analysis with off-window training data, not a real-time prediction system.
 
-The browser suite now has 16 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
+The browser suite now has 22 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
 
 ### Robustness assumptions
 
@@ -155,7 +165,7 @@ The frozen benchmark’s historical observations come from [OpenF1](https://open
 
 The model uses UTC lap-start timestamps plus recorded lap durations, avoiding silent accumulated rounding drift. The selected race window has dry recorded weather and no recorded safety-car or red-flag intervention. The raw observations remain separate from simulated trajectories.
 
-[OpenF1's access and usage notes](https://openf1.org/) describe free historical access from 2023 onward, educational and non-commercial fan uses, and appreciated attribution. This project is a non-commercial research demonstration. Data rights and trademarks remain with their owners. It is not affiliated with Formula 1, the FIA, Ferrari or OpenF1. The circuit artwork is schematic.
+[OpenF1's access and usage notes](https://openf1.org/) describe free historical access from 2023 onward, educational and non-commercial fan uses, and appreciated attribution. This project is a non-commercial research demonstration. Data rights and trademarks remain with their owners. It is not affiliated with Formula 1, the FIA, Ferrari or OpenF1. Geographic outlines are MIT licensed; the supplied car is CC BY 4.0. Asset modifications and attribution appear in the app. Recorded coordinates remain approximate source observations.
 
 To deliberately refresh the bounded snapshot, run `python scripts/refresh_data.py`, inspect the resulting diff, regenerate validation and rerun tests before deploying. The live app can now load completed races selected from the Jolpica calendar, using validated year/round identifiers. It never fetches arbitrary user-supplied URLs.
 
@@ -171,6 +181,8 @@ gcloud auth application-default login
 export GOOGLE_CLOUD_PROJECT=ieor-4570-f26-ap4839
 export GOOGLE_CLOUD_LOCATION=global
 export GEMINI_MODEL=gemini-3.8-flash
+npm ci
+npm run build
 python -m app.server
 ```
 
@@ -186,7 +198,7 @@ npm run test:browser
 
 ## Deployment and operating limits
 
-The live service is **`butterfly-lap`** in **`ieor-4570-f26-ap4839`**, region **`us-east1`**. It has request-based billing, 0 minimum instances, 2 maximum instances, 1 CPU, 512 MiB memory, concurrency 8 and a 90 s request timeout. The initial release used the Cloud console's HTTP-function editor. `scripts/package_function.py` embeds an immutable, checksummed snapshot of the same source into that editor's two-file format. It expands under the instance's temporary directory; no source is downloaded at runtime.
+The live service is **`butterfly-lap`** in **`ieor-4570-f26-ap4839`**, region **`us-east1`**. It has request-based billing, 0 minimum instances, 2 maximum instances, 1 CPU, 512 MiB memory, concurrency 8 and a 90 s request timeout. The initial release used the Cloud console's HTTP-function editor. `scripts/package_function.py` embeds an immutable, checksummed snapshot of the same source into that editor's two-file format. It expands under the instance's temporary directory; no source is downloaded at runtime. The inline deployment retrieves only the immutable 4.4 MB display-car asset from a fixed GitHub commit and verifies its SHA-256 digest. Docker deployments serve that same asset from the image.
 
 For the normal Docker-based source deployment:
 
@@ -202,7 +214,7 @@ Public invocation uses a **service-scoped `roles/run.invoker` binding for `allUs
 
 [The GitHub deployment workflow](.github/workflows/deploy.yml) validates the source, authenticates with Workload Identity Federation, and deploys only this service. It is manually dispatched and expects repository variables `WIF_PROVIDER`, `DEPLOY_SERVICE_ACCOUNT` and `RUNTIME_SERVICE_ACCOUNT`. Federated deployment identity configuration is an explicit prerequisite; it has not been enabled by copying credentials from another application. The runtime identity needs Vertex invocation permission; the deployment identity needs service deployment, build submission and permission to act as that runtime identity. Scope federation to this repository and branch.
 
-Analyses are limited to 3 concurrent generator/critic workflows per process, 12 analytical requests per source address per 10 minutes and 100 per process per hour. Request bodies are capped at 4 KiB; objective text at 800 characters; uncertainty at 1,000 draws, with 400 in the UI. Planning, reference results and slider explorations use a 128-entry, one-hour in-memory cache. Those limits reset on cold starts and **are not a hard billing cap**. Prompt text is not logged or stored in a database.
+Analyses are limited to 3 concurrent generator/critic workflows per process, 12 analytical requests per source address per 10 minutes and 100 per process per hour. Interactive data/replay requests have a separate limit of 60 per address per 10 minutes, so browsing does not consume the AI quota. One ingestion and one replay window can load concurrently per process. Request bodies are capped at 4 KiB; objective text at 800 characters; uncertainty at 1,000 draws, with 400 in the UI. Planning, reference results and slider explorations use a 128-entry, one-hour in-memory cache. Those limits reset on cold starts and **are not a hard billing cap**. Prompt text is not logged or stored in a database.
 
 The maximum output budgets across coordinator, modeling specialist and critic total 12,096 tokens, with LOW thinking configured to leave room for complete structured output. At the [published Gemini 3.8 Flash introductory pricing](https://cloud.google.com/model-garden/pricing) checked November 30, 2026, $0.75 per million input and $3.75 per million output tokens, a typical uncached analysis is approximately **$0.02–$0.09** (three calls for duration/reference timing; up to six for dynamic pit timing), including an allowance for variable reasoning/output. The reference and sliders make no LLM calls. A light portfolio workload should be roughly a few dollars per month; build storage and shared Cloud Run free-tier usage can add cost. This is an estimate, not measured billing. Rates change, including the announced post-introductory pricing.
 
@@ -223,7 +235,7 @@ Enter: `Find the smallest pit-lane time saving for Leclerc to cross at least 5 s
 ## Remaining limitations
 
 - Season/race/pair selection from 2018 onward; analysis only for observed stops with eligible local windows. Coverage is per session, not a promise that every race loads.
-- No reactive rivals, traffic relocation, overtaking, detailed tyre thermodynamics, fuel model, safety-car counterfactual or finishing-order simulation.
+- No reactive rivals, traffic relocation, overtaking, detailed tyre thermodynamics, fuel model, safety-car counterfactual or finishing-order simulation. Recorded replay is independent of the counterfactual engine; it is not a spatial alternate-race simulation.
 - Effective degradation is not causally identified; uncertainty distributions are illustrative.
 - Identity replay carries historical residuals into a changed strategy, which can fail after a different traffic encounter.
 - Live LLM availability can vary; fallback is explicit. In-memory caches and rate counters are per instance.
