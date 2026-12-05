@@ -1,0 +1,50 @@
+{
+  "checked_at": "2026-12-05",
+  "url": "https://butterfly-lap-1027747864849.us-east1.run.app/",
+  "health": "ok",
+  "agent_model": "gemini-3.8-flash",
+  "selection": {
+    "year": 2024,
+    "race": "Italian Grand Prix",
+    "driver": 16,
+    "rival": 4,
+    "pit_lap": 15,
+    "eligible_rivals": 18
+  },
+  "recorded_replay": {
+    "cars": 20,
+    "provider": "F1Archive",
+    "detailed_car_loaded": true,
+    "pit_entry_state_verified": true
+  },
+  "agent": {
+    "mode": "vertex",
+    "objective": {
+      "tool": "search_pit_duration",
+      "horizon": 19,
+      "margin": 0.01,
+      "degradation": 1,
+      "max_reduction": 2,
+      "min_pit_lap": 13,
+      "max_pit_lap": 17,
+      "race": "f1-2024-16-16-4-p15-7257e22f2b6f",
+      "driver": 16,
+      "rival": 4,
+      "pace_model": "stint_linear",
+      "feature_profile": "context"
+    },
+    "minimum_change": 1.1376953125,
+    "critic_provider": "Vertex AI",
+    "critic_assessment": "fragile",
+    "completed": [
+      "inspect_available_data",
+      "search_pit_duration",
+      "400 seeded scenarios",
+      "Vertex AI critic"
+    ]
+  },
+  "validation_ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47570836563",
+  "python_tests": 86,
+  "desktop_mobile_tests": 22,
+  "limitation": "Replay is recorded history. The 2026 display chassis and livery are illustrative; alternate spatial trajectories are not simulated."
+}
