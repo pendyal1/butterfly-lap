@@ -130,6 +130,14 @@ class RacePipelineTests(unittest.TestCase):
         f=fixture();next(r for r in f['laps'] if r['driver']==5 and r['lap']==17)['generated']=True
         self.assertFalse(dataset(prepare_case(f,5,44)['id'])['eligible'])
 
+    def test_pit_laps_not_clean_pace_can_have_valid_crossings(self):
+        f=fixture()
+        for r in f['laps']:
+            if r['pit_in'] is not None or r['pit_out'] is not None:r['accurate']=False
+        c=prepare_case(f,5,44)
+        self.assertTrue(dataset(c['id'])['eligible'])
+        self.assertTrue(c['audit']['capabilities']['search_pit_timing']['supported'])
+
     def test_context_recovers_after_case_cache_eviction(self):
         f=fixture();case=prepare_case(f,5,44);case_id=case['id'];CASES.clear()
         with patch('app.race_data.cached_session',return_value=f):

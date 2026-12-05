@@ -12,7 +12,7 @@ from app.model import dataset, Objective, search, trajectory
 
 out=Path('artifacts/source-validation');out.mkdir(parents=True,exist_ok=True)
 report=[]
-for year,round_number,driver,rival in [(2018,2,5,44),(2021,4,33,44),(2024,16,16,55)]:
+for year,round_number,driver,rival in [(2018,14,44,5),(2021,4,33,44),(2024,16,16,55)]:
     entry={'year':year,'round':round_number,'driver':driver,'rival':rival}
     try:
         session=cached_session(year,round_number)
@@ -22,6 +22,12 @@ for year,round_number,driver,rival in [(2018,2,5,44),(2021,4,33,44),(2024,16,16,
             obj=Objective.parse(view['default_objective']);result=search(obj)
             entry['search']={k:result[k] for k in ('status','minimum_change','baseline_gap','exact_duration_threshold')}
             entry['identity_max_error']=max(abs(r['modeled_gap']-r['observed_gap']) for r in trajectory(obj,0))
+            assert entry['identity_max_error']<=.001
+            for tool in ('search_pit_duration','search_pit_timing'):
+                if view['audit']['capabilities'][tool]['supported']:
+                    candidate=Objective.parse({**view['default_objective'],'tool':tool});got=search(candidate)
+                    assert max(abs(r['modeled_gap']-r['observed_gap']) for r in trajectory(candidate,0 if tool=='search_pit_duration' else case['pit']))<=.001
+                    if got['minimum_change'] is not None:assert got['trajectory'][-1]['modeled_gap']<=-candidate.margin+1e-6
         entry['status']='loaded'
     except Exception as exc:entry.update({'status':'unavailable','error':str(exc),'cause_type':type(exc.__cause__).__name__ if exc.__cause__ else None,'cause':str(exc.__cause__) if exc.__cause__ else None})
     report.append(entry);print(json.dumps(entry),flush=True)
