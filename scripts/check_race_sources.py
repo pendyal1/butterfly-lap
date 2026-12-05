@@ -30,9 +30,9 @@ for year,round_number,driver,rival in [(2018,14,44,5),(2021,4,33,44),(2024,16,16
                     assert max(abs(r['modeled_gap']-r['observed_gap']) for r in trajectory(candidate,0 if tool=='search_pit_duration' else case['pit']))<=.001
                     if got['minimum_change'] is not None:assert got['trajectory'][-1]['modeled_gap']<=-candidate.margin+1e-6
             if view['audit']['capabilities']['search_pit_timing']['supported']:
-                report=backtest_pace_models(case['id'])
-                entry['modeling']=select_pace_model(case['id'],'context',report['recommended'])
-                rich=Objective.parse({**view['default_objective'],'tool':'search_pit_timing','pace_model':report['recommended']})
+                comparison=backtest_pace_models(case['id'])
+                entry['modeling']=select_pace_model(case['id'],'context',comparison['recommended'])
+                rich=Objective.parse({**view['default_objective'],'tool':'search_pit_timing','pace_model':comparison['recommended']})
                 assert all(r['time_change']==0 for r in trajectory(rich,case['pit']))
                 outcome=search(rich)
                 entry['modeling']['search_status']=outcome['status']
