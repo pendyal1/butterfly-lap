@@ -1,0 +1,1541 @@
+{
+  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47559138367",
+  "tests": {
+    "python": 62,
+    "desktop_mobile_browser": 14
+  },
+  "real_source_checks": [
+    {
+      "year": 2018,
+      "round": 14,
+      "driver": 44,
+      "rival": 5,
+      "provider": "F1Archive",
+      "sha256": "36126d3ba62aa8008aed76f151e1de73e1835e17c324eb02f7bea9140bb9ef9e",
+      "audit": {
+        "provider": "F1Archive",
+        "source_sha256": "36126d3ba62aa8008aed76f151e1de73e1835e17c324eb02f7bea9140bb9ef9e",
+        "driver": "Lewis HAMILTON",
+        "rival": "Sebastian VETTEL",
+        "pit_lap": 28,
+        "window": [
+          22,
+          32
+        ],
+        "candidate_window": [
+          26,
+          30
+        ],
+        "available_checkpoints": [
+          29,
+          30,
+          31,
+          32
+        ],
+        "capabilities": {
+          "search_pit_duration": {
+            "supported": false,
+            "reasons": [
+              "Yellow flag, safety car, VSC or red flag overlaps the modeled window.",
+              "Wet/unknown compound or recorded rain is outside the dry local model."
+            ]
+          },
+          "search_pit_timing": {
+            "supported": false,
+            "reasons": [
+              "Yellow flag, safety car, VSC or red flag overlaps the modeled window.",
+              "Wet/unknown compound or recorded rain is outside the dry local model."
+            ]
+          }
+        },
+        "counts": {
+          "driver_laps": 53,
+          "rival_laps": 53,
+          "pre_clean_laps": 22,
+          "post_clean_laps": 24,
+          "heldout_laps": 12
+        },
+        "warnings": [
+          "Rival actions and historical traffic residuals stay fixed.",
+          "No stationary service-time observation; duration means hypothetical total pit-lane saving."
+        ],
+        "validation": {
+          "training": {
+            "before": {
+              "intercept": 85.12689368674698,
+              "slope": -0.042671036144578234,
+              "origin": 1,
+              "training_laps": [
+                5,
+                6,
+                7,
+                9,
+                10,
+                11,
+                13,
+                14,
+                15,
+                17,
+                18,
+                19,
+                21,
+                22,
+                23,
+                27
+              ],
+              "heldout": [
+                {
+                  "lap": 4,
+                  "observed": 86.009,
+                  "predicted": 84.99888057831325,
+                  "error": -1.0101194216867526
+                },
+                {
+                  "lap": 8,
+                  "observed": 84.557,
+                  "predicted": 84.82819643373493,
+                  "error": 0.27119643373492863
+                },
+                {
+                  "lap": 12,
+                  "observed": 84.839,
+                  "predicted": 84.65751228915663,
+                  "error": -0.18148771084337056
+                },
+                {
+                  "lap": 16,
+                  "observed": 84.674,
+                  "predicted": 84.48682814457831,
+                  "error": -0.18717185542169545
+                },
+                {
+                  "lap": 20,
+                  "observed": 84.448,
+                  "predicted": 84.316144,
+                  "error": -0.13185599999999909
+                },
+                {
+                  "lap": 24,
+                  "observed": 84.847,
+                  "predicted": 84.14545985542168,
+                  "error": -0.7015401445783169
+                }
+              ]
+            },
+            "after": {
+              "intercept": 83.16212402190924,
+              "slope": 0.07402464788732387,
+              "origin": 29,
+              "training_laps": [
+                31,
+                32,
+                33,
+                35,
+                36,
+                37,
+                39,
+                40,
+                41,
+                43,
+                44,
+                45,
+                47,
+                48,
+                49,
+                51,
+                52,
+                53
+              ],
+              "heldout": [
+                {
+                  "lap": 30,
+                  "observed": 82.497,
+                  "predicted": 83.23614866979656,
+                  "error": 0.7391486697965632
+                },
+                {
+                  "lap": 34,
+                  "observed": 84.755,
+                  "predicted": 83.53224726134586,
+                  "error": -1.2227527386541368
+                },
+                {
+                  "lap": 38,
+                  "observed": 83.894,
+                  "predicted": 83.82834585289515,
+                  "error": -0.06565414710485129
+                },
+                {
+                  "lap": 42,
+                  "observed": 84.423,
+                  "predicted": 84.12444444444445,
+                  "error": -0.29855555555555213
+                },
+                {
+                  "lap": 46,
+                  "observed": 83.512,
+                  "predicted": 84.42054303599375,
+                  "error": 0.9085430359937448
+                },
+                {
+                  "lap": 50,
+                  "observed": 84.534,
+                  "predicted": 84.71664162754304,
+                  "error": 0.1826416275430347
+                }
+              ]
+            }
+          },
+          "heldout": [
+            {
+              "lap": 4,
+              "observed": 86.009,
+              "predicted": 84.99888057831325,
+              "error": -1.0101194216867526
+            },
+            {
+              "lap": 8,
+              "observed": 84.557,
+              "predicted": 84.82819643373493,
+              "error": 0.27119643373492863
+            },
+            {
+              "lap": 12,
+              "observed": 84.839,
+              "predicted": 84.65751228915663,
+              "error": -0.18148771084337056
+            },
+            {
+              "lap": 16,
+              "observed": 84.674,
+              "predicted": 84.48682814457831,
+              "error": -0.18717185542169545
+            },
+            {
+              "lap": 20,
+              "observed": 84.448,
+              "predicted": 84.316144,
+              "error": -0.13185599999999909
+            },
+            {
+              "lap": 24,
+              "observed": 84.847,
+              "predicted": 84.14545985542168,
+              "error": -0.7015401445783169
+            },
+            {
+              "lap": 30,
+              "observed": 82.497,
+              "predicted": 83.23614866979656,
+              "error": 0.7391486697965632
+            },
+            {
+              "lap": 34,
+              "observed": 84.755,
+              "predicted": 83.53224726134586,
+              "error": -1.2227527386541368
+            },
+            {
+              "lap": 38,
+              "observed": 83.894,
+              "predicted": 83.82834585289515,
+              "error": -0.06565414710485129
+            },
+            {
+              "lap": 42,
+              "observed": 84.423,
+              "predicted": 84.12444444444445,
+              "error": -0.29855555555555213
+            },
+            {
+              "lap": 46,
+              "observed": 83.512,
+              "predicted": 84.42054303599375,
+              "error": 0.9085430359937448
+            },
+            {
+              "lap": 50,
+              "observed": 84.534,
+              "predicted": 84.71664162754304,
+              "error": 0.1826416275430347
+            }
+          ],
+          "heldout_mae_seconds": 0.4917222784094122,
+          "heldout_rmse_seconds": 0.6235064647270525,
+          "heldout_max_absolute_error_seconds": 1.2227527386541368,
+          "baseline_max_error_seconds": 0.0,
+          "baseline_tolerance_seconds": 0.001,
+          "warning": "Identity replay is exact by construction. Held-out pace error is not counterfactual validation."
+        }
+      },
+      "validation": {
+        "training": {
+          "before": {
+            "intercept": 85.12689368674698,
+            "slope": -0.042671036144578234,
+            "origin": 1,
+            "training_laps": [
+              5,
+              6,
+              7,
+              9,
+              10,
+              11,
+              13,
+              14,
+              15,
+              17,
+              18,
+              19,
+              21,
+              22,
+              23,
+              27
+            ],
+            "heldout": [
+              {
+                "lap": 4,
+                "observed": 86.009,
+                "predicted": 84.99888057831325,
+                "error": -1.0101194216867526
+              },
+              {
+                "lap": 8,
+                "observed": 84.557,
+                "predicted": 84.82819643373493,
+                "error": 0.27119643373492863
+              },
+              {
+                "lap": 12,
+                "observed": 84.839,
+                "predicted": 84.65751228915663,
+                "error": -0.18148771084337056
+              },
+              {
+                "lap": 16,
+                "observed": 84.674,
+                "predicted": 84.48682814457831,
+                "error": -0.18717185542169545
+              },
+              {
+                "lap": 20,
+                "observed": 84.448,
+                "predicted": 84.316144,
+                "error": -0.13185599999999909
+              },
+              {
+                "lap": 24,
+                "observed": 84.847,
+                "predicted": 84.14545985542168,
+                "error": -0.7015401445783169
+              }
+            ]
+          },
+          "after": {
+            "intercept": 83.16212402190924,
+            "slope": 0.07402464788732387,
+            "origin": 29,
+            "training_laps": [
+              31,
+              32,
+              33,
+              35,
+              36,
+              37,
+              39,
+              40,
+              41,
+              43,
+              44,
+              45,
+              47,
+              48,
+              49,
+              51,
+              52,
+              53
+            ],
+            "heldout": [
+              {
+                "lap": 30,
+                "observed": 82.497,
+                "predicted": 83.23614866979656,
+                "error": 0.7391486697965632
+              },
+              {
+                "lap": 34,
+                "observed": 84.755,
+                "predicted": 83.53224726134586,
+                "error": -1.2227527386541368
+              },
+              {
+                "lap": 38,
+                "observed": 83.894,
+                "predicted": 83.82834585289515,
+                "error": -0.06565414710485129
+              },
+              {
+                "lap": 42,
+                "observed": 84.423,
+                "predicted": 84.12444444444445,
+                "error": -0.29855555555555213
+              },
+              {
+                "lap": 46,
+                "observed": 83.512,
+                "predicted": 84.42054303599375,
+                "error": 0.9085430359937448
+              },
+              {
+                "lap": 50,
+                "observed": 84.534,
+                "predicted": 84.71664162754304,
+                "error": 0.1826416275430347
+              }
+            ]
+          }
+        },
+        "heldout": [
+          {
+            "lap": 4,
+            "observed": 86.009,
+            "predicted": 84.99888057831325,
+            "error": -1.0101194216867526
+          },
+          {
+            "lap": 8,
+            "observed": 84.557,
+            "predicted": 84.82819643373493,
+            "error": 0.27119643373492863
+          },
+          {
+            "lap": 12,
+            "observed": 84.839,
+            "predicted": 84.65751228915663,
+            "error": -0.18148771084337056
+          },
+          {
+            "lap": 16,
+            "observed": 84.674,
+            "predicted": 84.48682814457831,
+            "error": -0.18717185542169545
+          },
+          {
+            "lap": 20,
+            "observed": 84.448,
+            "predicted": 84.316144,
+            "error": -0.13185599999999909
+          },
+          {
+            "lap": 24,
+            "observed": 84.847,
+            "predicted": 84.14545985542168,
+            "error": -0.7015401445783169
+          },
+          {
+            "lap": 30,
+            "observed": 82.497,
+            "predicted": 83.23614866979656,
+            "error": 0.7391486697965632
+          },
+          {
+            "lap": 34,
+            "observed": 84.755,
+            "predicted": 83.53224726134586,
+            "error": -1.2227527386541368
+          },
+          {
+            "lap": 38,
+            "observed": 83.894,
+            "predicted": 83.82834585289515,
+            "error": -0.06565414710485129
+          },
+          {
+            "lap": 42,
+            "observed": 84.423,
+            "predicted": 84.12444444444445,
+            "error": -0.29855555555555213
+          },
+          {
+            "lap": 46,
+            "observed": 83.512,
+            "predicted": 84.42054303599375,
+            "error": 0.9085430359937448
+          },
+          {
+            "lap": 50,
+            "observed": 84.534,
+            "predicted": 84.71664162754304,
+            "error": 0.1826416275430347
+          }
+        ],
+        "heldout_mae_seconds": 0.4917222784094122,
+        "heldout_rmse_seconds": 0.6235064647270525,
+        "heldout_max_absolute_error_seconds": 1.2227527386541368,
+        "baseline_max_error_seconds": 0.0,
+        "baseline_tolerance_seconds": 0.001,
+        "warning": "Identity replay is exact by construction. Held-out pace error is not counterfactual validation."
+      },
+      "status": "loaded"
+    },
+    {
+      "year": 2021,
+      "round": 4,
+      "driver": 33,
+      "rival": 44,
+      "provider": "FastF1",
+      "sha256": "7b86881930de85e4ece9145452d4389addff3fc265d1e750a0f32d751a357172",
+      "audit": {
+        "provider": "FastF1",
+        "source_sha256": "7b86881930de85e4ece9145452d4389addff3fc265d1e750a0f32d751a357172",
+        "driver": "Max Verstappen",
+        "rival": "Lewis Hamilton",
+        "pit_lap": 24,
+        "window": [
+          18,
+          28
+        ],
+        "candidate_window": [
+          22,
+          26
+        ],
+        "available_checkpoints": [
+          25,
+          26,
+          27,
+          28
+        ],
+        "capabilities": {
+          "search_pit_duration": {
+            "supported": true,
+            "reasons": []
+          },
+          "search_pit_timing": {
+            "supported": true,
+            "reasons": []
+          }
+        },
+        "counts": {
+          "driver_laps": 66,
+          "rival_laps": 66,
+          "pre_clean_laps": 19,
+          "post_clean_laps": 34,
+          "heldout_laps": 14
+        },
+        "warnings": [
+          "Rival actions and historical traffic residuals stay fixed.",
+          "No stationary service-time observation; duration means hypothetical total pit-lane saving."
+        ],
+        "validation": {
+          "training": {
+            "before": {
+              "intercept": 83.09141945288755,
+              "slope": 0.017457872340425343,
+              "origin": 1,
+              "training_laps": [
+                3,
+                4,
+                5,
+                7,
+                11,
+                12,
+                14,
+                15,
+                16,
+                18,
+                19,
+                20,
+                22,
+                23
+              ],
+              "heldout": [
+                {
+                  "lap": 2,
+                  "observed": 83.561,
+                  "predicted": 83.10887732522798,
+                  "error": -0.4521226747720277
+                },
+                {
+                  "lap": 6,
+                  "observed": 83.227,
+                  "predicted": 83.17870881458968,
+                  "error": -0.048291185410320736
+                },
+                {
+                  "lap": 13,
+                  "observed": 83.009,
+                  "predicted": 83.30091392097265,
+                  "error": 0.2919139209726467
+                },
+                {
+                  "lap": 17,
+                  "observed": 83.263,
+                  "predicted": 83.37074541033435,
+                  "error": 0.10774541033434559
+                },
+                {
+                  "lap": 21,
+                  "observed": 83.46,
+                  "predicted": 83.44057689969605,
+                  "error": -0.019423100303939123
+                }
+              ]
+            },
+            "after": {
+              "intercept": 81.95435960232784,
+              "slope": 0.017694592628516168,
+              "origin": 25,
+              "training_laps": [
+                27,
+                28,
+                29,
+                31,
+                32,
+                33,
+                35,
+                36,
+                37,
+                39,
+                40,
+                41,
+                43,
+                44,
+                45,
+                47,
+                48,
+                49,
+                51,
+                52,
+                53,
+                55,
+                56,
+                57,
+                59
+              ],
+              "heldout": [
+                {
+                  "lap": 26,
+                  "observed": 81.411,
+                  "predicted": 81.97205419495636,
+                  "error": 0.5610541949563554
+                },
+                {
+                  "lap": 30,
+                  "observed": 82.621,
+                  "predicted": 82.04283256547042,
+                  "error": -0.5781674345295755
+                },
+                {
+                  "lap": 34,
+                  "observed": 81.533,
+                  "predicted": 82.11361093598448,
+                  "error": 0.5806109359844811
+                },
+                {
+                  "lap": 38,
+                  "observed": 81.727,
+                  "predicted": 82.18438930649855,
+                  "error": 0.45738930649854126
+                },
+                {
+                  "lap": 42,
+                  "observed": 82.118,
+                  "predicted": 82.25516767701262,
+                  "error": 0.1371676770126271
+                },
+                {
+                  "lap": 46,
+                  "observed": 82.473,
+                  "predicted": 82.32594604752668,
+                  "error": -0.1470539524733141
+                },
+                {
+                  "lap": 50,
+                  "observed": 82.34,
+                  "predicted": 82.39672441804075,
+                  "error": 0.05672441804074424
+                },
+                {
+                  "lap": 54,
+                  "observed": 82.529,
+                  "predicted": 82.46750278855481,
+                  "error": -0.06149721144518594
+                },
+                {
+                  "lap": 58,
+                  "observed": 82.411,
+                  "predicted": 82.53828115906887,
+                  "error": 0.12728115906887183
+                }
+              ]
+            }
+          },
+          "heldout": [
+            {
+              "lap": 2,
+              "observed": 83.561,
+              "predicted": 83.10887732522798,
+              "error": -0.4521226747720277
+            },
+            {
+              "lap": 6,
+              "observed": 83.227,
+              "predicted": 83.17870881458968,
+              "error": -0.048291185410320736
+            },
+            {
+              "lap": 13,
+              "observed": 83.009,
+              "predicted": 83.30091392097265,
+              "error": 0.2919139209726467
+            },
+            {
+              "lap": 17,
+              "observed": 83.263,
+              "predicted": 83.37074541033435,
+              "error": 0.10774541033434559
+            },
+            {
+              "lap": 21,
+              "observed": 83.46,
+              "predicted": 83.44057689969605,
+              "error": -0.019423100303939123
+            },
+            {
+              "lap": 26,
+              "observed": 81.411,
+              "predicted": 81.97205419495636,
+              "error": 0.5610541949563554
+            },
+            {
+              "lap": 30,
+              "observed": 82.621,
+              "predicted": 82.04283256547042,
+              "error": -0.5781674345295755
+            },
+            {
+              "lap": 34,
+              "observed": 81.533,
+              "predicted": 82.11361093598448,
+              "error": 0.5806109359844811
+            },
+            {
+              "lap": 38,
+              "observed": 81.727,
+              "predicted": 82.18438930649855,
+              "error": 0.45738930649854126
+            },
+            {
+              "lap": 42,
+              "observed": 82.118,
+              "predicted": 82.25516767701262,
+              "error": 0.1371676770126271
+            },
+            {
+              "lap": 46,
+              "observed": 82.473,
+              "predicted": 82.32594604752668,
+              "error": -0.1470539524733141
+            },
+            {
+              "lap": 50,
+              "observed": 82.34,
+              "predicted": 82.39672441804075,
+              "error": 0.05672441804074424
+            },
+            {
+              "lap": 54,
+              "observed": 82.529,
+              "predicted": 82.46750278855481,
+              "error": -0.06149721144518594
+            },
+            {
+              "lap": 58,
+              "observed": 82.411,
+              "predicted": 82.53828115906887,
+              "error": 0.12728115906887183
+            }
+          ],
+          "heldout_mae_seconds": 0.25903161298592686,
+          "heldout_rmse_seconds": 0.3341257616635759,
+          "heldout_max_absolute_error_seconds": 0.5806109359844811,
+          "baseline_max_error_seconds": 0.0,
+          "baseline_tolerance_seconds": 0.001,
+          "warning": "Identity replay is exact by construction. Held-out pace error is not counterfactual validation."
+        }
+      },
+      "validation": {
+        "training": {
+          "before": {
+            "intercept": 83.09141945288755,
+            "slope": 0.017457872340425343,
+            "origin": 1,
+            "training_laps": [
+              3,
+              4,
+              5,
+              7,
+              11,
+              12,
+              14,
+              15,
+              16,
+              18,
+              19,
+              20,
+              22,
+              23
+            ],
+            "heldout": [
+              {
+                "lap": 2,
+                "observed": 83.561,
+                "predicted": 83.10887732522798,
+                "error": -0.4521226747720277
+              },
+              {
+                "lap": 6,
+                "observed": 83.227,
+                "predicted": 83.17870881458968,
+                "error": -0.048291185410320736
+              },
+              {
+                "lap": 13,
+                "observed": 83.009,
+                "predicted": 83.30091392097265,
+                "error": 0.2919139209726467
+              },
+              {
+                "lap": 17,
+                "observed": 83.263,
+                "predicted": 83.37074541033435,
+                "error": 0.10774541033434559
+              },
+              {
+                "lap": 21,
+                "observed": 83.46,
+                "predicted": 83.44057689969605,
+                "error": -0.019423100303939123
+              }
+            ]
+          },
+          "after": {
+            "intercept": 81.95435960232784,
+            "slope": 0.017694592628516168,
+            "origin": 25,
+            "training_laps": [
+              27,
+              28,
+              29,
+              31,
+              32,
+              33,
+              35,
+              36,
+              37,
+              39,
+              40,
+              41,
+              43,
+              44,
+              45,
+              47,
+              48,
+              49,
+              51,
+              52,
+              53,
+              55,
+              56,
+              57,
+              59
+            ],
+            "heldout": [
+              {
+                "lap": 26,
+                "observed": 81.411,
+                "predicted": 81.97205419495636,
+                "error": 0.5610541949563554
+              },
+              {
+                "lap": 30,
+                "observed": 82.621,
+                "predicted": 82.04283256547042,
+                "error": -0.5781674345295755
+              },
+              {
+                "lap": 34,
+                "observed": 81.533,
+                "predicted": 82.11361093598448,
+                "error": 0.5806109359844811
+              },
+              {
+                "lap": 38,
+                "observed": 81.727,
+                "predicted": 82.18438930649855,
+                "error": 0.45738930649854126
+              },
+              {
+                "lap": 42,
+                "observed": 82.118,
+                "predicted": 82.25516767701262,
+                "error": 0.1371676770126271
+              },
+              {
+                "lap": 46,
+                "observed": 82.473,
+                "predicted": 82.32594604752668,
+                "error": -0.1470539524733141
+              },
+              {
+                "lap": 50,
+                "observed": 82.34,
+                "predicted": 82.39672441804075,
+                "error": 0.05672441804074424
+              },
+              {
+                "lap": 54,
+                "observed": 82.529,
+                "predicted": 82.46750278855481,
+                "error": -0.06149721144518594
+              },
+              {
+                "lap": 58,
+                "observed": 82.411,
+                "predicted": 82.53828115906887,
+                "error": 0.12728115906887183
+              }
+            ]
+          }
+        },
+        "heldout": [
+          {
+            "lap": 2,
+            "observed": 83.561,
+            "predicted": 83.10887732522798,
+            "error": -0.4521226747720277
+          },
+          {
+            "lap": 6,
+            "observed": 83.227,
+            "predicted": 83.17870881458968,
+            "error": -0.048291185410320736
+          },
+          {
+            "lap": 13,
+            "observed": 83.009,
+            "predicted": 83.30091392097265,
+            "error": 0.2919139209726467
+          },
+          {
+            "lap": 17,
+            "observed": 83.263,
+            "predicted": 83.37074541033435,
+            "error": 0.10774541033434559
+          },
+          {
+            "lap": 21,
+            "observed": 83.46,
+            "predicted": 83.44057689969605,
+            "error": -0.019423100303939123
+          },
+          {
+            "lap": 26,
+            "observed": 81.411,
+            "predicted": 81.97205419495636,
+            "error": 0.5610541949563554
+          },
+          {
+            "lap": 30,
+            "observed": 82.621,
+            "predicted": 82.04283256547042,
+            "error": -0.5781674345295755
+          },
+          {
+            "lap": 34,
+            "observed": 81.533,
+            "predicted": 82.11361093598448,
+            "error": 0.5806109359844811
+          },
+          {
+            "lap": 38,
+            "observed": 81.727,
+            "predicted": 82.18438930649855,
+            "error": 0.45738930649854126
+          },
+          {
+            "lap": 42,
+            "observed": 82.118,
+            "predicted": 82.25516767701262,
+            "error": 0.1371676770126271
+          },
+          {
+            "lap": 46,
+            "observed": 82.473,
+            "predicted": 82.32594604752668,
+            "error": -0.1470539524733141
+          },
+          {
+            "lap": 50,
+            "observed": 82.34,
+            "predicted": 82.39672441804075,
+            "error": 0.05672441804074424
+          },
+          {
+            "lap": 54,
+            "observed": 82.529,
+            "predicted": 82.46750278855481,
+            "error": -0.06149721144518594
+          },
+          {
+            "lap": 58,
+            "observed": 82.411,
+            "predicted": 82.53828115906887,
+            "error": 0.12728115906887183
+          }
+        ],
+        "heldout_mae_seconds": 0.25903161298592686,
+        "heldout_rmse_seconds": 0.3341257616635759,
+        "heldout_max_absolute_error_seconds": 0.5806109359844811,
+        "baseline_max_error_seconds": 0.0,
+        "baseline_tolerance_seconds": 0.001,
+        "warning": "Identity replay is exact by construction. Held-out pace error is not counterfactual validation."
+      },
+      "search": {
+        "status": "impossible_within_bounds",
+        "minimum_change": null,
+        "baseline_gap": 12.931,
+        "exact_duration_threshold": 12.940999999999999
+      },
+      "identity_max_error": 0.0,
+      "status": "loaded"
+    },
+    {
+      "year": 2024,
+      "round": 16,
+      "driver": 16,
+      "rival": 55,
+      "provider": "OpenF1",
+      "sha256": "0ee131cbecbaa1764cb49395d67a99f60ec03fe34496a983760aab911bb08149",
+      "audit": {
+        "provider": "OpenF1",
+        "source_sha256": "0ee131cbecbaa1764cb49395d67a99f60ec03fe34496a983760aab911bb08149",
+        "driver": "Charles LECLERC",
+        "rival": "Carlos SAINZ",
+        "pit_lap": 15,
+        "window": [
+          9,
+          19
+        ],
+        "candidate_window": [
+          13,
+          17
+        ],
+        "available_checkpoints": [
+          16,
+          17,
+          18,
+          19
+        ],
+        "capabilities": {
+          "search_pit_duration": {
+            "supported": true,
+            "reasons": []
+          },
+          "search_pit_timing": {
+            "supported": true,
+            "reasons": []
+          }
+        },
+        "counts": {
+          "driver_laps": 53,
+          "rival_laps": 53,
+          "pre_clean_laps": 13,
+          "post_clean_laps": 37,
+          "heldout_laps": 14
+        },
+        "warnings": [
+          "Rival actions and historical traffic residuals stay fixed.",
+          "No stationary service-time observation; duration means hypothetical total pit-lane saving.",
+          "OpenF1 has no FastF1 IsAccurate flag."
+        ],
+        "validation": {
+          "training": {
+            "before": {
+              "intercept": 84.61104901960785,
+              "slope": 0.027754901960784065,
+              "origin": 1,
+              "training_laps": [
+                3,
+                4,
+                5,
+                7,
+                8,
+                9,
+                11,
+                12,
+                13
+              ],
+              "heldout": [
+                {
+                  "lap": 2,
+                  "observed": 85.396,
+                  "predicted": 84.63880392156864,
+                  "error": -0.7571960784313632
+                },
+                {
+                  "lap": 6,
+                  "observed": 84.663,
+                  "predicted": 84.74982352941177,
+                  "error": 0.08682352941177385
+                },
+                {
+                  "lap": 10,
+                  "observed": 84.432,
+                  "predicted": 84.8608431372549,
+                  "error": 0.4288431372549013
+                },
+                {
+                  "lap": 14,
+                  "observed": 85.606,
+                  "predicted": 84.97186274509804,
+                  "error": -0.6341372549019582
+                }
+              ]
+            },
+            "after": {
+              "intercept": 83.74323222912354,
+              "slope": -0.005392339544513422,
+              "origin": 16,
+              "training_laps": [
+                18,
+                19,
+                20,
+                22,
+                23,
+                24,
+                26,
+                27,
+                28,
+                30,
+                31,
+                32,
+                34,
+                35,
+                36,
+                38,
+                39,
+                40,
+                42,
+                43,
+                44,
+                46,
+                47,
+                48,
+                50,
+                51,
+                52
+              ],
+              "heldout": [
+                {
+                  "lap": 17,
+                  "observed": 84.27,
+                  "predicted": 83.73783988957902,
+                  "error": -0.5321601104209748
+                },
+                {
+                  "lap": 21,
+                  "observed": 83.88,
+                  "predicted": 83.71627053140097,
+                  "error": -0.16372946859902981
+                },
+                {
+                  "lap": 25,
+                  "observed": 83.59,
+                  "predicted": 83.69470117322291,
+                  "error": 0.10470117322290662
+                },
+                {
+                  "lap": 29,
+                  "observed": 83.229,
+                  "predicted": 83.67313181504485,
+                  "error": 0.4441318150448552
+                },
+                {
+                  "lap": 33,
+                  "observed": 83.226,
+                  "predicted": 83.65156245686681,
+                  "error": 0.42556245686681393
+                },
+                {
+                  "lap": 37,
+                  "observed": 83.55,
+                  "predicted": 83.62999309868876,
+                  "error": 0.07999309868876026
+                },
+                {
+                  "lap": 41,
+                  "observed": 83.611,
+                  "predicted": 83.6084237405107,
+                  "error": -0.0025762594893024016
+                },
+                {
+                  "lap": 45,
+                  "observed": 83.731,
+                  "predicted": 83.58685438233265,
+                  "error": -0.14414561766734835
+                },
+                {
+                  "lap": 49,
+                  "observed": 83.467,
+                  "predicted": 83.56528502415459,
+                  "error": 0.09828502415459184
+                },
+                {
+                  "lap": 53,
+                  "observed": 83.268,
+                  "predicted": 83.54371566597653,
+                  "error": 0.2757156659765343
+                }
+              ]
+            }
+          },
+          "heldout": [
+            {
+              "lap": 2,
+              "observed": 85.396,
+              "predicted": 84.63880392156864,
+              "error": -0.7571960784313632
+            },
+            {
+              "lap": 6,
+              "observed": 84.663,
+              "predicted": 84.74982352941177,
+              "error": 0.08682352941177385
+            },
+            {
+              "lap": 10,
+              "observed": 84.432,
+              "predicted": 84.8608431372549,
+              "error": 0.4288431372549013
+            },
+            {
+              "lap": 14,
+              "observed": 85.606,
+              "predicted": 84.97186274509804,
+              "error": -0.6341372549019582
+            },
+            {
+              "lap": 17,
+              "observed": 84.27,
+              "predicted": 83.73783988957902,
+              "error": -0.5321601104209748
+            },
+            {
+              "lap": 21,
+              "observed": 83.88,
+              "predicted": 83.71627053140097,
+              "error": -0.16372946859902981
+            },
+            {
+              "lap": 25,
+              "observed": 83.59,
+              "predicted": 83.69470117322291,
+              "error": 0.10470117322290662
+            },
+            {
+              "lap": 29,
+              "observed": 83.229,
+              "predicted": 83.67313181504485,
+              "error": 0.4441318150448552
+            },
+            {
+              "lap": 33,
+              "observed": 83.226,
+              "predicted": 83.65156245686681,
+              "error": 0.42556245686681393
+            },
+            {
+              "lap": 37,
+              "observed": 83.55,
+              "predicted": 83.62999309868876,
+              "error": 0.07999309868876026
+            },
+            {
+              "lap": 41,
+              "observed": 83.611,
+              "predicted": 83.6084237405107,
+              "error": -0.0025762594893024016
+            },
+            {
+              "lap": 45,
+              "observed": 83.731,
+              "predicted": 83.58685438233265,
+              "error": -0.14414561766734835
+            },
+            {
+              "lap": 49,
+              "observed": 83.467,
+              "predicted": 83.56528502415459,
+              "error": 0.09828502415459184
+            },
+            {
+              "lap": 53,
+              "observed": 83.268,
+              "predicted": 83.54371566597653,
+              "error": 0.2757156659765343
+            }
+          ],
+          "heldout_mae_seconds": 0.298428620723651,
+          "heldout_rmse_seconds": 0.375984784919436,
+          "heldout_max_absolute_error_seconds": 0.7571960784313632,
+          "baseline_max_error_seconds": 0.0,
+          "baseline_tolerance_seconds": 0.001,
+          "warning": "Identity replay is exact by construction. Held-out pace error is not counterfactual validation."
+        }
+      },
+      "validation": {
+        "training": {
+          "before": {
+            "intercept": 84.61104901960785,
+            "slope": 0.027754901960784065,
+            "origin": 1,
+            "training_laps": [
+              3,
+              4,
+              5,
+              7,
+              8,
+              9,
+              11,
+              12,
+              13
+            ],
+            "heldout": [
+              {
+                "lap": 2,
+                "observed": 85.396,
+                "predicted": 84.63880392156864,
+                "error": -0.7571960784313632
+              },
+              {
+                "lap": 6,
+                "observed": 84.663,
+                "predicted": 84.74982352941177,
+                "error": 0.08682352941177385
+              },
+              {
+                "lap": 10,
+                "observed": 84.432,
+                "predicted": 84.8608431372549,
+                "error": 0.4288431372549013
+              },
+              {
+                "lap": 14,
+                "observed": 85.606,
+                "predicted": 84.97186274509804,
+                "error": -0.6341372549019582
+              }
+            ]
+          },
+          "after": {
+            "intercept": 83.74323222912354,
+            "slope": -0.005392339544513422,
+            "origin": 16,
+            "training_laps": [
+              18,
+              19,
+              20,
+              22,
+              23,
+              24,
+              26,
+              27,
+              28,
+              30,
+              31,
+              32,
+              34,
+              35,
+              36,
+              38,
+              39,
+              40,
+              42,
+              43,
+              44,
+              46,
+              47,
+              48,
+              50,
+              51,
+              52
+            ],
+            "heldout": [
+              {
+                "lap": 17,
+                "observed": 84.27,
+                "predicted": 83.73783988957902,
+                "error": -0.5321601104209748
+              },
+              {
+                "lap": 21,
+                "observed": 83.88,
+                "predicted": 83.71627053140097,
+                "error": -0.16372946859902981
+              },
+              {
+                "lap": 25,
+                "observed": 83.59,
+                "predicted": 83.69470117322291,
+                "error": 0.10470117322290662
+              },
+              {
+                "lap": 29,
+                "observed": 83.229,
+                "predicted": 83.67313181504485,
+                "error": 0.4441318150448552
+              },
+              {
+                "lap": 33,
+                "observed": 83.226,
+                "predicted": 83.65156245686681,
+                "error": 0.42556245686681393
+              },
+              {
+                "lap": 37,
+                "observed": 83.55,
+                "predicted": 83.62999309868876,
+                "error": 0.07999309868876026
+              },
+              {
+                "lap": 41,
+                "observed": 83.611,
+                "predicted": 83.6084237405107,
+                "error": -0.0025762594893024016
+              },
+              {
+                "lap": 45,
+                "observed": 83.731,
+                "predicted": 83.58685438233265,
+                "error": -0.14414561766734835
+              },
+              {
+                "lap": 49,
+                "observed": 83.467,
+                "predicted": 83.56528502415459,
+                "error": 0.09828502415459184
+              },
+              {
+                "lap": 53,
+                "observed": 83.268,
+                "predicted": 83.54371566597653,
+                "error": 0.2757156659765343
+              }
+            ]
+          }
+        },
+        "heldout": [
+          {
+            "lap": 2,
+            "observed": 85.396,
+            "predicted": 84.63880392156864,
+            "error": -0.7571960784313632
+          },
+          {
+            "lap": 6,
+            "observed": 84.663,
+            "predicted": 84.74982352941177,
+            "error": 0.08682352941177385
+          },
+          {
+            "lap": 10,
+            "observed": 84.432,
+            "predicted": 84.8608431372549,
+            "error": 0.4288431372549013
+          },
+          {
+            "lap": 14,
+            "observed": 85.606,
+            "predicted": 84.97186274509804,
+            "error": -0.6341372549019582
+          },
+          {
+            "lap": 17,
+            "observed": 84.27,
+            "predicted": 83.73783988957902,
+            "error": -0.5321601104209748
+          },
+          {
+            "lap": 21,
+            "observed": 83.88,
+            "predicted": 83.71627053140097,
+            "error": -0.16372946859902981
+          },
+          {
+            "lap": 25,
+            "observed": 83.59,
+            "predicted": 83.69470117322291,
+            "error": 0.10470117322290662
+          },
+          {
+            "lap": 29,
+            "observed": 83.229,
+            "predicted": 83.67313181504485,
+            "error": 0.4441318150448552
+          },
+          {
+            "lap": 33,
+            "observed": 83.226,
+            "predicted": 83.65156245686681,
+            "error": 0.42556245686681393
+          },
+          {
+            "lap": 37,
+            "observed": 83.55,
+            "predicted": 83.62999309868876,
+            "error": 0.07999309868876026
+          },
+          {
+            "lap": 41,
+            "observed": 83.611,
+            "predicted": 83.6084237405107,
+            "error": -0.0025762594893024016
+          },
+          {
+            "lap": 45,
+            "observed": 83.731,
+            "predicted": 83.58685438233265,
+            "error": -0.14414561766734835
+          },
+          {
+            "lap": 49,
+            "observed": 83.467,
+            "predicted": 83.56528502415459,
+            "error": 0.09828502415459184
+          },
+          {
+            "lap": 53,
+            "observed": 83.268,
+            "predicted": 83.54371566597653,
+            "error": 0.2757156659765343
+          }
+        ],
+        "heldout_mae_seconds": 0.298428620723651,
+        "heldout_rmse_seconds": 0.375984784919436,
+        "heldout_max_absolute_error_seconds": 0.7571960784313632,
+        "baseline_max_error_seconds": 0.0,
+        "baseline_tolerance_seconds": 0.001,
+        "warning": "Identity replay is exact by construction. Held-out pace error is not counterfactual validation."
+      },
+      "search": {
+        "status": "impossible_within_bounds",
+        "minimum_change": null,
+        "baseline_gap": 11.654,
+        "exact_duration_threshold": 11.664
+      },
+      "identity_max_error": 0.0,
+      "status": "loaded"
+    }
+  ]
+}

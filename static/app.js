@@ -94,7 +94,8 @@ function updateExploration(rows,sensitivity){
   $('outcome-state').textContent=pass?'OBJECTIVE MET IN THIS MODEL':'OBJECTIVE NOT MET';
   $('outcome-copy').textContent=`${last.modeled_gap<0?`${driverName()} crosses earlier`:`${driverName()} crosses later`} by ${Math.abs(last.modeled_gap).toFixed(3)} s at this checkpoint. Required lead: ${state.objective.margin.toFixed(2)} s. This is a conditional modeled outcome.`;
   const percent=Math.round(sensitivity.scenario_success_fraction*100);$('success').textContent=`${percent}%`;$('success-bar').style.width=percent+'%';
-  let grid='<div>NET SLOPE ×</div><div>Hard −0.5 s/lap</div><div>Fitted pace</div><div>Hard +0.5 s/lap</div>';
+  const compound=safe(state.data.compounds?.[1]||'Post-stop');
+  let grid=`<div>NET SLOPE ×</div><div>${compound} −0.5 s/lap</div><div>Fitted pace</div><div>${compound} +0.5 s/lap</div>`;
   for(const d of [.5,1,1.5]){grid+=`<div class="row-label">${d.toFixed(1)}× degradation</div>`;for(const p of [-.5,0,.5]){const r=sensitivity.scenarios.find(s=>s.degradation===d&&s.compound_offset===p);grid+=`<div class="${r.achieves?'pass':'fail'}" title="${r.achieves?'Meets':'Does not meet'} the required modeled lead">${signed(r.gap)} s ${r.achieves?'✓':'·'}</div>`;}}
   $('sensitivity-grid').innerHTML=grid;
   $('observation-rows').innerHTML=rows.map(r=>{const o=state.data.observations.find(s=>s.lap===r.lap);return `<tr><td>${r.lap}</td><td>${o.leclerc.toFixed(3)}</td><td>${o.sainz.toFixed(3)}</td><td>${signed(r.observed_gap)}</td><td>${signed(r.modeled_gap)}</td></tr>`;}).join('');

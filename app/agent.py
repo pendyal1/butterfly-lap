@@ -115,8 +115,8 @@ def describe(obj):
 
 
 CAVEATS = {
-    'rival_reaction': 'A different Ferrari strategy could change Sainz’s decisions. Rival reactions are held fixed here.',
-    'traffic': 'An altered stop may put Leclerc in different traffic or change DRS access. Those interactions are absent.',
+    'rival_reaction': 'A different strategy could change the rival’s decisions. Rival reactions are held fixed here.',
+    'traffic': 'An altered stop may put the selected driver in different traffic or change DRS access. Those interactions are absent.',
     'warmup': 'Tyre warm-up, in-lap pace and out-lap residuals may change when a stop moves.',
     'net_degradation': 'The fitted slopes mix tyre age, fuel burn and traffic. They do not identify pure tyre degradation.',
     'threshold_fragility': 'The minimum is close to the order boundary. Small unmodeled timing errors can reverse the result.',

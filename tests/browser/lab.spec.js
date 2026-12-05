@@ -62,7 +62,7 @@ test('season, race, driver pair and stop load a different real Python context',a
   await page.getByLabel('Driver to change',{exact:true}).selectOption('5');await page.getByLabel('Rival driver',{exact:true}).selectOption('44');
   await page.locator('#inspect-case').click();await expect(page.locator('#data-status')).toContainText('Data checked. Preview');
   await expect(page.locator('#minimum')).toHaveText('0.535');await expect(page.locator('#card-pair')).toContainText('Driver A relative to Driver B');
-  await expect(page.locator('#data-report')).toContainText('Pit timing · available');
+  await expect(page.locator('#data-report')).toContainText('Pit timing · available');await expect(page.locator('#sensitivity-grid')).toContainText('MEDIUM');await expect(page.locator('#critic-list')).not.toContainText('Leclerc');await expect(page.locator('#critic-list')).not.toContainText('Sainz');
   const saved=await page.request.post('/api/case',{data:{year:2018,round:2,driver:5,rival:44,pit_lap:17}});const view=(await saved.json()).dataset;
   await page.route('**/api/interpret',route=>route.fulfill({json:{supported:true,objective:{...view.default_objective,tool:'search_pit_timing'},data_audit:view.audit,interpretation:'Inspected the selected race. Search neighboring pit laps.'}}));
   await page.locator('#objective').fill('Find the smallest pit-lap change for Driver A.');await page.locator('#interpret').click();

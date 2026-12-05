@@ -97,12 +97,17 @@ The search checks every supported integer pit lap, minimizes absolute change fro
 
 ## Validation
 
+The [cross-season pipeline report](docs/pipeline-validation.json) records real ingestion for 2018 Monza (F1Archive), 2021 Spain (FastF1), and 2024 Monza (OpenF1). The tested 2018 Hamilton/Vettel stop is blocked by source-reported flags/rain; 2021 and 2024 support both tools, with held-out pace MAE **0.259 s** and **0.298 s** respectively. Availability is checked per selected stop; these are not blanket accuracy claims for a season.
+
+The production acceptance also loaded 2021 Spain through F1Archive and checked Hamilton relative to Verstappen: first stop lap 28, checkpoint lap 32, observed gap **+1.658 s**, minimum saving about **1.669 s**, and held-out pace MAE **0.241 s**. The actual Gemini planner completed `inspect_available_data` before selecting that search. Provider-specific observations and fitting splits can produce different errors and are exposed in the report.
+
+
 Run `python scripts/validate.py` to execute the tests and regenerate the published report.
 
 | Check | Result |
 | --- | --- |
 | Model and API suite | **62 tests** (57 deterministic/API tests, 3 SDK planner tests, 2 Flask adapter tests; dependency-specific tests skip when dependencies are absent) |
-| Automated desktop / mobile browser suite | **10 tests passed**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/46561139755) |
+| Automated desktop / mobile browser suite | **14 tests passed**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/47559138367) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
 | Pit-timing fixture | Independent medium/hard delta arithmetic agrees to 0.00001 s |
