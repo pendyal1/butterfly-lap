@@ -74,6 +74,7 @@ class ModelingTests(unittest.TestCase):
                 self.assertLess(fold['train_max_crossing'],fold['test_min_start'])
             a={x['lap'] for x in candidate['selection_predictions']};b={x['lap'] for x in candidate['test_predictions']}
             self.assertFalse(a&b)
+            if a and b:self.assertLess(max(a),min(b))
 
     def test_contextual_model_can_beat_simple_model_on_unseen_laps(self):
         case,_=self.context();report=backtest_pace_models(case['id'])

@@ -136,18 +136,28 @@ def metrics(errors):
 
 def build_folds(rows,case):
     folds=[]
-    for stint in sorted({r.get('stint') for r in rows if r['driver']==case['driver_info']['number'] and r.get('stint') is not None}):
-        target=sorted([r for r in rows if r['driver']==case['driver_info']['number'] and r.get('stint')==stint],key=lambda r:r['lap'])
-        if not target or target[0]['compound'] not in {case['laps'][case['driver_info']['number']][case['pit']]['compound'],case['laps'][case['driver_info']['number']][case['pit']+1]['compound']}:
-            continue
+    d=case['driver_info']['number'];p=case['pit']
+    compounds={case['laps'][d][p]['compound'],case['laps'][d][p+1]['compound']}
+    target_all=sorted([r for r in rows if r['driver']==d and r['compound'] in compounds and r.get('stint') is not None],key=lambda r:r['lap'])
+    if len(target_all)<15:return folds
+    # A single final temporal holdout for the race. Later-stint selection laps
+    # must never influence a model evaluated on an earlier-stint "test" block.
+    final_start=target_all[int(len(target_all)*.8)]['lap']
+    blocks=[]
+    for stint in sorted({r['stint'] for r in target_all}):
+        target=[r for r in target_all if r['stint']==stint]
         if len(target)<10:continue
         a,b=max(5,int(len(target)*.6)),max(7,int(len(target)*.8))
         if b>=len(target)-1:continue
-        for role,tests in [('selection',target[a:b]),('test',target[b:])]:
+        blocks.append(('selection',stint,[r for r in target[a:b] if r['lap']<final_start]))
+    for stint in sorted({r['stint'] for r in target_all if r['lap']>=final_start}):
+        blocks.append(('test',stint,[r for r in target_all if r['stint']==stint and r['lap']>=final_start]))
+    for role,stint,tests in blocks:
+        if tests:
             cutoff=min(r['lap'] for r in tests)-1  # one whole lap embargo
             first_start=min(r['start'] for r in tests)
             training=[r for r in rows if r['lap']<cutoff and r['crossing']<first_start]
-            if len([r for r in training if r['driver']==target[0]['driver'] and r.get('stint')==stint])>=4:
+            if len([r for r in training if r['driver']==d and r.get('stint')==stint])>=4:
                 folds.append({'role':role,'stint':stint,'cutoff':cutoff,'train':training,'test':tests})
     return folds
 

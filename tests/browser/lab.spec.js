@@ -94,7 +94,7 @@ test('regression comparison, chronological backtests and selected-model slider',
   await expect(page.locator('#model-features')).toContainText('track_temp');
   await expect(page.locator('#progress-events')).toContainText('time-ordered selection');
   const summary=page.locator('.model-details summary');await summary.focus();await summary.press('Enter');
-  await expect(page.locator('#pace-chart')).toBeVisible();await expect(page.locator('#model-folds tr')).toHaveCount(4);
+  await expect(page.locator('#pace-chart')).toBeVisible();await expect(page.locator('#model-folds tr')).toHaveCount(3);
   await expect(page.locator('#model-interval')).toContainText('final-test coverage');
   await expect(page.locator('#model-validation-scope')).toContainText('No held-out-race');
   const slider=page.getByRole('slider',{name:'Modeled pit lap',exact:true});await slider.press('Home');
