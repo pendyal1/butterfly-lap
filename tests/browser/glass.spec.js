@@ -1,4 +1,6 @@
 const {test,expect}=require('@playwright/test');
+const {decodePng,frameDifference}=require('./png-metrics');
+const fs=require('node:fs');
 
 test.beforeEach(async({page})=>{
   await page.route('**/api/catalog?year=*',route=>route.fulfill({json:{year:2024,races:[]}}));
@@ -14,7 +16,7 @@ test('glass surfaces reveal the gradient and both PNG logos have clear margins',
       return {alpha:Number(s.backgroundColor.match(/[\d.]+/g)[3]),blur:s.backdropFilter||s.webkitBackdropFilter,
         highlight:s.backgroundImage,shadow:s.boxShadow,hidden:layer.getAttribute('aria-hidden'),pointer:getComputedStyle(layer).pointerEvents};
     });
-    expect(glass.alpha).toBeGreaterThan(.4);expect(glass.alpha).toBeLessThan(.9);
+    expect(glass.alpha).toBeGreaterThan(.15);expect(glass.alpha).toBeLessThan(.45);
     expect(glass.blur).toContain('blur(');expect(glass.highlight).toContain('linear-gradient');expect(glass.shadow).toContain('inset');
     expect(glass.hidden).toBe('true');expect(glass.pointer).toBe('none');
     const logo=page.locator(`.header .logo-${theme}`);
@@ -35,6 +37,28 @@ test('glass surfaces reveal the gradient and both PNG logos have clear margins',
     expect(alpha.clear).toBeGreaterThan(.65);expect(alpha.ink).toBeGreaterThan(50000);expect(alpha.marginInk).toBe(0);
     expect(alpha.red).toBeGreaterThan(20000);expect(alpha.handwriting).toBeGreaterThan(20000);
   }
+});
+
+test('moving light is visibly different within 1.25 seconds, including through the tiles',async({page},info)=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.evaluate(()=>document.fonts.ready);
+  fs.mkdirSync('artifacts/screenshots',{recursive:true});
+  const results={};
+  for(const theme of ['dark','light']){
+    if(theme==='light')await page.locator('#theme-toggle').click();
+    const hero=await page.locator('.hero').boundingBox(),tile=await page.locator('.selection-panel').boundingBox();
+    const before=decodePng(await page.screenshot({path:`artifacts/screenshots/motion-${theme}-${info.project.name}-0.png`,scale:'css'}));
+    await page.waitForTimeout(1250);
+    const after=decodePng(await page.screenshot({path:`artifacts/screenshots/motion-${theme}-${info.project.name}-1.png`,scale:'css'}));
+    const background=frameDifference(before,after,hero),glass=frameDifference(before,after,tile);
+    results[theme]={background,glass};
+    expect(background.mean,`${theme} visible background color change`).toBeGreaterThan(3);
+    expect(background.changedFraction,`${theme} moving background area`).toBeGreaterThan(.25);
+    expect(glass.mean,`${theme} moving color through glass`).toBeGreaterThan(1.2);
+    expect(glass.changedFraction,`${theme} translucent tile area`).toBeGreaterThan(.15);
+  }
+  fs.writeFileSync(`artifacts/screenshots/motion-metrics-${info.project.name}.json`,JSON.stringify(results,null,2));
 });
 
 test('background motion pauses, persists and respects a changing reduced-motion preference',async({page})=>{

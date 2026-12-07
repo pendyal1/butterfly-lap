@@ -14,7 +14,7 @@
   "interface_reference_author": "Outcrowd",
   "glass_reference": "https://dribbble.com/shots/26303883-IOS-Liquid-glass-effect",
   "glass_reference_author": "Roohi Koohi",
-  "glass_scope": "Owner-requested translucent tiles, refractive edge highlights and slowly moving CSS gradient layers; original implementation, no reference artwork shipped. Motion can be paused and respects reduced-motion preferences.",
+  "glass_scope": "Owner-requested clear glass tiles with illuminated double edges, 16 px backdrop blur and distinct CSS light pools crossing the viewport on 12/16-second paths. Motion can be paused, its state is labeled, and reduced-motion preferences are respected. Original implementation; no reference artwork shipped.",
   "interface_scope": "Owner-approved mockup adapted to the existing analytical workflow, with real source geometry and no invented race scenery.",
   "ownership": "F1 logo and related marks belong to their respective owners. Independent fan project; no affiliation with Formula 1 or the FIA.",
   "legacy": "The original butterfly-lap service, repository and internal data identifiers are retained. Previous brand SVGs are unused historical assets."

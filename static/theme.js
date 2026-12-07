@@ -29,6 +29,8 @@
     button.setAttribute('aria-pressed', String(paused));
     button.title = label;
     button.disabled = reducedMotion.matches;
+    const caption = button.querySelector('.motion-caption');
+    if (caption) caption.textContent = reducedMotion.matches ? 'Motion off' : paused ? 'Motion paused' : 'Motion on';
   }
   apply(theme, false);
   applyMotion();

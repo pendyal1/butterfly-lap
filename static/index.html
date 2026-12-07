@@ -14,7 +14,14 @@
 <header class="header wrap">
   <a class="brand" href="/" aria-label="What if? home"><img class="logo-dark" src="/assets/what-if-dark.png" width="2172" height="724" alt="What if?" fetchpriority="high"><img class="logo-light" src="/assets/what-if-light.png" width="2172" height="724" alt="What if?"></a>
   <nav aria-label="Main navigation"><a class="nav-active" href="#lab">Race lab</a><button id="trace-button">Search trace</button><button id="method-button">Model &amp; evidence</button></nav>
-  <div class="header-actions"><button id="motion-toggle" class="icon-button" aria-label="Pause background motion" aria-pressed="false" title="Pause background motion"><svg class="pause-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><svg class="play-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 5 10 7-10 7Z"/></svg></button><button id="theme-toggle" class="icon-button" aria-label="Switch to light mode" aria-pressed="false"><svg class="sun-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="moon-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg></button><button id="export-evidence" class="export-button" disabled>Export evidence</button></div>
+  <div class="header-actions">
+    <button id="motion-toggle" class="icon-button motion-button" aria-label="Pause background motion" aria-pressed="false" title="Pause background motion">
+      <svg class="pause-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+      <svg class="play-icon" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 5 10 7-10 7Z"/></svg><span class="motion-caption" aria-hidden="true">Motion on</span>
+    </button>
+    <button id="theme-toggle" class="icon-button" aria-label="Switch to light mode" aria-pressed="false"><svg class="sun-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg><svg class="moon-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 15.3A8.5 8.5 0 0 1 8.7 4a8.5 8.5 0 1 0 11.3 11.3Z"/></svg></button>
+    <button id="export-evidence" class="export-button" disabled>Export evidence</button>
+  </div>
 </header>
 <main class="dashboard wrap">
 <section class="hero">
