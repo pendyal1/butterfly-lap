@@ -8,6 +8,8 @@ iF-1? turns a narrow F1 “what if” into a bounded, inspectable experiment. A 
 
 The name combines a lowercase i, Formula 1’s official F1 artwork and a question mark. The vector is sourced from Formula 1’s own site, with its geometry and proportions preserved; the surrounding characters are separate. [Brand provenance](data/brand.json) records the source. This independent fan project retains its original `butterfly-lap` repository, service URL and internal data identifiers for reproducibility.
 
+The surrounding i and ? are custom angular vector lettering with the mark’s forward slant and red fill. Russo One carries headings, Orbitron emphasizes timing values, and Titillium Web keeps controls, chart labels and evidence readable. The original font files are bundled locally with their SIL OFL licenses, so the site makes no runtime Google Fonts request. [Font provenance and checksums](data/fonts.json) identify every file.
+
 The frozen regression benchmark is: **Charles Leclerc relative to Carlos Sainz at Monza in 2023**, around their medium-to-hard pit stops. The app compares common lap crossings, not an exact pit-exit coordinate or an alternate finishing order.
 
 ## Historical race pipeline · 2018 onward
@@ -140,8 +142,8 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 | Check | Result |
 | --- | --- |
-| Model and API suite | **91 tests** (including regression fixtures, leakage checks, specialist tool orchestration and Flask adapters; dependency-specific tests skip when dependencies are absent) |
-| Automated desktop / mobile browser suite | **32 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/47732401001) |
+| Model and API suite | **93 tests** (including regression fixtures, leakage checks, specialist tool orchestration, Flask adapters and binary font delivery; dependency-specific tests skip when dependencies are absent) |
+| Automated desktop / mobile browser suite | **34 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/47735499657) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
 | Pit-timing fixture | Independent medium/hard delta arithmetic agrees to 0.00001 s |
@@ -155,7 +157,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 Held-out laps are 16–18, 22–24 and 35–37; none are used in fitting. The identity baseline is exact by construction and **does not independently validate counterfactual accuracy**. The richer model's held-out error is material relative to the gap being analyzed. This is a retrospective analysis with off-window training data, not a real-time prediction system.
 
-The browser suite now has 32 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Brand acceptance also verifies image loading, metadata, export filenames, focus return, unavailable-agent feedback and 44 px targets without document overflow at 320, 390 and 1440 px. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
+The browser suite now has 34 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Brand acceptance also verifies actual local font loading and type roles, angular vector glyphs, image loading, metadata, export filenames, focus return, unavailable-agent feedback and 44 px targets without document overflow at 320, 390 and 1440 px after fonts load. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
 
 ### Robustness assumptions
 
