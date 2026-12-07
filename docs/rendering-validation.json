@@ -62,8 +62,8 @@
     }
   },
   "scope": "Geometry/material checks. Browser screenshots separately inspect visual appearance; approximate source positions are not spatial ground truth.",
-  "checked_at": "2026-12-05",
-  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47574407709",
-  "browser_tests": 26,
+  "checked_at": "2026-12-06",
+  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47732401001",
+  "browser_tests": 32,
   "python_tests": 91
 }

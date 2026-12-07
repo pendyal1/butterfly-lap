@@ -141,7 +141,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 | Check | Result |
 | --- | --- |
 | Model and API suite | **91 tests** (including regression fixtures, leakage checks, specialist tool orchestration and Flask adapters; dependency-specific tests skip when dependencies are absent) |
-| Automated desktop / mobile browser suite | **26 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/workflows/ci.yml) |
+| Automated desktop / mobile browser suite | **32 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/47732401001) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
 | Pit-timing fixture | Independent medium/hard delta arithmetic agrees to 0.00001 s |
@@ -155,7 +155,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 Held-out laps are 16–18, 22–24 and 35–37; none are used in fitting. The identity baseline is exact by construction and **does not independently validate counterfactual accuracy**. The richer model's held-out error is material relative to the gap being analyzed. This is a retrospective analysis with off-window training data, not a real-time prediction system.
 
-The browser suite now has 26 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
+The browser suite now has 32 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Brand acceptance also verifies image loading, metadata, export filenames, focus return, unavailable-agent feedback and 44 px targets without document overflow at 320, 390 and 1440 px. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
 
 ### Robustness assumptions
 
@@ -182,7 +182,7 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 gcloud auth application-default login
-export GOOGLE_CLOUD_PROJECT=ieor-4570-f26-ap4839
+export GOOGLE_CLOUD_PROJECT=YOUR_GCP_PROJECT
 export GOOGLE_CLOUD_LOCATION=global
 export GEMINI_MODEL=gemini-3.8-flash
 npm ci
@@ -202,16 +202,16 @@ npm run test:browser
 
 ## Deployment and operating limits
 
-The live service is **`butterfly-lap`** in **`ieor-4570-f26-ap4839`**, region **`us-east1`**. It has request-based billing, 0 minimum instances, 2 maximum instances, 1 CPU, 512 MiB memory, concurrency 8 and a 90 s request timeout. The initial release used the Cloud console's HTTP-function editor. `scripts/package_function.py` embeds an immutable, checksummed snapshot of the same source into that editor's two-file format. It expands under the instance's temporary directory; no source is downloaded at runtime. The inline deployment retrieves only the immutable 4.4 MB display-car asset from a fixed GitHub commit and verifies its SHA-256 digest. Docker deployments serve that same asset from the image.
+The live service is **`butterfly-lap`**, region **`us-east1`**. It has request-based billing, 0 minimum instances, 2 maximum instances, 1 CPU, 512 MiB memory, concurrency 8 and a 90 s request timeout. Substitute your project and account for the placeholders below. The initial release used the Cloud console's HTTP-function editor. `scripts/package_function.py` embeds an immutable, checksummed snapshot of the same source into that editor's two-file format. It expands under the instance's temporary directory; no source is downloaded at runtime. The inline deployment retrieves only the immutable 4.4 MB display-car asset from a fixed GitHub commit and verifies its SHA-256 digest. Docker deployments serve that same asset from the image.
 
 For the normal Docker-based source deployment:
 
 ```bash
 gcloud run deploy butterfly-lap --source . \
-  --project ieor-4570-f26-ap4839 --region us-east1 \
-  --account ap4839@columbia.edu \
+  --project YOUR_GCP_PROJECT --region us-east1 \
+  --account YOUR_GCP_ACCOUNT \
   --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 \
-  --set-env-vars GOOGLE_CLOUD_PROJECT=ieor-4570-f26-ap4839,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash
+  --set-env-vars GOOGLE_CLOUD_PROJECT=YOUR_GCP_PROJECT,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash
 ```
 
 Public invocation uses a **service-scoped `roles/run.invoker` binding for `allUsers`**. The organization's Invoker IAM check remains enabled. No organization policy or billing configuration was changed. The runtime uses the project's pre-existing default compute identity and its existing permissions; no broad new project-level role was granted.
@@ -226,15 +226,15 @@ The maximum output budgets across coordinator, modeling specialist and critic to
 
 For the three numerical walkthroughs below, click **Open validated demo** first (or open `/?demo=1`). To demonstrate the race replay first, select **2024 → Italian Grand Prix → Charles Leclerc → lap 15**, keep the suggested Norris comparison, and try Follow driver, pit entry/exit and the clock slider. The checked snapshot gives a +1.127 s lap-19 baseline gap and a 1.138 s duration threshold. Interpret the prefilled objective and run the agent to reproduce it. Source snapshots can differ and are identified in the report.
 
-**1. The fraction-of-a-second threshold — about 75 seconds**
+**1. The fraction-of-a-second threshold (about 75 seconds)**
 
 Enter: `How much shorter would Leclerc’s pit-lane time need to be to cross ahead of Sainz by the end of lap 24?` Click **Interpret objective**, review the plan, then **Run agent’s search & critic**. The minimum displays about **0.729 s shorter**. Press Home on the slider: the original **+0.718 s** gap returns. Press End: the modeled gap becomes **−1.282 s**. Snap back to the minimum and show why its uncertainty result is fragile.
 
-**2. Move a lap, challenge the tyres — about 90 seconds**
+**2. Move a lap, challenge the tyres (about 90 seconds)**
 
 Enter: `Within laps 18–22, what is the smallest change to Leclerc’s pit lap that puts him ahead of Sainz at the end of lap 24?` Interpret and run. The exhaustive search selects **lap 19**, one lap earlier, with a modeled **−0.589 s** checkpoint gap. Move the slider to lap 20 to reproduce history. Return to lap 19 and inspect the grid: the low-degradation, slower-hard-tyre combination changes the sign. Open the validation dialog to show the **0.333 s held-out MAE**.
 
-**3. Respect the boundary — about 60 seconds**
+**3. Respect the boundary (about 60 seconds)**
 
 Enter: `Find the smallest pit-lane time saving for Leclerc to cross at least 5 seconds ahead of Sainz at the end of lap 24, with at most 2 seconds saved.` Interpret and run. The answer is **None in bounds**. Then enter `Make Hamilton win the 2021 Abu Dhabi Grand Prix by changing the weather.` Interpretation rejects the unsupported race, driver and intervention. No invented result appears.
 
