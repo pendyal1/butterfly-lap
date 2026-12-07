@@ -20,7 +20,13 @@ test('theme choice swaps the approved PNGs, persists and keeps the numerical sta
   await page.reload();await expect(page.locator('#minimum')).toHaveText('0.729');
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
   await page.evaluate(()=>document.fonts.ready);
+  await expect(page.locator('#minimum')).toBeVisible();
+  const metric=await page.locator('#minimum').boundingBox(),panel=await page.locator('.result-panel').boundingBox();
+  expect(metric.x).toBeGreaterThanOrEqual(panel.x);expect(metric.y).toBeGreaterThanOrEqual(panel.y);
+  expect(metric.y+metric.height).toBeLessThanOrEqual(panel.y+panel.height);
+  expect(await page.locator('#minimum').evaluate(e=>getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
   fs.mkdirSync('artifacts/screenshots',{recursive:true});
+  await page.locator('.result-panel').screenshot({path:`artifacts/screenshots/light-result-${info.project.name}.png`});
   await page.screenshot({path:`artifacts/screenshots/light-${info.project.name}.png`,fullPage:true});
   await page.getByRole('button',{name:'Switch to dark mode',exact:true}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
@@ -48,6 +54,11 @@ test('both themes retain targets, contrast, chart meaning and narrow layouts',as
       expect(measured.scroll,`${theme} ${width}`).toBeLessThanOrEqual(measured.width+1);expect(measured.small,`${theme} ${width}`).toEqual([]);
       expect(measured.mutedContrast).toBeGreaterThanOrEqual(4.5);expect(measured.resultContrast).toBeGreaterThanOrEqual(4.5);
       expect(measured.chartColor).not.toBe('rgb(255, 255, 255)');
+      if(width===1440){
+        const result=await page.locator('.result-panel').boundingBox(),robust=await page.locator('.robust-panel').boundingBox();
+        expect(Math.abs(result.y-robust.y),`${theme}: result and robustness share a row`).toBeLessThan(2);
+        expect(robust.x).toBeGreaterThan(result.x+result.width);
+      }
     }
   }
 });
