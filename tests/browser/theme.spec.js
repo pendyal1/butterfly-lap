@@ -42,13 +42,18 @@ test('both themes retain targets, contrast, chart meaning and narrow layouts',as
       await page.setViewportSize({width,height:900});
       const measured=await page.evaluate(()=>{
         const visible=[...document.querySelectorAll('a[href],button,summary,select,input[type=range]')].filter(e=>e.checkVisibility()&&e.getBoundingClientRect().width>0);
-        const channels=c=>c.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
+        const rgba=c=>{const v=c.startsWith('#')?c.slice(1).match(/../g).map(x=>parseInt(x,16)):c.match(/[\d.]+/g).map(Number);return [v[0],v[1],v[2],v[3]===undefined?1:c.startsWith('#')?v[3]/255:v[3]];};
+        const over=(fg,bg)=>{const a=fg[3];return [...fg.slice(0,3).map((v,i)=>a*v+(1-a)*bg[i]),1];};
+        const channels=c=>c.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});
         const luminance=c=>{const [r,g,b]=channels(c);return .2126*r+.7152*g+.0722*b;};
         const ratio=(fg,bg)=>{const a=luminance(fg),b=luminance(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);};
-        const muted=getComputedStyle(document.querySelector('.hero-description')),body=getComputedStyle(document.body),result=getComputedStyle(document.querySelector('.result-panel'));
+        const muted=getComputedStyle(document.querySelector('.hero-description')),body=getComputedStyle(document.body),result=getComputedStyle(document.querySelector('.result-panel')),root=getComputedStyle(document.documentElement);
+        const base=rgba(body.backgroundColor),brightest=['--ambient-blue','--ambient-teal','--ambient-warm'].reduce((bg,key)=>over(rgba(root.getPropertyValue(key).trim()),bg),base);
+        const backgrounds=[base,brightest];
         return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
           small:visible.filter(e=>{const b=e.getBoundingClientRect();return b.width<43.9||b.height<43.9;}).map(e=>e.id||e.textContent.trim().slice(0,30)),
-          mutedContrast:ratio(muted.color,body.backgroundColor),resultContrast:ratio(result.color,result.backgroundColor),
+          mutedContrast:Math.min(...backgrounds.map(bg=>ratio(rgba(muted.color),bg))),
+          resultContrast:Math.min(...backgrounds.map(bg=>ratio(rgba(result.color),over([255,255,255,16/255],over(rgba(result.backgroundColor),bg))))),
           chartColor:getComputedStyle(document.querySelector('#gap-chart path[stroke="#c5f96a"]')).stroke};
       });
       expect(measured.scroll,`${theme} ${width}`).toBeLessThanOrEqual(measured.width+1);expect(measured.small,`${theme} ${width}`).toEqual([]);

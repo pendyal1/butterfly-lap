@@ -3,7 +3,7 @@
   "composition": "Handwritten What and question mark, red F1-inspired if with matching diagonal strokes",
   "approved_on": "2026-12-07",
   "wordmarks": {
-    "dark": {"path": "static/assets/what-if-dark.png", "sha256": "d2790b9456a9401f05af1c9330df3d676f12555f1710b2392f0fdeacea24b3f6", "description": "Owner-approved white handwriting and red if on charcoal"},
+    "dark": {"path": "static/assets/what-if-dark.png", "sha256": "443edd8c99f33b42f355896c65a287a0b8087f826eeb69c358875001aab127d3", "description": "Transparent PNG: white handwriting and red if. Background removed with image generation at the owner's request."},
     "light": {"path": "static/assets/what-if-light.png", "sha256": "919e5b04673302131a98d22232f5d8c290d9f5e057b42d0f7842772c4409fce1", "description": "Owner-approved black handwriting and red if, transparent PNG"}
   },
   "creation": "Generated and refined with image generation under the owner's direction. Original PNG pixels retained.",
@@ -12,6 +12,9 @@
   "favicon_f_source": "F component of the previously sourced official F1 vector. Numeral 1 and registered symbol excluded.",
   "interface_reference": "https://dribbble.com/shots/26847991-Investment-Dashboard",
   "interface_reference_author": "Outcrowd",
+  "glass_reference": "https://dribbble.com/shots/26303883-IOS-Liquid-glass-effect",
+  "glass_reference_author": "Roohi Koohi",
+  "glass_scope": "Owner-requested translucent tiles, refractive edge highlights and slowly moving CSS gradient layers; original implementation, no reference artwork shipped. Motion can be paused and respects reduced-motion preferences.",
   "interface_scope": "Owner-approved mockup adapted to the existing analytical workflow, with real source geometry and no invented race scenery.",
   "ownership": "F1 logo and related marks belong to their respective owners. Independent fan project; no affiliation with Formula 1 or the FIA.",
   "legacy": "The original butterfly-lap service, repository and internal data identifiers are retained. Previous brand SVGs are unused historical assets."
