@@ -7,15 +7,15 @@ test.beforeEach(async({page})=>{
 
 test('brand artwork loads and authored copy uses the approved identity',async({page})=>{
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
-  await expect(page).toHaveTitle('iF-1? | Find the smallest change');
-  const home=page.getByRole('link',{name:'iF-1? home',exact:true});await expect(home).toBeVisible();
-  await expect(home.locator('img')).toHaveAttribute('alt','iF-1?');
-  await expect.poll(()=>home.locator('img').evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
+  await expect(page).toHaveTitle('What if? | Find the smallest change');
+  const home=page.getByRole('link',{name:'What if? home',exact:true});await expect(home).toBeVisible();
+  await expect(home.locator('img:visible')).toHaveAttribute('alt','What if?');
+  await expect.poll(()=>home.locator('img:visible').evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
   expect(await page.locator('body').innerText()).not.toContain('BUTTERFLY');
   expect(await page.locator('body').innerText()).not.toContain('—');
   await expect(page.locator('.button-spark,.critic-mark')).toHaveCount(0);
   await expect(page.locator('.objective-panel')).not.toContainText('GEMINI + PYTHON');
-  const icon=await page.request.get('/mark.svg');expect(icon.ok()).toBe(true);expect(await icon.text()).toContain('viewBox="0 0 1600 400"');
+  const icon=await page.request.get('/mark.svg');expect(icon.ok()).toBe(true);const iconText=await icon.text();expect(iconText).toContain('data-glyph="i"');expect(iconText).toContain('data-glyph="f"');expect(iconText).not.toContain('data-glyph="question"');
   await home.click();await expect(page.locator('#race')).toBeVisible();
 });
 
@@ -55,10 +55,7 @@ test('the supplied fonts load locally with the intended roles and angular vector
   for(const f of fonts.families){expect(f.family).toContain(['h1','.chart-heading h3'].includes(f.selector)?'Russo One':['#minimum','#change-value','#replay-clock'].includes(f.selector)?'Orbitron':'Titillium Web');}
   expect(fonts.sources.filter(url=>url.includes('/fonts/')).length).toBeGreaterThanOrEqual(5);
   expect(fonts.sources.every(url=>new URL(url).origin===new URL(page.url()).origin)).toBe(true);
-  for(const asset of ['/brand-lockup.svg','/mark.svg']){
-    const svg=await (await page.request.get(asset)).text();
-    expect(svg).toContain('data-glyph="i"');expect(svg).toContain('data-glyph="question"');expect(svg).not.toContain('<text');
-  }
+  const icon=await (await page.request.get('/mark.svg')).text();expect(icon).toContain('data-glyph="i"');expect(icon).toContain('data-glyph="f"');expect(icon).not.toContain('<text');
   expect(fontFailures).toEqual([]);
 });
 
@@ -71,7 +68,7 @@ test('review controls, suggestions, evidence export and error feedback work',asy
     if(id==='method-button')await page.locator('#close-method').click();else await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();await expect(page.locator('#'+id)).toBeFocused();
   }
-  const download=page.waitForEvent('download');await page.locator('#download').click();expect((await download).suggestedFilename()).toBe('if1-analysis.json');
+  const download=page.waitForEvent('download');await page.locator('#download').click();expect((await download).suggestedFilename()).toBe('what-if-analysis.json');
   for(const mode of ['timing-mode','duration-mode']){await page.locator('#'+mode).click();await expect(page.locator('#'+mode)).toHaveAttribute('aria-pressed','true');}
   for(const kind of ['duration','timing','robustness']){await page.locator('[data-prompt="'+kind+'"]').click();await expect(page.locator('#objective')).not.toHaveValue('');await expect(page.locator('#run')).toBeDisabled();}
   await page.route('**/api/interpret',route=>route.fulfill({status:503,json:{error:'Analysis temporarily unavailable. Please try again.'}}));

@@ -1,11 +1,18 @@
 {
-  "name": "iF-1?",
-  "composition": "Lowercase i, official F1 vector artwork, question mark",
-  "source": "https://www.formula1.com/",
-  "source_element": "Inline F1 SVG with viewBox 0 0 1600 400",
-  "official_asset_reference": "https://media.formula1.com/common/logos/f1_logo_red.svg",
-  "retrieved_on": "2026-12-06",
-  "modifications": "F1 path geometry, red fill and 4:1 proportions preserved. Custom i and ? vector paths use matching angular cuts, forward slant and red fill. These framing glyphs are original lettering, not official F1 artwork. Favicon adds a neutral background.",
-  "ownership": "F1 logo and related marks belong to their respective owners. This is an independent fan project.",
-  "assets": ["static/f1-logo.svg", "static/brand-lockup.svg", "static/mark.svg"]
+  "name": "What if?",
+  "composition": "Handwritten What and question mark, red F1-inspired if with matching diagonal strokes",
+  "approved_on": "2026-12-07",
+  "wordmarks": {
+    "dark": {"path": "static/assets/what-if-dark.png", "sha256": "d2790b9456a9401f05af1c9330df3d676f12555f1710b2392f0fdeacea24b3f6", "description": "Owner-approved white handwriting and red if on charcoal"},
+    "light": {"path": "static/assets/what-if-light.png", "sha256": "919e5b04673302131a98d22232f5d8c290d9f5e057b42d0f7842772c4409fce1", "description": "Owner-approved black handwriting and red if, transparent PNG"}
+  },
+  "creation": "Generated and refined with image generation under the owner's direction. Original PNG pixels retained.",
+  "favicon": "static/mark.svg: compact if-only vector treatment. Diagonal i edges match the F tails; no handwritten word or question mark.",
+  "f1_reference": "https://www.formula1.com/",
+  "favicon_f_source": "F component of the previously sourced official F1 vector. Numeral 1 and registered symbol excluded.",
+  "interface_reference": "https://dribbble.com/shots/26847991-Investment-Dashboard",
+  "interface_reference_author": "Outcrowd",
+  "interface_scope": "Owner-approved mockup adapted to the existing analytical workflow, with real source geometry and no invented race scenery.",
+  "ownership": "F1 logo and related marks belong to their respective owners. Independent fan project; no affiliation with Formula 1 or the FIA.",
+  "legacy": "The original butterfly-lap service, repository and internal data identifiers are retained. Previous brand SVGs are unused historical assets."
 }

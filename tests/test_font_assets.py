@@ -47,11 +47,23 @@ class FontAssetTests(unittest.TestCase):
             blob = base64.b64decode(values['PAYLOAD'], validate=True)
             self.assertEqual(hashlib.sha256(blob).hexdigest(), values['DIGEST'])
             snapshot = json.loads(gzip.decompress(blob))
-            for asset in (ROOT / 'static/fonts').iterdir():
+            for asset in [*(ROOT / 'static/fonts').iterdir(), *(ROOT / 'static/assets').glob('what-if-*.png')]:
                 record = snapshot[str(asset.relative_to(ROOT))]
                 restored = base64.b64decode(record['base64'], validate=True) if isinstance(record, dict) else record.encode()
-                expected = asset.read_bytes() if asset.suffix == '.ttf' else asset.read_text().encode()
+                expected = asset.read_bytes() if asset.suffix in ('.ttf', '.png') else asset.read_text().encode()
                 self.assertEqual(restored, expected, asset.name)
         finally:
             if made_stub:
                 bundle.unlink()
+
+    def test_logo_pngs_and_if_favicon_are_served(self):
+        for name in ('dark', 'light'):
+            status, kind, content = dispatch('GET', f'/assets/what-if-{name}.png')
+            self.assertEqual((status, kind), (200, 'image/png'))
+            self.assertEqual(content[:8], b'\x89PNG\r\n\x1a\n')
+            self.assertEqual(content, (ROOT / f'static/assets/what-if-{name}.png').read_bytes())
+        status, _, content = dispatch('GET', '/mark.svg')
+        self.assertEqual(status, 200)
+        self.assertIn(b'data-glyph="i"', content)
+        self.assertIn(b'data-glyph="f"', content)
+        self.assertNotIn(b'data-glyph="question"', content)

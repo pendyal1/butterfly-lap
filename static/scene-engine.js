@@ -29,7 +29,7 @@ function road(points,width,color,height=0,closed=true){
 }
 export function create(host,onSelect,onStatus){
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0x101c22);renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0x111b20);renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.domElement.setAttribute('aria-label','Interactive 3D recorded race track. Use the leaderboard and camera buttons for keyboard controls.');host.append(renderer.domElement);
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(40,1,.1,1500);
   const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=false;controls.maxPolarAngle=Math.PI/2.06;controls.minDistance=8;controls.maxDistance=500;
@@ -55,13 +55,13 @@ export function create(host,onSelect,onStatus){
     convert=p=>new THREE.Vector3((p[0]-cx)*scale,0,-(p[1]-cy)*scale);
     const pts=raw.map(convert);pts.push(pts[0].clone());trackGroup.add(road(pts,3.1,0x6a756c,-.04));trackGroup.add(road(pts,2.35,0x3e4b51,.01));
     const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p=>p.clone().setY(.05))),new THREE.LineDashedMaterial({color:0x859697,dashSize:1,gapSize:2,transparent:true,opacity:.35}));line.computeLineDistances();trackGroup.add(line);
-    const grid=new THREE.GridHelper(280,28,0x284048,0x1b3037);grid.position.y=-.3;trackGroup.add(grid);
+    const grid=new THREE.GridHelper(280,28,0x343b3a,0x1c272a);grid.position.y=-.3;trackGroup.add(grid);
     pitRoute=data.pit_route?.status==='recorded'?{...data.pit_route,scene_scale:scale}:null;
     host.dataset.pitRoute=pitRoute?'recorded':'unavailable';host.dataset.underpass=String(!!pitRoute?.underpass);
     function landmark(text,point,kind){const label=document.createElement('span');label.className=`pit-label ${kind}`;label.textContent=text;overlay.append(label);landmarks.push({label,point:point.clone().add(new THREE.Vector3(0,1.6,0))});}
     if(pitRoute){
       const points=pitRoute.points.map((p,i)=>convert(p).setY(pitRoute.heights[i]||0)),start=pitRoute.lane_start,end=pitRoute.lane_end;
-      for(const [a,b,color]of [[0,start,0x6ce5eb],[start,end,0xc5f96a],[end,points.length-1,0xb7abfd]]){
+      for(const [a,b,color]of [[0,start,0x6ce5eb],[start,end,0x8fe0ae],[end,points.length-1,0xf8d15e]]){
         const segment=points.slice(a,b+1).filter((p,i,arr)=>!i||p.distanceTo(arr[i-1])>.015);if(segment.length<2)continue;
         trackGroup.add(road(segment,1.7,0x627480,.006,false));trackGroup.add(road(segment,1.4,0x243940,.014,false));
         const path=new THREE.Line(new THREE.BufferGeometry().setFromPoints(segment.map(p=>p.clone().add(new THREE.Vector3(0,.028,0)))),new THREE.LineBasicMaterial({color}));trackGroup.add(path);

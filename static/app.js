@@ -19,7 +19,7 @@ async function jsonRequest(url,body){
   const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Request could not complete.');return data;
 }
-function setBusy(value){state.busy=value;document.querySelector('.objective-panel').setAttribute('aria-busy',String(value));$('objective').disabled=value||!state.data;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;for(const b of document.querySelectorAll('[data-rival]'))b.disabled=value;}
+function setBusy(value){state.busy=value;document.querySelector('.objective-panel').setAttribute('aria-busy',String(value));$('objective').disabled=value||!state.data;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;$('export-evidence').disabled=value||!state.result;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;for(const b of document.querySelectorAll('[data-rival]'))b.disabled=value;}
 function setMode(mode,replacePrompt=true){
   const duration=mode==='duration';$('duration-mode').classList.toggle('active',duration);$('timing-mode').classList.toggle('active',!duration);
   $('duration-mode').setAttribute('aria-pressed',String(duration));$('timing-mode').setAttribute('aria-pressed',String(!duration));
@@ -112,6 +112,7 @@ function renderResult(result){
   $('range-left').textContent=duration?'Historical · no change':`Lap ${slider.min}`;$('range-right').textContent=duration?`${Number(slider.max).toFixed(2)} s shorter`:`Lap ${slider.max}`;
   $('curve-unit').textContent=duration?'SECONDS SAVED':'INTEGER PIT LAPS';$('snap').disabled=!feasible;
   $('critic-provider').textContent=result.critic.provider==='Vertex AI'?'GEMINI CRITIC':'MODEL-LIMIT CHECKLIST';
+  $('critic-summary').textContent=result.critic.provider==='Vertex AI'?`Review of searched minimum: ${result.critic.assessment}.`:result.critic.unavailable?'Gemini critic unavailable; read the model-limit checklist.':'Reference checklist available; Gemini was not run.';
   $('critic-list').innerHTML=result.critic.caveats.map(c=>`<li>${safe(c)}</li>`).join('');
   $('critic-status').textContent=result.critic.provider==='Vertex AI'?`Independent critic of the searched minimum: ${result.critic.assessment}. Model: ${result.critic.model}.`:result.critic.unavailable?'Gemini critic unavailable. The deterministic checklist is shown.':'Reference analysis: Gemini was not run. The deterministic checklist is shown.';
   renderModeling(result.modeling);
@@ -144,7 +145,7 @@ async function explore(){
 }
 async function run(){
   if(state.busy)return;setBusy(true);++state.exploreVersion;
-  $('progress').hidden=false;$('progress').classList.remove('done');$('progress-events').replaceChildren();$('candidate-rows').replaceChildren();$('candidate-details').hidden=true;$('progress-title').textContent='Running analytical tools';
+  $('progress').hidden=false;$('progress').classList.remove('done','idle');$('progress-events').replaceChildren();$('candidate-rows').replaceChildren();$('candidate-details').hidden=true;$('progress-title').textContent='Running analytical tools';
   try{
     const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objective:state.planObjective,reference:state.reference})});
     if(!res.ok){const error=await res.json();throw new Error(error.error);}
@@ -177,7 +178,16 @@ $('change').addEventListener('input',()=>{clearTimeout(sliderTimer);sliderTimer=
 $('change').addEventListener('change',()=>{clearTimeout(sliderTimer);explore();});
 $('snap').addEventListener('click',()=>{if(state.result.minimum_change===null)return;$('change').value=state.result.minimum_change;explore();});
 for(const id of ['method-button','method-inline'])$(id).addEventListener('click',()=>$('method-dialog').showModal());$('close-method').addEventListener('click',()=>$('method-dialog').close());
-$('download').addEventListener('click',()=>{const artifact={...state.result,explored_change:state.change,explored_trajectory:state.rows,explored_sensitivity:state.sensitivity,sources:state.data.sources};const url=URL.createObjectURL(new Blob([JSON.stringify(artifact,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='if1-analysis.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+function downloadAnalysis(){if(!state.result||state.busy)return;const artifact={...state.result,explored_change:state.change,explored_trajectory:state.rows,explored_sensitivity:state.sensitivity,sources:state.data.sources};const url=URL.createObjectURL(new Blob([JSON.stringify(artifact,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='what-if-analysis.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+for(const id of ['download','export-evidence'])$(id).addEventListener('click',downloadAnalysis);
+$('trace-button').addEventListener('click',()=>{
+  if(!state.result){toast('Choose a race and eligible driver pair before inspecting a search.');return;}
+  if($('progress').hidden){
+    $('progress').hidden=false;$('progress').classList.add('idle');$('progress-title').textContent='No agent search has run for this selection';
+    const item=document.createElement('li');item.textContent='The visible preview uses Python only. Interpret an objective, review the plan, then run the search to inspect its tool calls.';$('progress-events').replaceChildren(item);
+  }
+  $('progress-title').focus({preventScroll:true});$('progress').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});
+});
 function renderAudit(audit){
   $('data-report').innerHTML=Object.entries(audit.capabilities).map(([tool,c])=>`<div class="audit-card ${c.supported?'':'blocked'}"><strong>${tool==='search_pit_duration'?'Pit duration':'Pit timing'} · ${c.supported?'available':'unavailable'}</strong>${c.supported?'Observed data passes this model’s prerequisites.':c.reasons.map(safe).join('<br>')}</div>`).join('')+`<div class="audit-meta">Source: ${safe(audit.provider)} · observed stop lap ${audit.pit_lap} · checkpoints ${audit.available_checkpoints.join(', ')||'none'}${audit.counts?` · clean laps ${audit.counts.pre_clean_laps} before / ${audit.counts.post_clean_laps} after · ${audit.counts.heldout_laps} held out`:''}<br>${audit.validation?.heldout_mae_seconds!==null&&audit.validation?.heldout_mae_seconds!==undefined?`Held-out clean-pace MAE: ${audit.validation.heldout_mae_seconds.toFixed(3)} s · not alternate-strategy accuracy.<br>`:''}${audit.source_sha256?`Snapshot SHA-256: ${safe(audit.source_sha256)}<br>`:''}${(audit.warnings||[]).map(safe).join(' ')}</div>`;
 }
@@ -202,7 +212,7 @@ function syncSelectors(){
 }
 function clearSelection(message){
   state.data=null;state.result=null;state.objective=null;++state.exploreVersion;state.planValid=false;$('objective').disabled=true;$('objective').value='';$('objective').placeholder='Choose a race, driver and eligible rival to ask a precise what-if.';for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=true;
-  for(const id of ['duration-mode','timing-mode','snap','run','interpret'])$(id).disabled=true;
+  for(const id of ['duration-mode','timing-mode','snap','run','interpret','export-evidence'])$(id).disabled=true;
   $('plan').hidden=true;document.querySelector('.analysis-column').hidden=true;$('progress').hidden=true;$('audit-badge').textContent='AWAITING DATA';$('data-report').replaceChildren();$('data-status').textContent=message;
 }
 function dataBusy(value){state.dataBusy=value;document.querySelector('.selection-panel').setAttribute('aria-busy',String(value));syncSelectors();}
