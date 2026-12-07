@@ -1,0 +1,11 @@
+{
+  "name": "iF-1?",
+  "composition": "Lowercase i, official F1 vector artwork, question mark",
+  "source": "https://www.formula1.com/",
+  "source_element": "Inline F1 SVG with viewBox 0 0 1600 400",
+  "official_asset_reference": "https://media.formula1.com/common/logos/f1_logo_red.svg",
+  "retrieved_on": "2026-12-06",
+  "modifications": "F1 path geometry, red fill and 4:1 proportions preserved. Separate i and ? characters frame the mark. Favicon adds a neutral background.",
+  "ownership": "F1 logo and related marks belong to their respective owners. This is an independent fan project.",
+  "assets": ["static/f1-logo.svg", "static/brand-lockup.svg", "static/mark.svg"]
+}

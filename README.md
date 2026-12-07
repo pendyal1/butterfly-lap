@@ -1,10 +1,12 @@
-# Butterfly Lap
+# iF-1?
 
 **Find the smallest modeled change to a race moment. Then challenge the conclusion.**
 
 [Open the live lab](https://butterfly-lap-1027747864849.us-east1.run.app/) · [Public health endpoint](https://butterfly-lap-1027747864849.us-east1.run.app/health) · [Numerical validation](docs/validation.json)
 
-Butterfly Lap turns a narrow F1 “what if” into a bounded, inspectable experiment. A Gemini agent interprets an objective, selects an analytical tool, and passes validated parameters to a deterministic Python engine. The interface makes the minimum change tangible through a branching timeline, a linked threshold slider, and an uncertainty envelope. A separate Gemini critic reviews the computed evidence. For dynamic pit-timing cases, a modeling specialist fits and backtests candidate pace models before the search.
+iF-1? turns a narrow F1 “what if” into a bounded, inspectable experiment. A Gemini agent interprets an objective, selects an analytical tool, and passes validated parameters to a deterministic Python engine. The interface makes the minimum change tangible through a branching timeline, a linked threshold slider, and an uncertainty envelope. A separate Gemini critic reviews the computed evidence. For dynamic pit-timing cases, a modeling specialist fits and backtests candidate pace models before the search.
+
+The name combines a lowercase i, Formula 1’s official F1 artwork and a question mark. The vector is sourced from Formula 1’s own site, with its geometry and proportions preserved; the surrounding characters are separate. [Brand provenance](data/brand.json) records the source. This independent fan project retains its original `butterfly-lap` repository, service URL and internal data identifiers for reproducibility.
 
 The frozen regression benchmark is: **Charles Leclerc relative to Carlos Sainz at Monza in 2023**, around their medium-to-hard pit stops. The app compares common lap crossings, not an exact pit-exit coordinate or an alternate finishing order.
 

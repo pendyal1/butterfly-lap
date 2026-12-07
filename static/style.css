@@ -29,3 +29,81 @@
 @media(max-width:740px){.replay-controls button{flex-basis:57px}}
 
 .pit-legend{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:14px;font-size:11px;color:#a7b8bd}.pit-legend span:before{content:"";display:inline-block;width:16px;height:3px;background:currentColor;vertical-align:middle;margin-right:7px}.pit-legend .entry{color:#6ce5eb}.pit-legend .lane{color:#c5f96a}.pit-legend .exit{color:#b7abfd}.pit-legend span:last-child:before{width:6px;height:6px;border-radius:50%}.pit-label{position:absolute;transform:translate(-50%,-100%);font:600 8px/1.4 monospace;letter-spacing:.06em;padding:3px 5px;background:#101c22df;border:1px solid currentColor;border-radius:3px;white-space:nowrap;color:#c5f96a;pointer-events:none}.pit-label.entry{color:#6ce5eb}.pit-label.exit,.pit-label.tunnel{color:#b7abfd}.pit-label.tunnel{border-style:dashed}@media(max-width:600px){.pit-label{font-size:6px;padding:2px}.pit-legend{font-size:9px;gap:8px 12px}.camera-controls{display:flex;flex-wrap:wrap;max-width:calc(100% - 24px)}.camera-controls button{padding:6px}.track-stage{min-height:330px}}
+
+/* iF-1? keeps timing and comparison colors semantic; F1 red belongs to the mark. */
+:root{--target:44px}
+a[href],button,summary,select,label[for],input[type=range],input[type=checkbox],input[type=radio]{cursor:pointer}
+button,select,summary,a[href]{min-height:var(--target);min-width:var(--target)}
+a[href]{display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere}
+button,select{padding:10px 12px}
+summary{padding:10px 0;line-height:1.6}
+button:disabled,select:disabled,input:disabled,.race-selectors button:disabled,.leaderboard button:disabled{cursor:not-allowed}
+a[href]:hover{text-decoration-thickness:2px}
+button:not(:disabled):hover,select:not(:disabled):hover{box-shadow:inset 0 0 0 1px #a4b2b6}
+button:not(:disabled):active,a[href]:active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.header{min-height:92px;height:auto;padding-top:12px;padding-bottom:12px}
+.header .brand{flex:0 0 auto;padding:0}
+.brand img{display:block;width:190px;height:auto}
+.header nav{margin-left:auto;gap:18px}
+.header nav a,.header nav button{padding:10px 4px;font-size:14px;max-width:none}
+.hero{display:block;padding-top:34px;padding-bottom:30px}
+.hero h1{max-width:1000px;font-size:clamp(42px,4.6vw,64px);line-height:1.1;margin:0 0 16px}
+.hero h1 em{white-space:normal}
+.hero-description{max-width:780px;margin:0;font-size:17px;line-height:1.65}
+.section-title,.replay-panel h2{font-size:23px;font-weight:600;letter-spacing:-.025em;line-height:1.3;margin:0}
+.section-title .muted{font:13px var(--sans);display:inline-block;margin-left:12px;letter-spacing:0}
+.panel-heading{flex-wrap:wrap;row-gap:10px}
+.eyebrow,.panel-heading .eyebrow,.objective-panel .eyebrow,.result-side .eyebrow{font:12px/1.5 var(--sans);letter-spacing:0}
+.small-tag,.objective-panel .small-tag,.critic-heading .small-tag,.replay-panel #replay-coverage{font:12px/1.5 var(--sans);letter-spacing:0;padding:3px 7px;white-space:normal}
+.textbutton,.range-labels button,.selection-panel .panel-heading button{padding:10px 6px;font-size:13px}
+.race-selectors label{font-size:13px;letter-spacing:0;line-height:1.5;gap:4px}
+.race-selectors select{min-height:48px;margin-top:4px;font-size:15px}
+.objective-panel h2{margin-top:0;font-size:25px}
+.suggestions button{min-height:44px;font-size:13px;border-radius:5px}
+.mode-tabs button{min-height:46px;font-size:14px}
+.camera-controls{max-width:calc(100% - 24px);flex-wrap:wrap;gap:4px;left:12px;bottom:12px}
+.camera-controls button{min-width:44px;min-height:44px;padding:10px 11px;font-size:12px}
+.camera-controls button[aria-pressed=true],.mode-tabs button[aria-pressed=true]{font-weight:700;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.rival-chip[aria-pressed=true]{border-width:2px;padding:9px 11px}
+.rival-chip[aria-pressed=true] strong:after{content:" · selected";font-size:11px}
+.rival-chip span{font-size:12px}
+.replay-controls select,.replay-controls button{min-height:44px}
+.replay-jumps button{font-size:13px}
+.replay-jumps span,.driver-legend,.board-heading span,.leaderboard .small,.leaderboard th,.leaderboard button small,.leaderboard .update-age,.leaderboard button b{font-size:12px;letter-spacing:0}
+.leaderboard button{min-height:48px;padding:7px 3px}
+.leaderboard button small{max-width:140px}
+.plan-label{font-size:12px;letter-spacing:0}
+.plan-label .legend-dot{display:none}
+.result-note>span{font-size:11px;white-space:normal}
+.big-result{min-width:0;flex-wrap:wrap}
+.big-result #minimum{overflow-wrap:anywhere}
+.robust-heading>p{font-size:23px;line-height:1.35;max-width:65%;margin:22px 0}
+.chart-heading>span,.chart-subtitle,.chart-legend{font-size:12px}
+.pit-legend{font-size:12px}
+.pit-label{font-size:10px}
+.car-label{font-size:11px}
+.track-top{font-size:11px;letter-spacing:0}
+.source-links,#source-links,.evidence-actions{gap:8px 16px}
+.footer-brand img{width:154px}
+input[type=range]{appearance:none;-webkit-appearance:none;height:44px;min-height:44px;min-width:44px;margin:4px 0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;background:#62726f;border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7.5px;border:2px solid #14201c;border-radius:50%;background:var(--lime)}
+input[type=range]::-moz-range-track{height:5px;background:#62726f;border-radius:3px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:2px solid #14201c;border-radius:50%;background:var(--lime)}
+input[type=range]:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:820px){.objective-panel{display:block}.plan{margin-top:22px}.assumption-details{margin-top:18px}}
+@media(max-width:600px){
+  .header{min-height:80px;gap:12px}.brand img{width:148px}.header nav{gap:8px}.header nav .textbutton{font-size:13px;max-width:104px;padding:7px 2px;text-align:right}
+  .hero{padding-top:26px;padding-bottom:26px}.hero h1{font-size:42px;line-height:1.08}.hero-description{font-size:15px}
+  .section-title,.replay-panel h2{font-size:21px}.section-title .muted{display:block;margin:6px 0 0}
+  .selection-panel .panel-heading{align-items:center}.selection-panel .panel-heading button{font-size:12px;max-width:132px}
+  .race-selectors{gap:15px 12px}.race-selectors label{font-size:13px}.race-selectors select{font-size:14px;padding:10px 8px}
+  .track-stage{min-height:380px}.camera-controls{display:grid;grid-template-columns:1fr 1fr;width:260px;max-width:calc(100% - 24px)}.camera-controls button{font-size:12px}
+  .track-top{font-size:10px}.track-live{max-width:45%}.pit-label{font-size:9px}.pit-legend{font-size:11px}
+  .replay-controls{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px}.replay-controls input{grid-column:1/-1;grid-row:2}.replay-controls button,.replay-controls select{width:auto}.replay-controls output{text-align:center;font-size:12px}
+  .result-top{flex-wrap:wrap;gap:15px}.result-side{text-align:left;align-items:flex-start;white-space:normal}.result-side .eyebrow{justify-content:flex-start}
+  .big-result #minimum{font-size:52px}.robust-heading>p{font-size:20px}.robust-number strong{font-size:36px}.robust-number span{font-size:11px}
+  .range-labels{flex-wrap:wrap}.range-labels button{font-size:12px}.small-tag,.critic-heading .small-tag,.replay-panel #replay-coverage{font-size:11px}
+  .chart-heading{flex-wrap:wrap}.chart-heading>span{font-size:11px}.plan-label{font-size:11px}.footer-brand img{width:148px}
+}
