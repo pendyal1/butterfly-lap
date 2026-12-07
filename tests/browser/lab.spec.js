@@ -46,6 +46,7 @@ test('method dialog, validation and keyboard dismissal',async({page})=>{
 
 test('layout has no page overflow and produces portfolio screenshot',async({page},testInfo)=>{
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.evaluate(()=>document.fonts.ready);
   const sizes=await page.evaluate(()=>({width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
   expect(sizes.scroll).toBeLessThanOrEqual(sizes.width+1);
   await expect(page.locator('#branch')).toBeVisible();await expect(page.locator('#threshold-chart')).toBeVisible();

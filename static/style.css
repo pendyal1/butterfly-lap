@@ -30,6 +30,13 @@
 
 .pit-legend{display:flex;flex-wrap:wrap;gap:10px 20px;margin-top:14px;font-size:11px;color:#a7b8bd}.pit-legend span:before{content:"";display:inline-block;width:16px;height:3px;background:currentColor;vertical-align:middle;margin-right:7px}.pit-legend .entry{color:#6ce5eb}.pit-legend .lane{color:#c5f96a}.pit-legend .exit{color:#b7abfd}.pit-legend span:last-child:before{width:6px;height:6px;border-radius:50%}.pit-label{position:absolute;transform:translate(-50%,-100%);font:600 8px/1.4 monospace;letter-spacing:.06em;padding:3px 5px;background:#101c22df;border:1px solid currentColor;border-radius:3px;white-space:nowrap;color:#c5f96a;pointer-events:none}.pit-label.entry{color:#6ce5eb}.pit-label.exit,.pit-label.tunnel{color:#b7abfd}.pit-label.tunnel{border-style:dashed}@media(max-width:600px){.pit-label{font-size:6px;padding:2px}.pit-legend{font-size:9px;gap:8px 12px}.camera-controls{display:flex;flex-wrap:wrap;max-width:calc(100% - 24px)}.camera-controls button{padding:6px}.track-stage{min-height:330px}}
 
+/* Original Google Fonts files are served locally, including their OFL licenses. */
+@font-face{font-family:"Russo One";src:url("/fonts/RussoOne-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Orbitron";src:url("/fonts/Orbitron-Variable.ttf") format("truetype");font-style:normal;font-weight:400 900;font-display:swap}
+@font-face{font-family:"Titillium Web";src:url("/fonts/TitilliumWeb-Regular.ttf") format("truetype");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Titillium Web";src:url("/fonts/TitilliumWeb-SemiBold.ttf") format("truetype");font-style:normal;font-weight:600;font-display:swap}
+@font-face{font-family:"Titillium Web";src:url("/fonts/TitilliumWeb-Bold.ttf") format("truetype");font-style:normal;font-weight:700;font-display:swap}
+
 /* iF-1? keeps timing and comparison colors semantic; F1 red belongs to the mark. */
 :root{--target:44px}
 a[href],button,summary,select,label[for],input[type=range],input[type=checkbox],input[type=radio]{cursor:pointer}
@@ -106,4 +113,30 @@ input[type=range]:disabled{opacity:.5;cursor:not-allowed}
   .big-result #minimum{font-size:52px}.robust-heading>p{font-size:20px}.robust-number strong{font-size:36px}.robust-number span{font-size:11px}
   .range-labels{flex-wrap:wrap}.range-labels button{font-size:12px}.small-tag,.critic-heading .small-tag,.replay-panel #replay-coverage{font-size:11px}
   .chart-heading{flex-wrap:wrap}.chart-heading>span{font-size:11px}.plan-label{font-size:11px}.footer-brand img{width:148px}
+}
+
+/* Racing display type for headings; the narrower humanist face carries evidence. */
+:root{--sans:"Titillium Web",Arial,sans-serif;--mono:"Titillium Web",Arial,sans-serif;--heading:"Russo One",Arial,sans-serif;--timing:"Orbitron","Titillium Web",sans-serif}
+body{font-synthesis:none}
+h1,h2,h3,.section-title,.replay-panel h2,.objective-panel h2,.chart-heading h3,.critic-heading h3,.board-heading h3{font-family:var(--heading);font-weight:400;letter-spacing:0}
+.hero h1{font-size:clamp(38px,4.4vw,60px);line-height:1.15;max-width:1200px}
+.hero h1 em{font-family:inherit;font-weight:400;font-style:normal;letter-spacing:0}
+.section-title,.replay-panel h2{font-size:22px}
+.objective-panel h2{font-size:24px}
+.chart-heading h3,.critic-heading h3{font-size:15px;line-height:1.4}
+.board-heading h3{font-size:16px}
+.header nav,.field-label,.race-selectors label,summary,.primary,.secondary,.camera-controls button,.mode-tabs button{font-weight:600}
+.car-label,.pit-label,.leaderboard td:nth-child(3){font-family:var(--sans);font-variant-numeric:tabular-nums}
+table,output,.race-year,.plan-facts dd{font-variant-numeric:tabular-nums}
+.big-result #minimum,.result-side strong,.control-title output,.replay-controls output,.robust-number strong{font-family:var(--timing);font-weight:600;letter-spacing:0;font-variant-numeric:tabular-nums}
+.big-result #minimum{font-size:60px}
+.result-side strong{font-size:22px}
+.robust-number strong{font-size:38px}
+.replay-controls output{font-size:11px;min-width:80px}
+.control-title{flex-wrap:wrap}
+.control-title output{font-size:14px}
+@media(max-width:600px){
+  .hero h1{font-size:clamp(32px,8.5vw,40px);line-height:1.18}
+  .section-title,.replay-panel h2{font-size:20px}
+  .big-result #minimum{font-size:44px}.result-side strong{font-size:20px}.robust-number strong{font-size:30px}
 }

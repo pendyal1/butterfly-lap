@@ -21,6 +21,7 @@ test('brand artwork loads and authored copy uses the approved identity',async({p
 
 test('controls retain 44px targets and readable states across narrow and wide layouts',async({page})=>{
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.evaluate(()=>document.fonts.ready);
   for(const width of [320,390,1440]){
     await page.setViewportSize({width,height:900});
     const measured=await page.evaluate(()=>{
@@ -37,6 +38,28 @@ test('controls retain 44px targets and readable states across narrow and wide la
   expect(focus.style).not.toBe('none');expect(focus.width).toBeGreaterThanOrEqual(2);
   await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
   await page.locator('#snap').click();await expect(page.locator('#change-value')).toHaveText('0.729 s');
+});
+
+test('the supplied fonts load locally with the intended roles and angular vector lettering',async({page})=>{
+  const fontFailures=[];
+  page.on('requestfailed',r=>{if(r.url().includes('/fonts/'))fontFailures.push(r.url());});
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  const fonts=await page.evaluate(async()=>{
+    await Promise.all(['400 20px "Russo One"','600 20px "Orbitron"','400 16px "Titillium Web"','600 16px "Titillium Web"','700 16px "Titillium Web"'].map(font=>document.fonts.load(font)));
+    await document.fonts.ready;
+    return {faces:[...document.fonts].map(f=>({family:f.family,status:f.status})),
+      families:['h1','.chart-heading h3','#minimum','#change-value','#replay-clock','body','select','textarea'].map(s=>({selector:s,family:getComputedStyle(document.querySelector(s)).fontFamily})),
+      sources:performance.getEntriesByType('resource').filter(r=>r.initiatorType==='css'||r.name.includes('/fonts/')).map(r=>r.name)};
+  });
+  expect(fonts.faces).toHaveLength(5);expect(fonts.faces.every(f=>f.status==='loaded')).toBe(true);
+  for(const f of fonts.families){expect(f.family).toContain(['h1','.chart-heading h3'].includes(f.selector)?'Russo One':['#minimum','#change-value','#replay-clock'].includes(f.selector)?'Orbitron':'Titillium Web');}
+  expect(fonts.sources.filter(url=>url.includes('/fonts/')).length).toBeGreaterThanOrEqual(5);
+  expect(fonts.sources.every(url=>new URL(url).origin===new URL(page.url()).origin)).toBe(true);
+  for(const asset of ['/brand-lockup.svg','/mark.svg']){
+    const svg=await (await page.request.get(asset)).text();
+    expect(svg).toContain('data-glyph="i"');expect(svg).toContain('data-glyph="question"');expect(svg).not.toContain('<text');
+  }
+  expect(fontFailures).toEqual([]);
 });
 
 test('review controls, suggestions, evidence export and error feedback work',async({page})=>{

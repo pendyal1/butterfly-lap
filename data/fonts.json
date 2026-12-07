@@ -1,0 +1,47 @@
+{
+  "retrieved_on": "2026-12-06",
+  "license": "SIL Open Font License 1.1",
+  "delivery": "Unmodified original TTF files, served from the same origin; no runtime Google Fonts request.",
+  "roles": {
+    "Russo One": "Headings, weight 400; naturally heavy display face.",
+    "Orbitron": "Prominent timing values, weight 600.",
+    "Titillium Web": "Body, controls, evidence, chart and replay labels; weights 400, 600, 700."
+  },
+  "files": [
+    {
+      "path": "static/fonts/RussoOne-Regular.ttf",
+      "source": "https://github.com/google/fonts/blob/main/ofl/russoone/RussoOne-Regular.ttf",
+      "source_git_blob": "ba837270804167268bcd395a8a063ac26a77b72c",
+      "bytes": 39124,
+      "sha256": "bc0abcc660bd8b7ad3000ecb2898a27c58a29a50f7ec81652fa12e75148d09df"
+    },
+    {
+      "path": "static/fonts/Orbitron-Variable.ttf",
+      "source": "https://github.com/google/fonts/blob/main/ofl/orbitron/Orbitron[wght].ttf",
+      "source_git_blob": "1fc54ce7116a6ec549f37358466bcc92f9a72c33",
+      "bytes": 38576,
+      "sha256": "f42db2dd16e642258e35782916eceb1dcdbea06fb958d77ad71dc5963587e8fd"
+    },
+    {
+      "path": "static/fonts/TitilliumWeb-Regular.ttf",
+      "source": "https://github.com/google/fonts/blob/main/ofl/titilliumweb/TitilliumWeb-Regular.ttf",
+      "source_git_blob": "4fd6b7fba0b61d3060caaaaba09a689a1fa24f3f",
+      "bytes": 63660,
+      "sha256": "7b6b4452c65cc8b8522e92e7d4d4c2e6d7675341ceafd041bb6bd30297517ea5"
+    },
+    {
+      "path": "static/fonts/TitilliumWeb-SemiBold.ttf",
+      "source": "https://github.com/google/fonts/blob/main/ofl/titilliumweb/TitilliumWeb-SemiBold.ttf",
+      "source_git_blob": "8540ca09ae659c85c8b457a3fc540b9e1acf642e",
+      "bytes": 63008,
+      "sha256": "7c92f15302d7ac1836015cb9cf4068796406667b304a061b75df8e11f1648c81"
+    },
+    {
+      "path": "static/fonts/TitilliumWeb-Bold.ttf",
+      "source": "https://github.com/google/fonts/blob/main/ofl/titilliumweb/TitilliumWeb-Bold.ttf",
+      "source_git_blob": "811600a5b47f0e2c351c14e7164f876fcd5bc5e5",
+      "bytes": 59884,
+      "sha256": "e2e8e1812041e2c5868f1d03ac24994312052c5381cca2e80748f08cb7e13093"
+    }
+  ]
+}
