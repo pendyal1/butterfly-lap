@@ -81,3 +81,34 @@ test('background motion pauses, persists and respects a changing reduced-motion 
   await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
   await page.locator('#snap').click();await expect(page.locator('#checkpoint-gap')).toHaveText('−0.011 s');
 });
+
+test('the terrain wireframe visibly ripples in both themes and freezes when paused',async({page})=>{
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  const mesh=page.locator('#ambient-wireframe');
+  await expect(mesh).toBeVisible();
+  for(const theme of ['dark','light']){
+    if(theme==='light')await page.locator('#theme-toggle').click();
+    const painted=await mesh.evaluate(canvas=>{
+      const data=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+      let ink=0;for(let i=3;i<data.length;i+=4)if(data[i]>20)ink++;
+      return ink/(canvas.width*canvas.height);
+    });
+    expect(painted,`${theme} visible wireframe coverage`).toBeGreaterThan(.015);
+    const before=await mesh.evaluate(c=>c.toDataURL());
+    await expect.poll(()=>mesh.evaluate(c=>c.toDataURL())).not.toBe(before);
+    await page.locator('#motion-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-motion','paused');
+    const paused=await mesh.evaluate(c=>c.toDataURL());
+    await page.waitForTimeout(250);
+    expect(await mesh.evaluate(c=>c.toDataURL())).toBe(paused);
+    await page.locator('#motion-toggle').click();
+  }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('html')).toHaveAttribute('data-motion','paused');
+  const still=await mesh.evaluate(c=>c.toDataURL());
+  await page.waitForTimeout(250);
+  expect(await mesh.evaluate(c=>c.toDataURL())).toBe(still);
+  await page.locator('#theme-toggle').click();
+  await expect.poll(()=>mesh.evaluate(c=>c.toDataURL())).not.toBe(still);
+});

@@ -7,10 +7,13 @@
 :root{color-scheme:dark;--bg:#080f19;--panel:#0a17294d;--panel2:#d4eaff12;--field:#07111b70;--text:#f7f9fc;--muted:#d6e3ec;--border:#c7e4ff70;--lime:#aff7ce;--purple:#ffe8ad;--selected-bg:#16402dd9;--rival-bg:#43371ce0;--error:#ffbdad;--sans:"Titillium Web",Arial,sans-serif;--mono:var(--sans);--heading:"Russo One",Arial,sans-serif;--timing:"Orbitron",var(--sans);--orange:#a92b0c;--target:44px;--glass-top:#ffffff26;--glass-bottom:#ffffff06;--glass-edge:#e8f8ffbd;--glass-shadow:#0009;--ambient-blue:#1b5ad0b3;--ambient-teal:#008b9a99;--ambient-warm:#a9471580;--dialog:#14212bf2}
 :root[data-theme=light]{color-scheme:light;--bg:#eaf0f4;--panel:#ffffff4d;--panel2:#ffffff4d;--field:#ffffff59;--text:#0e2233;--muted:#21384b;--border:#ffffffb3;--lime:#185632;--purple:#684b00;--selected-bg:#d5ebdef0;--rival-bg:#fff0c7ed;--error:#9e260c;--glass-top:#ffffff47;--glass-bottom:#ffffff0d;--glass-edge:#fff;--glass-shadow:#19364d40;--ambient-blue:#68a3ee99;--ambient-teal:#49bcb680;--ambient-warm:#e4a38680;--dialog:#f4f8fbf5}
 *{box-sizing:border-box}
+:root{--panel:#091a303d;--glass-top:#ffffff3d;--glass-bottom:#ffffff0a;--glass-rim:#ccecff66;--wire-ink:#9bd6f04d;--wire-accent:#9eeed6b3;--wire-glow:#89e4ec}
+:root[data-theme=light]{--panel:#ffffff47;--glass-top:#ffffff80;--glass-bottom:#ffffff1a;--glass-rim:#ffffffd9;--wire-ink:#2857814d;--wire-accent:#146d77b3;--wire-glow:#287e92}
 html{scroll-behavior:smooth;scroll-padding-top:24px}
 body{margin:0;isolation:isolate;background:var(--bg);color:var(--text);font:16px/1.5 var(--sans);font-synthesis:none;-webkit-font-smoothing:antialiased}
 /* Distinct light pools cross the viewport; only transforms animate. */
 .ambient{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(145deg,var(--bg),transparent)}
+#ambient-wireframe{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .ambient span{position:absolute;inset:-30%;pointer-events:none;will-change:transform}
 .ambient-blue{background:radial-gradient(ellipse 38vw 40vh at 32% 32%,var(--ambient-blue),transparent 85%),radial-gradient(ellipse 36vw 38vh at 68% 72%,var(--ambient-teal),transparent 85%);animation:glass-drift 12s linear -3s infinite alternate}
 .ambient-warm{background:radial-gradient(ellipse 33vw 42vh at 70% 32%,var(--ambient-warm),transparent 85%),radial-gradient(ellipse 35vw 38vh at 30% 78%,var(--ambient-blue),transparent 85%);animation:glass-counter-drift 16s linear -6s infinite alternate}
@@ -52,9 +55,10 @@ p{margin:10px 0}.muted{color:var(--muted)}.small{font-size:12px;line-height:1.6}
 .export-button{background:transparent;white-space:nowrap}
 .hero{display:block;padding:8px 0 20px}
 .hero-description{color:var(--muted);font-size:14px;margin:8px 0 0}
-.panel{background:linear-gradient(135deg,var(--glass-top),transparent 38%,var(--glass-bottom)),var(--panel);border:1px solid var(--border);border-top-color:var(--glass-edge);border-radius:22px;min-width:0;padding:22px}
-.panel,.header nav,.header-actions .icon-button,.export-button,dialog{box-shadow:inset 0 2px 3px var(--glass-top),inset 1px 0 1px var(--glass-top),inset 0 -1px 1px var(--glass-top),0 18px 42px -18px var(--glass-shadow);-webkit-backdrop-filter:blur(16px) saturate(155%);backdrop-filter:blur(16px) saturate(155%)}
-.panel::before{content:"";position:absolute;inset:1px;border:1px solid var(--glass-top);border-radius:inherit;pointer-events:none}
+.panel{background:linear-gradient(135deg,var(--glass-top),transparent 42%,var(--glass-bottom)),var(--panel);border:1px solid var(--border);border-top-color:var(--glass-edge);border-radius:22px;min-width:0;padding:22px}
+.panel,.header nav,.header-actions .icon-button,.export-button,dialog{box-shadow:inset 0 2px 3px var(--glass-rim),inset 1px 0 2px var(--glass-top),inset 0 -1px 2px var(--glass-top),0 8px 12px -10px var(--glass-shadow),0 24px 48px -20px var(--glass-shadow);-webkit-backdrop-filter:blur(22px) saturate(165%);backdrop-filter:blur(22px) saturate(165%)}
+.panel::before{content:"";position:absolute;inset:2px;border:1px solid var(--glass-top);border-radius:inherit;pointer-events:none}
+.panel::after{content:"";position:absolute;top:0;left:9%;width:55%;height:1px;background:linear-gradient(90deg,transparent,var(--glass-edge),transparent);box-shadow:0 0 12px var(--glass-top);pointer-events:none}
 .panel{position:relative}
 .header-actions .icon-button,.export-button{background:var(--panel);border-top-color:var(--glass-edge)}
 select option{background:var(--bg);color:var(--text)}

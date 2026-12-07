@@ -3,8 +3,16 @@
   "composition": "Handwritten What and question mark, red F1-inspired if with matching diagonal strokes",
   "approved_on": "2026-12-07",
   "wordmarks": {
-    "dark": {"path": "static/assets/what-if-dark.png", "sha256": "443edd8c99f33b42f355896c65a287a0b8087f826eeb69c358875001aab127d3", "description": "Transparent PNG: white handwriting and red if. Background removed with image generation at the owner's request."},
-    "light": {"path": "static/assets/what-if-light.png", "sha256": "919e5b04673302131a98d22232f5d8c290d9f5e057b42d0f7842772c4409fce1", "description": "Owner-approved black handwriting and red if, transparent PNG"}
+    "dark": {
+      "path": "static/assets/what-if-dark.png",
+      "sha256": "443edd8c99f33b42f355896c65a287a0b8087f826eeb69c358875001aab127d3",
+      "description": "Transparent PNG: white handwriting and red if. Background removed with image generation at the owner's request."
+    },
+    "light": {
+      "path": "static/assets/what-if-light.png",
+      "sha256": "919e5b04673302131a98d22232f5d8c290d9f5e057b42d0f7842772c4409fce1",
+      "description": "Owner-approved black handwriting and red if, transparent PNG"
+    }
   },
   "creation": "Generated and refined with image generation under the owner's direction. Original PNG pixels retained.",
   "favicon": "static/mark.svg: compact if-only vector treatment. Diagonal i edges match the F tails; no handwritten word or question mark.",
@@ -14,7 +22,7 @@
   "interface_reference_author": "Outcrowd",
   "glass_reference": "https://dribbble.com/shots/26303883-IOS-Liquid-glass-effect",
   "glass_reference_author": "Roohi Koohi",
-  "glass_scope": "Owner-requested clear glass tiles with illuminated double edges, 16 px backdrop blur and distinct CSS light pools crossing the viewport on 12/16-second paths. Motion can be paused, its state is labeled, and reduced-motion preferences are respected. Original implementation; no reference artwork shipped.",
+  "glass_scope": "Owner-requested translucent glass tiles with illuminated double rims, 22 px backdrop blur, reflected top edges and deeper shadows in both themes. Blue/teal procedural terrain wireframe adapted from the owner’s The Receipts app ripples over moving CSS light pools. One persistent pause control stops both layers; reduced-motion and hidden-page preferences are respected. Decorative geometry is never race data.",
   "interface_scope": "Owner-approved mockup adapted to the existing analytical workflow, with real source geometry and no invented race scenery.",
   "ownership": "F1 logo and related marks belong to their respective owners. Independent fan project; no affiliation with Formula 1 or the FIA.",
   "legacy": "The original butterfly-lap service, repository and internal data identifiers are retained. Previous brand SVGs are unused historical assets."
