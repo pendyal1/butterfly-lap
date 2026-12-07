@@ -1,14 +1,16 @@
-# iF-1?
+# What if?
 
 **Find the smallest modeled change to a race moment. Then challenge the conclusion.**
 
 [Open the live lab](https://butterfly-lap-1027747864849.us-east1.run.app/) · [Public health endpoint](https://butterfly-lap-1027747864849.us-east1.run.app/health) · [Numerical validation](docs/validation.json)
 
-iF-1? turns a narrow F1 “what if” into a bounded, inspectable experiment. A Gemini agent interprets an objective, selects an analytical tool, and passes validated parameters to a deterministic Python engine. The interface makes the minimum change tangible through a branching timeline, a linked threshold slider, and an uncertainty envelope. A separate Gemini critic reviews the computed evidence. For dynamic pit-timing cases, a modeling specialist fits and backtests candidate pace models before the search.
+What if? turns a narrow F1 question into a bounded, inspectable experiment. A Gemini agent interprets an objective, selects an analytical tool, and passes validated parameters to a deterministic Python engine. The interface makes the minimum change tangible through a branching timeline, a linked threshold slider, and an uncertainty envelope. A separate Gemini critic reviews the computed evidence. For dynamic pit-timing cases, a modeling specialist fits and backtests candidate pace models before the search.
 
-The name combines a lowercase i, Formula 1’s official F1 artwork and a question mark. The vector is sourced from Formula 1’s own site, with its geometry and proportions preserved; the surrounding characters are separate. [Brand provenance](data/brand.json) records the source. This independent fan project retains its original `butterfly-lap` repository, service URL and internal data identifiers for reproducibility.
+The owner-directed identity combines handwritten “What” and “?” with red F1-inspired “if” lettering. The original approved PNGs are served locally in black- and white-handwriting variants; the favicon uses the compact “if” motif. [Brand provenance](data/brand.json) records the assets and sources. This independent fan project retains its original `butterfly-lap` repository, service URL and internal data identifiers for reproducibility.
 
-The surrounding i and ? are custom angular vector lettering with the mark’s forward slant and red fill. Russo One carries headings, Orbitron emphasizes timing values, and Titillium Web keeps controls, chart labels and evidence readable. The original font files are bundled locally with their SIL OFL licenses, so the site makes no runtime Google Fonts request. [Font provenance and checksums](data/fonts.json) identify every file.
+The owner-approved dashboard direction draws on [Outcrowd’s Investment Dashboard](https://dribbble.com/shots/26847991-Investment-Dashboard): layered charcoal panels, grouped navigation and a vermilion minimum-change panel, adapted to a race-analysis workflow. The objective sits beside the recorded replay, followed by the threshold, robustness review, linked charts, model diagnostics and source evidence. A keyboard-accessible theme control switches and remembers the light/dark choice. Search trace exposes actual tool events and labels the Python-only preview honestly; header export downloads the explored evidence. Reference artwork and invented race scenery are not shipped as replay assets.
+
+Russo One carries headings, Orbitron emphasizes timing values, and Titillium Web keeps controls, chart labels and evidence readable. The original font files are bundled locally with their SIL OFL licenses, so the site makes no runtime Google Fonts request. [Font provenance and checksums](data/fonts.json) identify every file.
 
 The frozen regression benchmark is: **Charles Leclerc relative to Carlos Sainz at Monza in 2023**, around their medium-to-hard pit stops. The app compares common lap crossings, not an exact pit-exit coordinate or an alternate finishing order.
 
@@ -49,7 +51,7 @@ The reference analysis loads without an LLM call. Custom natural-language interp
 
 ![Desktop timeline, minimum-change control and sensitivity analysis](docs/screenshots/desktop.png)
 
-[View the mobile screenshot](docs/screenshots/mobile.png). Both screenshots were captured by the passing browser suite against the actual Python-backed app in reference mode.
+[View the mobile screenshot](docs/screenshots/mobile.png), [light desktop](docs/screenshots/light-desktop.png), [light mobile](docs/screenshots/light-mobile.png) and [light result detail](docs/screenshots/light-result-desktop.png). These screenshots were captured by the passing browser suite against the actual Python-backed app in reference mode.
 
 The new replay acceptance loaded **20 recorded cars and 20 classification streams** for 2018 Monza (Hamilton, lap 28), 2021 Spain (Hamilton, lap 28) and 2024 Monza (Leclerc, lap 15). See [`docs/replay-validation.json`](docs/replay-validation.json). This verifies coverage, shared-clock joins and bounds; it does not measure coordinate accuracy against independent spatial ground truth.
 
@@ -142,8 +144,8 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 | Check | Result |
 | --- | --- |
-| Model and API suite | **93 tests** (including regression fixtures, leakage checks, specialist tool orchestration, Flask adapters and binary font delivery; dependency-specific tests skip when dependencies are absent) |
-| Automated desktop / mobile browser suite | **34 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/47735499657) |
+| Model and API suite | **94 tests** (including regression fixtures, leakage checks, specialist tool orchestration, Flask adapters and exact binary font/PNG delivery; dependency-specific tests skip when dependencies are absent) |
+| Automated desktop / mobile browser suite | **40 desktop/mobile tests**, [CI evidence](https://github.com/pendyal1/butterfly-lap/actions/runs/47862814561) |
 | Zero-change replay | **0.000 s maximum baseline error**; tolerance 0.001 s |
 | Direct duration fixture | Independently calculated decimal timestamp gap and threshold agree |
 | Pit-timing fixture | Independent medium/hard delta arithmetic agrees to 0.00001 s |
@@ -157,7 +159,7 @@ Run `python scripts/validate.py` to execute the tests and regenerate the publish
 
 Held-out laps are 16–18, 22–24 and 35–37; none are used in fitting. The identity baseline is exact by construction and **does not independently validate counterfactual accuracy**. The richer model's held-out error is material relative to the gap being analyzed. This is a retrospective analysis with off-window training data, not a real-time prediction system.
 
-The browser suite now has 34 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Brand acceptance also verifies actual local font loading and type roles, angular vector glyphs, image loading, metadata, export filenames, focus return, unavailable-agent feedback and 44 px targets without document overflow at 320, 390 and 1440 px after fonts load. Live acceptance also exercised real Vertex generation and criticism for both intervention types, the public health endpoint, zero/full slider bounds and an impossible objective. External-model fallback remains labeled.
+The browser suite has 40 desktop/mobile checks, including season/race/pair selection, a different stop and driver numbers, stale-result invalidation, and blocked neutralized windows. It covers objective entry, a mocked Vertex planning transport followed by the real Python search, SSE tool events, unsupported requests, keyboard sliders, linked charts, source evidence, the validation dialog, desktop and mobile layouts. Brand acceptance verifies actual local font loading and type roles, approved PNG swapping, the if-only favicon, metadata, export filenames, focus return, unavailable-agent feedback and 44 px targets without document overflow at 320, 390 and 1440 px after fonts load. Theme tests cover persistence, unchanged analysis state, contrast, result painting, desktop result/robustness alignment and honest trace navigation. The deployed redesign was separately checked with real Vertex interpretation, 13 Python candidate evaluations, 400 seeded scenarios and a critic that marked the 0.729-second benchmark minimum fragile. Zero change reproduced the +0.718-second observed gap. Earlier live acceptance also exercised both intervention types and an impossible objective. External-model fallback remains labeled.
 
 ### Robustness assumptions
 
