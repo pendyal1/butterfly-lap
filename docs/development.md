@@ -48,7 +48,7 @@ CI runs the full suite and saves screenshots, render checks, source reports and 
 
 ## Cloud Run
 
-The live app is service `butterfly-lap`, project `ieor-4570-f26-ap4839`, region `us-east1`. The deployed source uses Cloud Run's HTTP-function editor. For a normal source deployment, the repository includes a Dockerfile that builds the frontend and runs `app.server`:
+The live app is service `butterfly-lap`, project `ieor-4570-f26-ap4839`, region `us-east1`. It runs as a Cloud Run HTTP function. The console editor or the function command below can update it. For a normal source deployment, the repository also includes a Dockerfile that builds the frontend and runs `app.server`:
 
 ```bash
 gcloud run deploy butterfly-lap --source . \
@@ -73,6 +73,16 @@ python scripts/package_function.py
 ```
 
 Use `artifacts/function/main.py` and `artifacts/function/requirements.txt`, Python 3.12 and entry point `butterfly_lap`. The generated loader embeds a checksummed source snapshot and expands it under `/tmp`. Binary fonts and PNGs are encoded separately so their bytes survive packaging.
+
+The same package can be deployed from a terminal authenticated to the project:
+
+```bash
+gcloud run deploy butterfly-lap --source artifacts/function \
+  --function butterfly_lap --base-image python312 \
+  --project your-project-id --region us-east1 \
+  --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 \
+  --update-env-vars GOOGLE_CLOUD_PROJECT=your-project-id,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash
+```
 
 The inline package fetches the display-car asset from a fixed GitHub commit and verifies its SHA-256 checksum. Docker serves that asset from the image. The original asset and attribution are listed in [data/car_asset.json](../data/car_asset.json).
 

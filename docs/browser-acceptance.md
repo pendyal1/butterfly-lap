@@ -1,6 +1,20 @@
 # Verification notes
 
-## Current dashboard
+## Replay loading fix
+
+[CI run 45](https://github.com/pendyal1/butterfly-lap/actions/runs/48234928867) checked app commit [`0363504`](https://github.com/pendyal1/butterfly-lap/commit/0363504aacd990863d8e4149a8fa17fff92553f0) on **December 9, 2026, Eastern time**. All **98 Python tests** and **60 browser tests** passed, along with the frontend build, rendering and historical-source checks.
+
+New regression tests hold one replay request open while the user changes stops repeatedly. They check that only the latest queued stop loads and an old response cannot restore the wrong replay. Other tests cover automatic recovery from a busy replay slot, an explicit retry after a loading limit, and keeping the replay available when a comparison lookup fails. Server tests check overlapping requests, quota accounting and slot release after rejected requests.
+
+Replay loading now starts independently of the analytical comparison. The browser keeps one replay request in flight, skips superseded selections and retries a temporary `replay_busy` response for up to 90 seconds. A rate limit or another failure shows **Retry replay**. Race, rival and comparison requests use a separate queue with the same latest-selection check and retry temporary `race_busy` responses. Busy responses don't consume the data-loading quota. Changing only the comparison driver doesn't fetch the positions again.
+
+## Live replay check
+
+Revision **`butterfly-lap-00026-pg6`** received **100% of traffic** on December 9, 2026, Eastern time. The deployed package came from the same app commit checked in run 45. The source snapshot was compared before deployment; its compressed payload matched after normalizing the platform-specific gzip header byte.
+
+The live check used **2024 Spain → Charles Leclerc → lap 47 → Carlos Sainz**, the selection that had become stuck with an “Another replay is loading” message. It loaded **20 recorded cars**, detailed WebGL models, the pit route and running order. Rapid changes between laps 24 and 47 finished with lap 47 selected, a ready analytical preview and working playback. The retry control stayed hidden after success. Play/Pause, Follow driver, the pit-entry jump and timeline seeking were also checked during the fix.
+
+## Dashboard and screenshot baseline
 
 [CI run 42](https://github.com/pendyal1/butterfly-lap/actions/runs/48228446772) checked app commit [`9dbbe9f`](https://github.com/pendyal1/butterfly-lap/commit/9dbbe9fc06d1d2f94b5291bf88c28466337bcc72). It finished on **December 8, 2026, Eastern time** (December 9 UTC). Every step passed.
 
@@ -24,7 +38,7 @@ The screenshots in [screenshots/](screenshots/) come from this run. `desktop.png
 
 Full logs and generated source snapshots are attached to the run as `butterfly-lap-browser-evidence` and expire after 14 days. The checked reports and screenshots are retained in Git.
 
-## Live app
+## Earlier dashboard deployment
 
 The dashboard and copy update was deployed as revision **`butterfly-lap-00024-6zp`**, with all traffic routed to that revision when checked on **December 8, 2026, Eastern time**. The browser check confirmed the updated wording, the unchanged Monza duration result and the 47% scenario explanation. The page remains a dark dashboard with the recorded 3D replay beside the question panel.
 

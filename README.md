@@ -65,7 +65,7 @@ The model compares the drivers at the end of a selected lap. The other driver's 
 
 The sensitivity percentage describes how many of the tested scenarios meet the target. It isn't a real-world probability. A result only a few hundredths apart can change with a small timing or modeling error.
 
-The 3D replay follows recorded positions. It doesn't animate the what-if result. The same Ferrari SF-26 model is recolored for every team and season; the cars are illustrative. Missing coordinates and unsupported analysis windows are shown in the app. Data coverage varies by race.
+The 3D replay follows recorded positions. It doesn't animate the what-if result. The same Ferrari SF-26 model is recolored for every team and season; the cars are illustrative. Missing coordinates and unsupported analysis windows are shown in the app. Data coverage varies by race. Changing stops waits for the active replay request to finish, then loads the latest selection. Temporary loading conflicts retry automatically; other failures offer **Retry replay**.
 
 ## Run it locally
 
@@ -105,7 +105,7 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-The [validation workflow](https://github.com/pendyal1/butterfly-lap/actions/workflows/ci.yml) runs the Python tests, desktop and mobile browser tests, 3D geometry checks and live historical-source checks. The latest app check passed **94 Python tests** and **50 browser tests**. Browser tests mock the AI planning response and use the real Python calculations; they don't require paid model calls.
+The [validation workflow](https://github.com/pendyal1/butterfly-lap/actions/workflows/ci.yml) runs the Python tests, desktop and mobile browser tests, 3D geometry checks and live historical-source checks. The latest app check passed **98 Python tests** and **60 browser tests**. Browser tests mock the AI planning response and use the real Python calculations; they don't require paid model calls.
 
 The [verification notes](docs/browser-acceptance.md) link the run, source reports and earlier tests of the live Vertex integration. Model checks and their limits are covered in [docs/model.md](docs/model.md).
 
