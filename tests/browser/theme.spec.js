@@ -6,38 +6,33 @@ test.beforeEach(async({page})=>{
   await page.route('**/api/replay',route=>route.fulfill({json:{kind:'unavailable',error:'Offline theme acceptance fixture',track:null,drivers:[],notes:[]}}));
 });
 
-test('theme choice swaps the approved PNGs, persists and keeps the numerical state',async({page},info)=>{
+test('dark-only ignores an old light preference and retains the numerical state',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>localStorage.setItem('what-if-theme','light'));
+  await page.emulateMedia({colorScheme:'light'});
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  await expect(page.locator('.header .logo-dark')).toBeVisible();await expect(page.locator('.header .logo-light')).toBeHidden();
-  await page.getByRole('button',{name:'Switch to light mode',exact:true}).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-  await expect(page.locator('.header .logo-light')).toBeVisible();await expect(page.locator('.header .logo-dark')).toBeHidden();
-  await expect.poll(()=>page.locator('.header .logo-light').evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
+  await expect(page.locator('#theme-toggle,.logo-light')).toHaveCount(0);
+  await expect(page.locator('.header .logo-dark')).toBeVisible();
+  expect(await page.evaluate(()=>getComputedStyle(document.documentElement).colorScheme)).toBe('dark');
   await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
   await page.locator('#snap').click();await expect(page.locator('#change-value')).toHaveText('0.729 s');
   await page.reload();await expect(page.locator('#minimum')).toHaveText('0.729');
-  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   await page.evaluate(()=>document.fonts.ready);
-  await expect(page.locator('#minimum')).toBeVisible();
   const metric=await page.locator('#minimum').boundingBox(),panel=await page.locator('.result-panel').boundingBox();
   expect(metric.x).toBeGreaterThanOrEqual(panel.x);expect(metric.y).toBeGreaterThanOrEqual(panel.y);
   expect(metric.y+metric.height).toBeLessThanOrEqual(panel.y+panel.height);
   expect(await page.locator('#minimum').evaluate(e=>getComputedStyle(e).color)).toBe('rgb(255, 255, 255)');
   fs.mkdirSync('artifacts/screenshots',{recursive:true});
-  await page.locator('.result-panel').screenshot({path:`artifacts/screenshots/light-result-${info.project.name}.png`});
-  await page.screenshot({path:`artifacts/screenshots/light-${info.project.name}.png`,fullPage:true});
-  await page.getByRole('button',{name:'Switch to dark mode',exact:true}).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  await expect(page.locator('#minimum')).toHaveText('0.729');expect(errors).toEqual([]);
+  await page.screenshot({path:`artifacts/screenshots/dark-glass-${info.project.name}.png`,fullPage:true});
+  expect(errors).toEqual([]);
 });
 
-test('both themes retain targets, contrast, chart meaning and narrow layouts',async({page})=>{
+test('dark surfaces retain targets, contrast, chart meaning and narrow layouts',async({page})=>{
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
   await page.evaluate(()=>document.fonts.ready);
-  for(const theme of ['dark','light']){
-    if(theme==='light')await page.locator('#theme-toggle').click();
+  for(const theme of ['dark']){
     for(const width of [320,390,1440]){
       await page.setViewportSize({width,height:900});
       const measured=await page.evaluate(()=>{
@@ -48,7 +43,7 @@ test('both themes retain targets, contrast, chart meaning and narrow layouts',as
         const luminance=c=>{const [r,g,b]=channels(c);return .2126*r+.7152*g+.0722*b;};
         const ratio=(fg,bg)=>{const a=luminance(fg),b=luminance(bg);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);};
         const muted=getComputedStyle(document.querySelector('.hero-description')),body=getComputedStyle(document.body),result=getComputedStyle(document.querySelector('.result-panel')),root=getComputedStyle(document.documentElement);
-        const base=rgba(body.backgroundColor),brightest=['--ambient-blue','--ambient-teal','--ambient-warm'].reduce((bg,key)=>over(rgba(root.getPropertyValue(key).trim()),bg),base);
+        const base=rgba(body.backgroundColor),brightest=[95,95,95,1]; // Shader's maximum interior radiance (.37), rounded up.
         const backgrounds=[base,brightest];
         return {width:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,
           small:visible.filter(e=>{const b=e.getBoundingClientRect();return b.width<43.9||b.height<43.9;}).map(e=>e.id||e.textContent.trim().slice(0,30)),
