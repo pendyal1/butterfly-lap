@@ -1,6 +1,9 @@
 {
+  "checked_at": "2026-12-09T04:33:44Z",
+  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/48228446772",
+  "source_commit": "9dbbe9fc06d1d2f94b5291bf88c28466337bcc72",
   "version": "pace-v1",
-  "validation_scope": "Within-race time-ordered backtests; no unseen-race or causal accuracy claim.",
+  "validation_scope": "Chronological within-race selection and final-test pace errors. No independent cross-race or causal validation.",
   "cases": [
     {
       "year": 2018,
@@ -12,8 +15,8 @@
       "pit_lap": 28,
       "status": "blocked",
       "reasons": [
-        "Yellow flag, safety car, VSC or red flag overlaps the modeled window.",
-        "Wet/unknown compound or recorded rain is outside the dry local model."
+        "A yellow flag, safety car, VSC or red flag occurred in the laps being analyzed.",
+        "The model needs dry running. Rain was recorded, or a tyre compound is wet or unknown."
       ]
     },
     {
@@ -33,28 +36,6 @@
         "ridge_linear",
         "ridge_quadratic"
       ],
-      "clean_field_laps": 1087,
-      "missing_or_constant_features": [],
-      "selection_rule": "Choose on chronological selection MAE, requiring >=5% improvement. The separate final test is reported and used only for a disclosed 1.5 s safety rejection, never parameter tuning.",
-      "validation_scope": "Within-race, forward lap-block backtests. No held-out-race or causal validation is claimed.",
-      "warnings": [
-        "Final retrospective fits use later historical laps. These are not live race forecasts.",
-        "Race lap proxies race progression, not measured fuel. Tyre and fuel effects remain confounded.",
-        "Prior-lap crossing gap is a traffic proxy, not spatial separation; it stays historical under intervention.",
-        "Weather is aligned backward within 180 s. Missing optional inputs use training-only medians.",
-        "Compound labels are event-relative. No cross-era tyre equivalence is assumed."
-      ],
-      "selected": "ridge_quadratic",
-      "selection_mae": 0.5707410772963238,
-      "test_mae": 0.1718969939474379,
-      "interval": {
-        "level": 0.9,
-        "half_width_seconds": 1.0680174426663314,
-        "calibration_laps": 11,
-        "test_laps": 7,
-        "test_coverage": 1.0,
-        "warning": "Empirical lap-pace residual band; dependent, small samples. Not a counterfactual gap confidence interval."
-      },
       "candidates": [
         {
           "model": "stint_linear",
@@ -112,6 +93,154 @@
               "mae": 0.18194920634920816,
               "rmse": 0.22910195915658688,
               "bias": -0.09915995115995761
+            }
+          ],
+          "selection_predictions": [
+            {
+              "driver": 33,
+              "lap": 16,
+              "stint": 1.0,
+              "observed": 83.515,
+              "predicted": 83.083089721749,
+              "error": -0.4319102782509958
+            },
+            {
+              "driver": 33,
+              "lap": 17,
+              "stint": 1.0,
+              "observed": 83.263,
+              "predicted": 83.06593185689948,
+              "error": -0.19706814310052323
+            },
+            {
+              "driver": 33,
+              "lap": 18,
+              "stint": 1.0,
+              "observed": 83.289,
+              "predicted": 83.04877399204996,
+              "error": -0.24022600795004223
+            },
+            {
+              "driver": 33,
+              "lap": 19,
+              "stint": 1.0,
+              "observed": 83.317,
+              "predicted": 83.03161612720045,
+              "error": -0.28538387279954236
+            },
+            {
+              "driver": 33,
+              "lap": 46,
+              "stint": 2.0,
+              "observed": 82.473,
+              "predicted": 81.7241456140351,
+              "error": -0.7488543859649042
+            },
+            {
+              "driver": 33,
+              "lap": 47,
+              "stint": 2.0,
+              "observed": 82.589,
+              "predicted": 81.6999052631579,
+              "error": -0.8890947368420967
+            },
+            {
+              "driver": 33,
+              "lap": 48,
+              "stint": 2.0,
+              "observed": 83.039,
+              "predicted": 81.67566491228071,
+              "error": -1.3633350877192925
+            },
+            {
+              "driver": 33,
+              "lap": 49,
+              "stint": 2.0,
+              "observed": 82.924,
+              "predicted": 81.65142456140352,
+              "error": -1.2725754385964905
+            },
+            {
+              "driver": 33,
+              "lap": 50,
+              "stint": 2.0,
+              "observed": 82.34,
+              "predicted": 81.62718421052632,
+              "error": -0.7128157894736802
+            },
+            {
+              "driver": 33,
+              "lap": 51,
+              "stint": 2.0,
+              "observed": 82.513,
+              "predicted": 81.60294385964913,
+              "error": -0.9100561403508749
+            },
+            {
+              "driver": 33,
+              "lap": 52,
+              "stint": 2.0,
+              "observed": 82.358,
+              "predicted": 81.57870350877194,
+              "error": -0.7792964912280667
+            }
+          ],
+          "test_predictions": [
+            {
+              "driver": 33,
+              "lap": 53,
+              "stint": 2.0,
+              "observed": 82.168,
+              "predicted": 82.39137264957265,
+              "error": 0.2233726495726387
+            },
+            {
+              "driver": 33,
+              "lap": 54,
+              "stint": 2.0,
+              "observed": 82.529,
+              "predicted": 82.40857606837606,
+              "error": -0.12042393162393239
+            },
+            {
+              "driver": 33,
+              "lap": 55,
+              "stint": 2.0,
+              "observed": 82.664,
+              "predicted": 82.42577948717948,
+              "error": -0.2382205128205186
+            },
+            {
+              "driver": 33,
+              "lap": 56,
+              "stint": 2.0,
+              "observed": 82.923,
+              "predicted": 82.4429829059829,
+              "error": -0.4800170940171
+            },
+            {
+              "driver": 33,
+              "lap": 57,
+              "stint": 2.0,
+              "observed": 82.554,
+              "predicted": 82.46018632478632,
+              "error": -0.09381367521368134
+            },
+            {
+              "driver": 33,
+              "lap": 58,
+              "stint": 2.0,
+              "observed": 82.411,
+              "predicted": 82.47738974358974,
+              "error": 0.06638974358973826
+            },
+            {
+              "driver": 33,
+              "lap": 59,
+              "stint": 2.0,
+              "observed": 82.546,
+              "predicted": 82.49459316239316,
+              "error": -0.051406837606847944
             }
           ],
           "features": [
@@ -178,6 +307,154 @@
               "mae": 0.3202351343068293,
               "rmse": 0.3489196212400251,
               "bias": -0.24821286488652358
+            }
+          ],
+          "selection_predictions": [
+            {
+              "driver": 33,
+              "lap": 16,
+              "stint": 1.0,
+              "observed": 83.515,
+              "predicted": 82.47706791809442,
+              "error": -1.0379320819055806
+            },
+            {
+              "driver": 33,
+              "lap": 17,
+              "stint": 1.0,
+              "observed": 83.263,
+              "predicted": 82.45690407876819,
+              "error": -0.8060959212318153
+            },
+            {
+              "driver": 33,
+              "lap": 18,
+              "stint": 1.0,
+              "observed": 83.289,
+              "predicted": 82.50761524495852,
+              "error": -0.7813847550414863
+            },
+            {
+              "driver": 33,
+              "lap": 19,
+              "stint": 1.0,
+              "observed": 83.317,
+              "predicted": 82.46760099641126,
+              "error": -0.8493990035887293
+            },
+            {
+              "driver": 33,
+              "lap": 46,
+              "stint": 2.0,
+              "observed": 82.473,
+              "predicted": 82.14151160056444,
+              "error": -0.33148839943555686
+            },
+            {
+              "driver": 33,
+              "lap": 47,
+              "stint": 2.0,
+              "observed": 82.589,
+              "predicted": 82.12690428424791,
+              "error": -0.46209571575208486
+            },
+            {
+              "driver": 33,
+              "lap": 48,
+              "stint": 2.0,
+              "observed": 83.039,
+              "predicted": 82.15842340794703,
+              "error": -0.8805765920529751
+            },
+            {
+              "driver": 33,
+              "lap": 49,
+              "stint": 2.0,
+              "observed": 82.924,
+              "predicted": 82.17343076791796,
+              "error": -0.750569232082043
+            },
+            {
+              "driver": 33,
+              "lap": 50,
+              "stint": 2.0,
+              "observed": 82.34,
+              "predicted": 82.18485135437302,
+              "error": -0.15514864562697994
+            },
+            {
+              "driver": 33,
+              "lap": 51,
+              "stint": 2.0,
+              "observed": 82.513,
+              "predicted": 82.10671707252747,
+              "error": -0.4062829274725317
+            },
+            {
+              "driver": 33,
+              "lap": 52,
+              "stint": 2.0,
+              "observed": 82.358,
+              "predicted": 82.19638300148178,
+              "error": -0.16161699851822675
+            }
+          ],
+          "test_predictions": [
+            {
+              "driver": 33,
+              "lap": 53,
+              "stint": 2.0,
+              "observed": 82.168,
+              "predicted": 82.42007794297108,
+              "error": 0.25207794297107
+            },
+            {
+              "driver": 33,
+              "lap": 54,
+              "stint": 2.0,
+              "observed": 82.529,
+              "predicted": 82.34025455627116,
+              "error": -0.18874544372883406
+            },
+            {
+              "driver": 33,
+              "lap": 55,
+              "stint": 2.0,
+              "observed": 82.664,
+              "predicted": 82.34857800212231,
+              "error": -0.3154219978776922
+            },
+            {
+              "driver": 33,
+              "lap": 56,
+              "stint": 2.0,
+              "observed": 82.923,
+              "predicted": 82.29121729527668,
+              "error": -0.6317827047233209
+            },
+            {
+              "driver": 33,
+              "lap": 57,
+              "stint": 2.0,
+              "observed": 82.554,
+              "predicted": 82.19643253542677,
+              "error": -0.3575674645732363
+            },
+            {
+              "driver": 33,
+              "lap": 58,
+              "stint": 2.0,
+              "observed": 82.411,
+              "predicted": 82.2049168825625,
+              "error": -0.20608311743750107
+            },
+            {
+              "driver": 33,
+              "lap": 59,
+              "stint": 2.0,
+              "observed": 82.546,
+              "predicted": 82.25603273116386,
+              "error": -0.28996726883615054
             }
           ],
           "features": [
@@ -320,6 +597,154 @@
               "bias": 0.06055642692520686
             }
           ],
+          "selection_predictions": [
+            {
+              "driver": 33,
+              "lap": 16,
+              "stint": 1.0,
+              "observed": 83.515,
+              "predicted": 82.44698255733367,
+              "error": -1.0680174426663314
+            },
+            {
+              "driver": 33,
+              "lap": 17,
+              "stint": 1.0,
+              "observed": 83.263,
+              "predicted": 82.41668344564168,
+              "error": -0.8463165543583244
+            },
+            {
+              "driver": 33,
+              "lap": 18,
+              "stint": 1.0,
+              "observed": 83.289,
+              "predicted": 82.45455295816821,
+              "error": -0.834447041831794
+            },
+            {
+              "driver": 33,
+              "lap": 19,
+              "stint": 1.0,
+              "observed": 83.317,
+              "predicted": 82.40225990396148,
+              "error": -0.9147400960385141
+            },
+            {
+              "driver": 33,
+              "lap": 46,
+              "stint": 2.0,
+              "observed": 82.473,
+              "predicted": 82.15654140206843,
+              "error": -0.3164585979315717
+            },
+            {
+              "driver": 33,
+              "lap": 47,
+              "stint": 2.0,
+              "observed": 82.589,
+              "predicted": 82.16061415592185,
+              "error": -0.42838584407815006
+            },
+            {
+              "driver": 33,
+              "lap": 48,
+              "stint": 2.0,
+              "observed": 83.039,
+              "predicted": 82.21178385313921,
+              "error": -0.8272161468607919
+            },
+            {
+              "driver": 33,
+              "lap": 49,
+              "stint": 2.0,
+              "observed": 82.924,
+              "predicted": 82.24534934434219,
+              "error": -0.6786506556578189
+            },
+            {
+              "driver": 33,
+              "lap": 50,
+              "stint": 2.0,
+              "observed": 82.34,
+              "predicted": 82.27796747314477,
+              "error": -0.06203252685523353
+            },
+            {
+              "driver": 33,
+              "lap": 51,
+              "stint": 2.0,
+              "observed": 82.513,
+              "predicted": 82.22496186738246,
+              "error": -0.28803813261754385
+            },
+            {
+              "driver": 33,
+              "lap": 52,
+              "stint": 2.0,
+              "observed": 82.358,
+              "predicted": 82.34415118863652,
+              "error": -0.013848811363487812
+            }
+          ],
+          "test_predictions": [
+            {
+              "driver": 33,
+              "lap": 53,
+              "stint": 2.0,
+              "observed": 82.168,
+              "predicted": 82.60403066398179,
+              "error": 0.43603066398178214
+            },
+            {
+              "driver": 33,
+              "lap": 54,
+              "stint": 2.0,
+              "observed": 82.529,
+              "predicted": 82.56101268024105,
+              "error": 0.03201268024105275
+            },
+            {
+              "driver": 33,
+              "lap": 55,
+              "stint": 2.0,
+              "observed": 82.664,
+              "predicted": 82.60880781675897,
+              "error": -0.05519218324103292
+            },
+            {
+              "driver": 33,
+              "lap": 56,
+              "stint": 2.0,
+              "observed": 82.923,
+              "predicted": 82.59496499395364,
+              "error": -0.32803500604636326
+            },
+            {
+              "driver": 33,
+              "lap": 57,
+              "stint": 2.0,
+              "observed": 82.554,
+              "predicted": 82.54753520470959,
+              "error": -0.0064647952904124395
+            },
+            {
+              "driver": 33,
+              "lap": 58,
+              "stint": 2.0,
+              "observed": 82.411,
+              "predicted": 82.60209541562325,
+              "error": 0.19109541562325205
+            },
+            {
+              "driver": 33,
+              "lap": 59,
+              "stint": 2.0,
+              "observed": 82.546,
+              "predicted": 82.70044821320818,
+              "error": 0.1544482132081697
+            }
+          ],
           "features": [
             "race_lap_proxy",
             "compound:MEDIUM",
@@ -407,38 +832,31 @@
           "reason": "At least 5% lower selection MAE with complete folds; final-test MAE within 1.5 s safety bound; candidate domain supported."
         }
       ],
-      "identity_max_error_seconds": 0.0,
-      "search": {
-        "status": "impossible_within_bounds",
-        "minimum_change": null,
-        "trace": [
-          {
-            "change": 24,
-            "gap": 12.931,
-            "achieves": false
-          },
-          {
-            "change": 23,
-            "gap": 11.685855,
-            "achieves": false
-          },
-          {
-            "change": 25,
-            "gap": 14.281894,
-            "achieves": false
-          },
-          {
-            "change": 22,
-            "gap": 10.547882,
-            "achieves": false
-          },
-          {
-            "change": 26,
-            "gap": 15.737115,
-            "achieves": false
-          }
-        ]
-      }
+      "clean_field_laps": 1087,
+      "missing_or_constant_features": [],
+      "selection_rule": "A more complex model needs at least 5% lower model-selection MAE. The separate final test can reject a model above the 1.5 s error limit; it isn\u2019t used to tune parameters.",
+      "validation_scope": "Models are checked against later laps from the same race. Accuracy on other races and the effects of alternative strategies haven\u2019t been established.",
+      "warnings": [
+        "The final fit uses later laps from the recorded race. This analysis isn\u2019t a live race forecast.",
+        "Race lap tracks progress through the race, rather than measured fuel load. Tyre and fuel effects aren\u2019t separated.",
+        "The previous lap\u2019s timing gap estimates traffic, rather than physical distance between cars. It stays at its recorded value when the stop changes.",
+        "Each lap uses the most recent weather reading within the previous 180 s. Missing optional inputs use medians from the training data.",
+        "Tyre compounds are interpreted within the selected race. The same label can refer to different tyres in another season."
+      ],
+      "selected": "ridge_quadratic",
+      "selection_mae": 0.5707410772963238,
+      "test_mae": 0.1718969939474379,
+      "interval": {
+        "level": 0.9,
+        "half_width_seconds": 1.0680174426663314,
+        "calibration_laps": 11,
+        "test_laps": 7,
+        "test_coverage": 1.0,
+        "warning": "Empirical lap-pace residual band; dependent, small samples. Not a counterfactual gap confidence interval."
+      },
+      "search_status": "impossible_within_bounds",
+      "minimum_change": null,
+      "status": "checked"
     },
     {
       "year": 2024,
@@ -457,28 +875,6 @@
         "ridge_linear",
         "ridge_quadratic"
       ],
-      "clean_field_laps": 928,
-      "missing_or_constant_features": [],
-      "selection_rule": "Choose on chronological selection MAE, requiring >=5% improvement. The separate final test is reported and used only for a disclosed 1.5 s safety rejection, never parameter tuning.",
-      "validation_scope": "Within-race, forward lap-block backtests. No held-out-race or causal validation is claimed.",
-      "warnings": [
-        "Final retrospective fits use later historical laps. These are not live race forecasts.",
-        "Race lap proxies race progression, not measured fuel. Tyre and fuel effects remain confounded.",
-        "Prior-lap crossing gap is a traffic proxy, not spatial separation; it stays historical under intervention.",
-        "Weather is aligned backward within 180 s. Missing optional inputs use training-only medians.",
-        "Compound labels are event-relative. No cross-era tyre equivalence is assumed."
-      ],
-      "selected": "ridge_quadratic",
-      "selection_mae": 0.25013929902867105,
-      "test_mae": 0.2833265313043484,
-      "interval": {
-        "level": 0.9,
-        "half_width_seconds": 0.35369804108265157,
-        "calibration_laps": 8,
-        "test_laps": 10,
-        "test_coverage": 0.6,
-        "warning": "Empirical lap-pace residual band; dependent, small samples. Not a counterfactual gap confidence interval."
-      },
       "candidates": [
         {
           "model": "stint_linear",
@@ -536,6 +932,154 @@
               "mae": 0.1909152820512773,
               "rmse": 0.23080857505517044,
               "bias": -0.18633025641025114
+            }
+          ],
+          "selection_predictions": [
+            {
+              "driver": 16,
+              "lap": 9,
+              "stint": 1,
+              "observed": 84.362,
+              "predicted": 84.00342857142856,
+              "error": -0.3585714285714374
+            },
+            {
+              "driver": 16,
+              "lap": 10,
+              "stint": 1,
+              "observed": 84.432,
+              "predicted": 83.81585714285713,
+              "error": -0.6161428571428758
+            },
+            {
+              "driver": 16,
+              "lap": 11,
+              "stint": 1,
+              "observed": 84.846,
+              "predicted": 83.62828571428571,
+              "error": -1.217714285714294
+            },
+            {
+              "driver": 16,
+              "lap": 39,
+              "stint": 2,
+              "observed": 83.718,
+              "predicted": 83.28143030303029,
+              "error": -0.4365696969697126
+            },
+            {
+              "driver": 16,
+              "lap": 40,
+              "stint": 2,
+              "observed": 83.69,
+              "predicted": 83.25135108225108,
+              "error": -0.438648917748921
+            },
+            {
+              "driver": 16,
+              "lap": 41,
+              "stint": 2,
+              "observed": 83.611,
+              "predicted": 83.22127186147186,
+              "error": -0.3897281385281417
+            },
+            {
+              "driver": 16,
+              "lap": 42,
+              "stint": 2,
+              "observed": 83.67,
+              "predicted": 83.19119264069263,
+              "error": -0.4788073593073676
+            },
+            {
+              "driver": 16,
+              "lap": 43,
+              "stint": 2,
+              "observed": 83.867,
+              "predicted": 83.16111341991342,
+              "error": -0.7058865800865846
+            }
+          ],
+          "test_predictions": [
+            {
+              "driver": 16,
+              "lap": 44,
+              "stint": 2,
+              "observed": 83.43,
+              "predicted": 83.42701435897436,
+              "error": -0.002985641025645691
+            },
+            {
+              "driver": 16,
+              "lap": 45,
+              "stint": 2,
+              "observed": 83.731,
+              "predicted": 83.41189333333334,
+              "error": -0.31910666666665577
+            },
+            {
+              "driver": 16,
+              "lap": 46,
+              "stint": 2,
+              "observed": 83.597,
+              "predicted": 83.39677230769232,
+              "error": -0.20022769230767778
+            },
+            {
+              "driver": 16,
+              "lap": 47,
+              "stint": 2,
+              "observed": 83.676,
+              "predicted": 83.3816512820513,
+              "error": -0.29434871794870787
+            },
+            {
+              "driver": 16,
+              "lap": 48,
+              "stint": 2,
+              "observed": 83.518,
+              "predicted": 83.36653025641026,
+              "error": -0.1514697435897432
+            },
+            {
+              "driver": 16,
+              "lap": 49,
+              "stint": 2,
+              "observed": 83.467,
+              "predicted": 83.35140923076924,
+              "error": -0.11559076923076361
+            },
+            {
+              "driver": 16,
+              "lap": 50,
+              "stint": 2,
+              "observed": 83.461,
+              "predicted": 83.33628820512821,
+              "error": -0.12471179487178574
+            },
+            {
+              "driver": 16,
+              "lap": 51,
+              "stint": 2,
+              "observed": 83.555,
+              "predicted": 83.32116717948719,
+              "error": -0.2338328205128164
+            },
+            {
+              "driver": 16,
+              "lap": 52,
+              "stint": 2,
+              "observed": 83.75,
+              "predicted": 83.30604615384615,
+              "error": -0.44395384615384614
+            },
+            {
+              "driver": 16,
+              "lap": 53,
+              "stint": 2,
+              "observed": 83.268,
+              "predicted": 83.29092512820513,
+              "error": 0.022925128205130818
             }
           ],
           "features": [
@@ -602,6 +1146,154 @@
               "mae": 0.1513429371131707,
               "rmse": 0.18594643575157013,
               "bias": -0.1278414355215574
+            }
+          ],
+          "selection_predictions": [
+            {
+              "driver": 16,
+              "lap": 9,
+              "stint": 1,
+              "observed": 84.362,
+              "predicted": 84.69844945970587,
+              "error": 0.33644945970587514
+            },
+            {
+              "driver": 16,
+              "lap": 10,
+              "stint": 1,
+              "observed": 84.432,
+              "predicted": 84.79338160082031,
+              "error": 0.3613816008203088
+            },
+            {
+              "driver": 16,
+              "lap": 11,
+              "stint": 1,
+              "observed": 84.846,
+              "predicted": 84.67036587715005,
+              "error": -0.1756341228499565
+            },
+            {
+              "driver": 16,
+              "lap": 39,
+              "stint": 2,
+              "observed": 83.718,
+              "predicted": 83.84901970795235,
+              "error": 0.13101970795234763
+            },
+            {
+              "driver": 16,
+              "lap": 40,
+              "stint": 2,
+              "observed": 83.69,
+              "predicted": 83.31458458093302,
+              "error": -0.3754154190669823
+            },
+            {
+              "driver": 16,
+              "lap": 41,
+              "stint": 2,
+              "observed": 83.611,
+              "predicted": 83.27333431078502,
+              "error": -0.33766568921498674
+            },
+            {
+              "driver": 16,
+              "lap": 42,
+              "stint": 2,
+              "observed": 83.67,
+              "predicted": 83.29695347725736,
+              "error": -0.3730465227426407
+            },
+            {
+              "driver": 16,
+              "lap": 43,
+              "stint": 2,
+              "observed": 83.867,
+              "predicted": 83.24080963791069,
+              "error": -0.6261903620893179
+            }
+          ],
+          "test_predictions": [
+            {
+              "driver": 16,
+              "lap": 44,
+              "stint": 2,
+              "observed": 83.43,
+              "predicted": 83.43018812696661,
+              "error": 0.00018812696660575057
+            },
+            {
+              "driver": 16,
+              "lap": 45,
+              "stint": 2,
+              "observed": 83.731,
+              "predicted": 83.45681188063841,
+              "error": -0.2741881193615825
+            },
+            {
+              "driver": 16,
+              "lap": 46,
+              "stint": 2,
+              "observed": 83.597,
+              "predicted": 83.43866965568411,
+              "error": -0.15833034431588544
+            },
+            {
+              "driver": 16,
+              "lap": 47,
+              "stint": 2,
+              "observed": 83.676,
+              "predicted": 83.40617501237513,
+              "error": -0.2698249876248724
+            },
+            {
+              "driver": 16,
+              "lap": 48,
+              "stint": 2,
+              "observed": 83.518,
+              "predicted": 83.4190745425518,
+              "error": -0.09892545744820325
+            },
+            {
+              "driver": 16,
+              "lap": 49,
+              "stint": 2,
+              "observed": 83.467,
+              "predicted": 83.43735362783545,
+              "error": -0.02964637216454946
+            },
+            {
+              "driver": 16,
+              "lap": 50,
+              "stint": 2,
+              "observed": 83.461,
+              "predicted": 83.37753654156433,
+              "error": -0.08346345843567349
+            },
+            {
+              "driver": 16,
+              "lap": 51,
+              "stint": 2,
+              "observed": 83.555,
+              "predicted": 83.42685738197893,
+              "error": -0.12814261802107296
+            },
+            {
+              "driver": 16,
+              "lap": 52,
+              "stint": 2,
+              "observed": 83.75,
+              "predicted": 83.3965994941982,
+              "error": -0.35340050580180105
+            },
+            {
+              "driver": 16,
+              "lap": 53,
+              "stint": 2,
+              "observed": 83.268,
+              "predicted": 83.38531938099146,
+              "error": 0.11731938099146078
             }
           ],
           "features": [
@@ -752,6 +1444,154 @@
               "bias": 0.2721622059117294
             }
           ],
+          "selection_predictions": [
+            {
+              "driver": 16,
+              "lap": 9,
+              "stint": 1,
+              "observed": 84.362,
+              "predicted": 84.63900448099605,
+              "error": 0.27700448099605524
+            },
+            {
+              "driver": 16,
+              "lap": 10,
+              "stint": 1,
+              "observed": 84.432,
+              "predicted": 84.7142219280954,
+              "error": 0.2822219280953959
+            },
+            {
+              "driver": 16,
+              "lap": 11,
+              "stint": 1,
+              "observed": 84.846,
+              "predicted": 84.60571003358771,
+              "error": -0.24028996641229128
+            },
+            {
+              "driver": 16,
+              "lap": 39,
+              "stint": 2,
+              "observed": 83.718,
+              "predicted": 83.99899246945589,
+              "error": 0.28099246945588163
+            },
+            {
+              "driver": 16,
+              "lap": 40,
+              "stint": 2,
+              "observed": 83.69,
+              "predicted": 83.43992910847874,
+              "error": -0.2500708915212613
+            },
+            {
+              "driver": 16,
+              "lap": 41,
+              "stint": 2,
+              "observed": 83.611,
+              "predicted": 83.44713935827181,
+              "error": -0.16386064172819204
+            },
+            {
+              "driver": 16,
+              "lap": 42,
+              "stint": 2,
+              "observed": 83.67,
+              "predicted": 83.51702402706236,
+              "error": -0.15297597293763943
+            },
+            {
+              "driver": 16,
+              "lap": 43,
+              "stint": 2,
+              "observed": 83.867,
+              "predicted": 83.51330195891735,
+              "error": -0.35369804108265157
+            }
+          ],
+          "test_predictions": [
+            {
+              "driver": 16,
+              "lap": 44,
+              "stint": 2,
+              "observed": 83.43,
+              "predicted": 83.60671537371002,
+              "error": 0.17671537371001023
+            },
+            {
+              "driver": 16,
+              "lap": 45,
+              "stint": 2,
+              "observed": 83.731,
+              "predicted": 83.6751783730369,
+              "error": -0.05582162696309467
+            },
+            {
+              "driver": 16,
+              "lap": 46,
+              "stint": 2,
+              "observed": 83.597,
+              "predicted": 83.7027473309091,
+              "error": 0.10574733090911081
+            },
+            {
+              "driver": 16,
+              "lap": 47,
+              "stint": 2,
+              "observed": 83.676,
+              "predicted": 83.7183483234791,
+              "error": 0.042348323479103556
+            },
+            {
+              "driver": 16,
+              "lap": 48,
+              "stint": 2,
+              "observed": 83.518,
+              "predicted": 83.78162293121608,
+              "error": 0.2636229312160765
+            },
+            {
+              "driver": 16,
+              "lap": 49,
+              "stint": 2,
+              "observed": 83.467,
+              "predicted": 83.85315313611261,
+              "error": 0.38615313611261115
+            },
+            {
+              "driver": 16,
+              "lap": 50,
+              "stint": 2,
+              "observed": 83.461,
+              "predicted": 83.84984221412427,
+              "error": 0.3888422141242671
+            },
+            {
+              "driver": 16,
+              "lap": 51,
+              "stint": 2,
+              "observed": 83.555,
+              "predicted": 83.95707806888556,
+              "error": 0.4020780688855581
+            },
+            {
+              "driver": 16,
+              "lap": 52,
+              "stint": 2,
+              "observed": 83.75,
+              "predicted": 83.98834508546709,
+              "error": 0.23834508546708832
+            },
+            {
+              "driver": 16,
+              "lap": 53,
+              "stint": 2,
+              "observed": 83.268,
+              "predicted": 84.04159122217656,
+              "error": 0.7735912221765631
+            }
+          ],
           "features": [
             "race_lap_proxy",
             "compound:HARD",
@@ -849,38 +1689,31 @@
           "reason": "At least 5% lower selection MAE with complete folds; final-test MAE within 1.5 s safety bound; candidate domain supported."
         }
       ],
-      "identity_max_error_seconds": 0.0,
-      "search": {
-        "status": "impossible_within_bounds",
-        "minimum_change": null,
-        "trace": [
-          {
-            "change": 15,
-            "gap": 11.654,
-            "achieves": false
-          },
-          {
-            "change": 14,
-            "gap": 10.94608,
-            "achieves": false
-          },
-          {
-            "change": 16,
-            "gap": 12.501533,
-            "achieves": false
-          },
-          {
-            "change": 13,
-            "gap": 10.371117,
-            "achieves": false
-          },
-          {
-            "change": 17,
-            "gap": 13.495337,
-            "achieves": false
-          }
-        ]
-      }
+      "clean_field_laps": 928,
+      "missing_or_constant_features": [],
+      "selection_rule": "A more complex model needs at least 5% lower model-selection MAE. The separate final test can reject a model above the 1.5 s error limit; it isn\u2019t used to tune parameters.",
+      "validation_scope": "Models are checked against later laps from the same race. Accuracy on other races and the effects of alternative strategies haven\u2019t been established.",
+      "warnings": [
+        "The final fit uses later laps from the recorded race. This analysis isn\u2019t a live race forecast.",
+        "Race lap tracks progress through the race, rather than measured fuel load. Tyre and fuel effects aren\u2019t separated.",
+        "The previous lap\u2019s timing gap estimates traffic, rather than physical distance between cars. It stays at its recorded value when the stop changes.",
+        "Each lap uses the most recent weather reading within the previous 180 s. Missing optional inputs use medians from the training data.",
+        "Tyre compounds are interpreted within the selected race. The same label can refer to different tyres in another season."
+      ],
+      "selected": "ridge_quadratic",
+      "selection_mae": 0.25013929902867105,
+      "test_mae": 0.2833265313043484,
+      "interval": {
+        "level": 0.9,
+        "half_width_seconds": 0.35369804108265157,
+        "calibration_laps": 8,
+        "test_laps": 10,
+        "test_coverage": 0.6,
+        "warning": "Empirical lap-pace residual band; dependent, small samples. Not a counterfactual gap confidence interval."
+      },
+      "search_status": "impossible_within_bounds",
+      "minimum_change": null,
+      "status": "checked"
     }
   ]
 }

@@ -1,9 +1,12 @@
 {
-  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47559138367",
+  "checked_at": "2026-12-09T04:33:44Z",
+  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/48228446772",
+  "source_commit": "9dbbe9fc06d1d2f94b5291bf88c28466337bcc72",
   "tests": {
-    "python": 62,
-    "desktop_mobile_browser": 14
+    "python": 94,
+    "desktop_mobile_browser": 50
   },
+  "scope": "Live source ingestion, per-window eligibility and calculation checks. Coverage varies by session.",
   "real_source_checks": [
     {
       "year": 2018,
@@ -11,10 +14,10 @@
       "driver": 44,
       "rival": 5,
       "provider": "F1Archive",
-      "sha256": "36126d3ba62aa8008aed76f151e1de73e1835e17c324eb02f7bea9140bb9ef9e",
+      "sha256": "3a82110703cd3c1b22716f8baa195fb240b508952176a7b1f721c4613463ebec",
       "audit": {
         "provider": "F1Archive",
-        "source_sha256": "36126d3ba62aa8008aed76f151e1de73e1835e17c324eb02f7bea9140bb9ef9e",
+        "source_sha256": "3a82110703cd3c1b22716f8baa195fb240b508952176a7b1f721c4613463ebec",
         "driver": "Lewis HAMILTON",
         "rival": "Sebastian VETTEL",
         "pit_lap": 28,
@@ -36,15 +39,15 @@
           "search_pit_duration": {
             "supported": false,
             "reasons": [
-              "Yellow flag, safety car, VSC or red flag overlaps the modeled window.",
-              "Wet/unknown compound or recorded rain is outside the dry local model."
+              "A yellow flag, safety car, VSC or red flag occurred in the laps being analyzed.",
+              "The model needs dry running. Rain was recorded, or a tyre compound is wet or unknown."
             ]
           },
           "search_pit_timing": {
             "supported": false,
             "reasons": [
-              "Yellow flag, safety car, VSC or red flag overlaps the modeled window.",
-              "Wet/unknown compound or recorded rain is outside the dry local model."
+              "A yellow flag, safety car, VSC or red flag occurred in the laps being analyzed.",
+              "The model needs dry running. Rain was recorded, or a tyre compound is wet or unknown."
             ]
           }
         },
@@ -56,8 +59,8 @@
           "heldout_laps": 12
         },
         "warnings": [
-          "Rival actions and historical traffic residuals stay fixed.",
-          "No stationary service-time observation; duration means hypothetical total pit-lane saving."
+          "The other driver\u2019s strategy and recorded traffic effects stay unchanged.",
+          "Pit duration changes total pit-lane time. A separate stationary stop time isn\u2019t available."
         ],
         "validation": {
           "training": {
@@ -484,10 +487,10 @@
       "driver": 33,
       "rival": 44,
       "provider": "FastF1",
-      "sha256": "7b86881930de85e4ece9145452d4389addff3fc265d1e750a0f32d751a357172",
+      "sha256": "edceb7361779d88c1822f0bfa07714f4e30eceb7c0d874abf406aa8b8225ed73",
       "audit": {
         "provider": "FastF1",
-        "source_sha256": "7b86881930de85e4ece9145452d4389addff3fc265d1e750a0f32d751a357172",
+        "source_sha256": "edceb7361779d88c1822f0bfa07714f4e30eceb7c0d874abf406aa8b8225ed73",
         "driver": "Max Verstappen",
         "rival": "Lewis Hamilton",
         "pit_lap": 24,
@@ -523,8 +526,8 @@
           "heldout_laps": 14
         },
         "warnings": [
-          "Rival actions and historical traffic residuals stay fixed.",
-          "No stationary service-time observation; duration means hypothetical total pit-lane saving."
+          "The other driver\u2019s strategy and recorded traffic effects stay unchanged.",
+          "Pit duration changes total pit-lane time. A separate stationary stop time isn\u2019t available."
         ],
         "validation": {
           "training": {
@@ -1008,6 +1011,837 @@
         "exact_duration_threshold": 12.940999999999999
       },
       "identity_max_error": 0.0,
+      "modeling": {
+        "version": "pace-v1",
+        "case_id": "f1-2021-4-33-44-p24-edceb7361779",
+        "profile": "context",
+        "recommended": "ridge_quadratic",
+        "eligible_models": [
+          "stint_linear",
+          "ridge_linear",
+          "ridge_quadratic"
+        ],
+        "candidates": [
+          {
+            "model": "stint_linear",
+            "selection": {
+              "n": 11,
+              "mae": 0.7118742156615009,
+              "rmse": 0.8055235187341395,
+              "bias": -0.7118742156615009
+            },
+            "test": {
+              "n": 7,
+              "mae": 0.18194920634920816,
+              "rmse": 0.22910195915658688,
+              "bias": -0.09915995115995761
+            },
+            "folds": [
+              {
+                "role": "selection",
+                "stint": 1.0,
+                "train_max_lap": 14,
+                "test_min_lap": 16,
+                "test_max_lap": 19,
+                "train_max_crossing": 3304.395,
+                "test_min_start": 3360.094,
+                "training_rows": 182,
+                "n": 4,
+                "mae": 0.2886470755252759,
+                "rmse": 0.30188359976720336,
+                "bias": -0.2886470755252759
+              },
+              {
+                "role": "selection",
+                "stint": 2.0,
+                "train_max_lap": 44,
+                "test_min_lap": 46,
+                "test_max_lap": 52,
+                "train_max_crossing": 5855.15,
+                "test_min_start": 5856.937,
+                "training_rows": 699,
+                "n": 7,
+                "mae": 0.9537182957393436,
+                "rmse": 0.9836531546331697,
+                "bias": -0.9537182957393436
+              },
+              {
+                "role": "test",
+                "stint": 2.0,
+                "train_max_lap": 51,
+                "test_min_lap": 53,
+                "test_max_lap": 59,
+                "train_max_crossing": 6426.679,
+                "test_min_start": 6435.173,
+                "training_rows": 819,
+                "n": 7,
+                "mae": 0.18194920634920816,
+                "rmse": 0.22910195915658688,
+                "bias": -0.09915995115995761
+              }
+            ],
+            "selection_predictions": [
+              {
+                "driver": 33,
+                "lap": 16,
+                "stint": 1.0,
+                "observed": 83.515,
+                "predicted": 83.083089721749,
+                "error": -0.4319102782509958
+              },
+              {
+                "driver": 33,
+                "lap": 17,
+                "stint": 1.0,
+                "observed": 83.263,
+                "predicted": 83.06593185689948,
+                "error": -0.19706814310052323
+              },
+              {
+                "driver": 33,
+                "lap": 18,
+                "stint": 1.0,
+                "observed": 83.289,
+                "predicted": 83.04877399204996,
+                "error": -0.24022600795004223
+              },
+              {
+                "driver": 33,
+                "lap": 19,
+                "stint": 1.0,
+                "observed": 83.317,
+                "predicted": 83.03161612720045,
+                "error": -0.28538387279954236
+              },
+              {
+                "driver": 33,
+                "lap": 46,
+                "stint": 2.0,
+                "observed": 82.473,
+                "predicted": 81.7241456140351,
+                "error": -0.7488543859649042
+              },
+              {
+                "driver": 33,
+                "lap": 47,
+                "stint": 2.0,
+                "observed": 82.589,
+                "predicted": 81.6999052631579,
+                "error": -0.8890947368420967
+              },
+              {
+                "driver": 33,
+                "lap": 48,
+                "stint": 2.0,
+                "observed": 83.039,
+                "predicted": 81.67566491228071,
+                "error": -1.3633350877192925
+              },
+              {
+                "driver": 33,
+                "lap": 49,
+                "stint": 2.0,
+                "observed": 82.924,
+                "predicted": 81.65142456140352,
+                "error": -1.2725754385964905
+              },
+              {
+                "driver": 33,
+                "lap": 50,
+                "stint": 2.0,
+                "observed": 82.34,
+                "predicted": 81.62718421052632,
+                "error": -0.7128157894736802
+              },
+              {
+                "driver": 33,
+                "lap": 51,
+                "stint": 2.0,
+                "observed": 82.513,
+                "predicted": 81.60294385964913,
+                "error": -0.9100561403508749
+              },
+              {
+                "driver": 33,
+                "lap": 52,
+                "stint": 2.0,
+                "observed": 82.358,
+                "predicted": 81.57870350877194,
+                "error": -0.7792964912280667
+              }
+            ],
+            "test_predictions": [
+              {
+                "driver": 33,
+                "lap": 53,
+                "stint": 2.0,
+                "observed": 82.168,
+                "predicted": 82.39137264957265,
+                "error": 0.2233726495726387
+              },
+              {
+                "driver": 33,
+                "lap": 54,
+                "stint": 2.0,
+                "observed": 82.529,
+                "predicted": 82.40857606837606,
+                "error": -0.12042393162393239
+              },
+              {
+                "driver": 33,
+                "lap": 55,
+                "stint": 2.0,
+                "observed": 82.664,
+                "predicted": 82.42577948717948,
+                "error": -0.2382205128205186
+              },
+              {
+                "driver": 33,
+                "lap": 56,
+                "stint": 2.0,
+                "observed": 82.923,
+                "predicted": 82.4429829059829,
+                "error": -0.4800170940171
+              },
+              {
+                "driver": 33,
+                "lap": 57,
+                "stint": 2.0,
+                "observed": 82.554,
+                "predicted": 82.46018632478632,
+                "error": -0.09381367521368134
+              },
+              {
+                "driver": 33,
+                "lap": 58,
+                "stint": 2.0,
+                "observed": 82.411,
+                "predicted": 82.47738974358974,
+                "error": 0.06638974358973826
+              },
+              {
+                "driver": 33,
+                "lap": 59,
+                "stint": 2.0,
+                "observed": 82.546,
+                "predicted": 82.49459316239316,
+                "error": -0.051406837606847944
+              }
+            ],
+            "features": [
+              "lap progression",
+              "separate stint intercepts"
+            ],
+            "fit_available": true,
+            "eligible": true,
+            "reason": "Conservative fallback; original eligibility checks still apply."
+          },
+          {
+            "model": "ridge_linear",
+            "selection": {
+              "n": 11,
+              "mae": 0.6020536611552736,
+              "rmse": 0.669910287975284,
+              "bias": -0.6020536611552736
+            },
+            "test": {
+              "n": 7,
+              "mae": 0.3202351343068293,
+              "rmse": 0.3489196212400251,
+              "bias": -0.24821286488652358
+            },
+            "folds": [
+              {
+                "role": "selection",
+                "stint": 1.0,
+                "train_max_lap": 14,
+                "test_min_lap": 16,
+                "test_max_lap": 19,
+                "train_max_crossing": 3304.395,
+                "test_min_start": 3360.094,
+                "training_rows": 182,
+                "n": 4,
+                "mae": 0.8687029404419029,
+                "rmse": 0.8745190740607365,
+                "bias": -0.8687029404419029
+              },
+              {
+                "role": "selection",
+                "stint": 2.0,
+                "train_max_lap": 44,
+                "test_min_lap": 46,
+                "test_max_lap": 52,
+                "train_max_crossing": 5855.15,
+                "test_min_start": 5856.937,
+                "training_rows": 699,
+                "n": 7,
+                "mae": 0.4496826444200569,
+                "rmse": 0.5178862657410155,
+                "bias": -0.4496826444200569
+              },
+              {
+                "role": "test",
+                "stint": 2.0,
+                "train_max_lap": 51,
+                "test_min_lap": 53,
+                "test_max_lap": 59,
+                "train_max_crossing": 6426.679,
+                "test_min_start": 6435.173,
+                "training_rows": 819,
+                "n": 7,
+                "mae": 0.3202351343068293,
+                "rmse": 0.3489196212400251,
+                "bias": -0.24821286488652358
+              }
+            ],
+            "selection_predictions": [
+              {
+                "driver": 33,
+                "lap": 16,
+                "stint": 1.0,
+                "observed": 83.515,
+                "predicted": 82.47706791809442,
+                "error": -1.0379320819055806
+              },
+              {
+                "driver": 33,
+                "lap": 17,
+                "stint": 1.0,
+                "observed": 83.263,
+                "predicted": 82.45690407876819,
+                "error": -0.8060959212318153
+              },
+              {
+                "driver": 33,
+                "lap": 18,
+                "stint": 1.0,
+                "observed": 83.289,
+                "predicted": 82.50761524495852,
+                "error": -0.7813847550414863
+              },
+              {
+                "driver": 33,
+                "lap": 19,
+                "stint": 1.0,
+                "observed": 83.317,
+                "predicted": 82.46760099641126,
+                "error": -0.8493990035887293
+              },
+              {
+                "driver": 33,
+                "lap": 46,
+                "stint": 2.0,
+                "observed": 82.473,
+                "predicted": 82.14151160056444,
+                "error": -0.33148839943555686
+              },
+              {
+                "driver": 33,
+                "lap": 47,
+                "stint": 2.0,
+                "observed": 82.589,
+                "predicted": 82.12690428424791,
+                "error": -0.46209571575208486
+              },
+              {
+                "driver": 33,
+                "lap": 48,
+                "stint": 2.0,
+                "observed": 83.039,
+                "predicted": 82.15842340794703,
+                "error": -0.8805765920529751
+              },
+              {
+                "driver": 33,
+                "lap": 49,
+                "stint": 2.0,
+                "observed": 82.924,
+                "predicted": 82.17343076791796,
+                "error": -0.750569232082043
+              },
+              {
+                "driver": 33,
+                "lap": 50,
+                "stint": 2.0,
+                "observed": 82.34,
+                "predicted": 82.18485135437302,
+                "error": -0.15514864562697994
+              },
+              {
+                "driver": 33,
+                "lap": 51,
+                "stint": 2.0,
+                "observed": 82.513,
+                "predicted": 82.10671707252747,
+                "error": -0.4062829274725317
+              },
+              {
+                "driver": 33,
+                "lap": 52,
+                "stint": 2.0,
+                "observed": 82.358,
+                "predicted": 82.19638300148178,
+                "error": -0.16161699851822675
+              }
+            ],
+            "test_predictions": [
+              {
+                "driver": 33,
+                "lap": 53,
+                "stint": 2.0,
+                "observed": 82.168,
+                "predicted": 82.42007794297108,
+                "error": 0.25207794297107
+              },
+              {
+                "driver": 33,
+                "lap": 54,
+                "stint": 2.0,
+                "observed": 82.529,
+                "predicted": 82.34025455627116,
+                "error": -0.18874544372883406
+              },
+              {
+                "driver": 33,
+                "lap": 55,
+                "stint": 2.0,
+                "observed": 82.664,
+                "predicted": 82.34857800212231,
+                "error": -0.3154219978776922
+              },
+              {
+                "driver": 33,
+                "lap": 56,
+                "stint": 2.0,
+                "observed": 82.923,
+                "predicted": 82.29121729527668,
+                "error": -0.6317827047233209
+              },
+              {
+                "driver": 33,
+                "lap": 57,
+                "stint": 2.0,
+                "observed": 82.554,
+                "predicted": 82.19643253542677,
+                "error": -0.3575674645732363
+              },
+              {
+                "driver": 33,
+                "lap": 58,
+                "stint": 2.0,
+                "observed": 82.411,
+                "predicted": 82.2049168825625,
+                "error": -0.20608311743750107
+              },
+              {
+                "driver": 33,
+                "lap": 59,
+                "stint": 2.0,
+                "observed": 82.546,
+                "predicted": 82.25603273116386,
+                "error": -0.28996726883615054
+              }
+            ],
+            "features": [
+              "race_lap_proxy",
+              "compound:MEDIUM",
+              "age:MEDIUM",
+              "compound:SOFT",
+              "age:SOFT",
+              "driver:3",
+              "driver:4",
+              "driver:5",
+              "driver:6",
+              "driver:7",
+              "driver:9",
+              "driver:10",
+              "driver:11",
+              "driver:14",
+              "driver:16",
+              "driver:18",
+              "driver:22",
+              "driver:31",
+              "driver:33",
+              "driver:44",
+              "driver:47",
+              "driver:55",
+              "driver:63",
+              "driver:77",
+              "driver:99",
+              "track_temp",
+              "air_temp",
+              "wind_speed",
+              "gap_ahead_prior"
+            ],
+            "fit_available": true,
+            "eligible": true,
+            "candidate_domain_supported": true,
+            "diagnostics": {
+              "training_rows": 1087,
+              "alpha": 10.0,
+              "tyre_age_support": {
+                "MEDIUM": [
+                  2.0,
+                  42.0
+                ],
+                "SOFT": [
+                  2.0,
+                  31.0
+                ]
+              },
+              "coefficients_original_units": {
+                "race_lap_proxy": -0.05188848763493788,
+                "compound:MEDIUM": -0.18262747367924106,
+                "age:MEDIUM": 0.07730012379787068,
+                "compound:SOFT": 0.18262747367924018,
+                "age:SOFT": 0.0467723955183986,
+                "driver:3": -0.41535845357073087,
+                "driver:4": -0.010400807655848068,
+                "driver:5": 0.37266784273123055,
+                "driver:6": 0.865270358748329,
+                "driver:7": 0.3095168564123644,
+                "driver:9": 1.8763119827073793,
+                "driver:10": 0.09270449960608872,
+                "driver:11": -0.7243431164233617,
+                "driver:14": 0.2373968746600317,
+                "driver:16": -0.7660217022907871,
+                "driver:18": 0.30682092827546137,
+                "driver:22": 0.23309477048962113,
+                "driver:31": 0.14946355438935333,
+                "driver:33": -1.340390823866808,
+                "driver:44": -1.698898744044854,
+                "driver:47": 1.0481789404730197,
+                "driver:55": -0.4719344753786903,
+                "driver:63": 0.7466738465270247,
+                "driver:77": -1.1947605378163506,
+                "driver:99": 0.38400820602752583,
+                "track_temp": 0.2150796565060218,
+                "air_temp": -0.5582052443636266,
+                "wind_speed": -0.28351399638842456,
+                "gap_ahead_prior": -0.015057362095511072
+              },
+              "coefficient_warning": "Regularized predictive associations, not causal effects."
+            },
+            "reason": "At least 5% lower selection MAE with complete folds; final-test MAE within 1.5 s safety bound; candidate domain supported."
+          },
+          {
+            "model": "ridge_quadratic",
+            "selection": {
+              "n": 11,
+              "mae": 0.5707410772963238,
+              "rmse": 0.6677971799072104,
+              "bias": -0.5707410772963238
+            },
+            "test": {
+              "n": 7,
+              "mae": 0.1718969939474379,
+              "rmse": 0.22747502089709157,
+              "bias": 0.06055642692520686
+            },
+            "folds": [
+              {
+                "role": "selection",
+                "stint": 1.0,
+                "train_max_lap": 14,
+                "test_min_lap": 16,
+                "test_max_lap": 19,
+                "train_max_crossing": 3304.395,
+                "test_min_start": 3360.094,
+                "training_rows": 182,
+                "n": 4,
+                "mae": 0.915880283723741,
+                "rmse": 0.9205927814379791,
+                "bias": -0.915880283723741
+              },
+              {
+                "role": "selection",
+                "stint": 2.0,
+                "train_max_lap": 44,
+                "test_min_lap": 46,
+                "test_max_lap": 52,
+                "train_max_crossing": 5855.15,
+                "test_min_start": 5856.937,
+                "training_rows": 699,
+                "n": 7,
+                "mae": 0.373518673623514,
+                "rmse": 0.46529860327526645,
+                "bias": -0.373518673623514
+              },
+              {
+                "role": "test",
+                "stint": 2.0,
+                "train_max_lap": 51,
+                "test_min_lap": 53,
+                "test_max_lap": 59,
+                "train_max_crossing": 6426.679,
+                "test_min_start": 6435.173,
+                "training_rows": 819,
+                "n": 7,
+                "mae": 0.1718969939474379,
+                "rmse": 0.22747502089709157,
+                "bias": 0.06055642692520686
+              }
+            ],
+            "selection_predictions": [
+              {
+                "driver": 33,
+                "lap": 16,
+                "stint": 1.0,
+                "observed": 83.515,
+                "predicted": 82.44698255733367,
+                "error": -1.0680174426663314
+              },
+              {
+                "driver": 33,
+                "lap": 17,
+                "stint": 1.0,
+                "observed": 83.263,
+                "predicted": 82.41668344564168,
+                "error": -0.8463165543583244
+              },
+              {
+                "driver": 33,
+                "lap": 18,
+                "stint": 1.0,
+                "observed": 83.289,
+                "predicted": 82.45455295816821,
+                "error": -0.834447041831794
+              },
+              {
+                "driver": 33,
+                "lap": 19,
+                "stint": 1.0,
+                "observed": 83.317,
+                "predicted": 82.40225990396148,
+                "error": -0.9147400960385141
+              },
+              {
+                "driver": 33,
+                "lap": 46,
+                "stint": 2.0,
+                "observed": 82.473,
+                "predicted": 82.15654140206843,
+                "error": -0.3164585979315717
+              },
+              {
+                "driver": 33,
+                "lap": 47,
+                "stint": 2.0,
+                "observed": 82.589,
+                "predicted": 82.16061415592185,
+                "error": -0.42838584407815006
+              },
+              {
+                "driver": 33,
+                "lap": 48,
+                "stint": 2.0,
+                "observed": 83.039,
+                "predicted": 82.21178385313921,
+                "error": -0.8272161468607919
+              },
+              {
+                "driver": 33,
+                "lap": 49,
+                "stint": 2.0,
+                "observed": 82.924,
+                "predicted": 82.24534934434219,
+                "error": -0.6786506556578189
+              },
+              {
+                "driver": 33,
+                "lap": 50,
+                "stint": 2.0,
+                "observed": 82.34,
+                "predicted": 82.27796747314477,
+                "error": -0.06203252685523353
+              },
+              {
+                "driver": 33,
+                "lap": 51,
+                "stint": 2.0,
+                "observed": 82.513,
+                "predicted": 82.22496186738246,
+                "error": -0.28803813261754385
+              },
+              {
+                "driver": 33,
+                "lap": 52,
+                "stint": 2.0,
+                "observed": 82.358,
+                "predicted": 82.34415118863652,
+                "error": -0.013848811363487812
+              }
+            ],
+            "test_predictions": [
+              {
+                "driver": 33,
+                "lap": 53,
+                "stint": 2.0,
+                "observed": 82.168,
+                "predicted": 82.60403066398179,
+                "error": 0.43603066398178214
+              },
+              {
+                "driver": 33,
+                "lap": 54,
+                "stint": 2.0,
+                "observed": 82.529,
+                "predicted": 82.56101268024105,
+                "error": 0.03201268024105275
+              },
+              {
+                "driver": 33,
+                "lap": 55,
+                "stint": 2.0,
+                "observed": 82.664,
+                "predicted": 82.60880781675897,
+                "error": -0.05519218324103292
+              },
+              {
+                "driver": 33,
+                "lap": 56,
+                "stint": 2.0,
+                "observed": 82.923,
+                "predicted": 82.59496499395364,
+                "error": -0.32803500604636326
+              },
+              {
+                "driver": 33,
+                "lap": 57,
+                "stint": 2.0,
+                "observed": 82.554,
+                "predicted": 82.54753520470959,
+                "error": -0.0064647952904124395
+              },
+              {
+                "driver": 33,
+                "lap": 58,
+                "stint": 2.0,
+                "observed": 82.411,
+                "predicted": 82.60209541562325,
+                "error": 0.19109541562325205
+              },
+              {
+                "driver": 33,
+                "lap": 59,
+                "stint": 2.0,
+                "observed": 82.546,
+                "predicted": 82.70044821320818,
+                "error": 0.1544482132081697
+              }
+            ],
+            "features": [
+              "race_lap_proxy",
+              "compound:MEDIUM",
+              "age:MEDIUM",
+              "age_squared:MEDIUM",
+              "compound:SOFT",
+              "age:SOFT",
+              "age_squared:SOFT",
+              "driver:3",
+              "driver:4",
+              "driver:5",
+              "driver:6",
+              "driver:7",
+              "driver:9",
+              "driver:10",
+              "driver:11",
+              "driver:14",
+              "driver:16",
+              "driver:18",
+              "driver:22",
+              "driver:31",
+              "driver:33",
+              "driver:44",
+              "driver:47",
+              "driver:55",
+              "driver:63",
+              "driver:77",
+              "driver:99",
+              "track_temp",
+              "air_temp",
+              "wind_speed",
+              "gap_ahead_prior"
+            ],
+            "fit_available": true,
+            "eligible": true,
+            "candidate_domain_supported": true,
+            "diagnostics": {
+              "training_rows": 1087,
+              "alpha": 10.0,
+              "tyre_age_support": {
+                "MEDIUM": [
+                  2.0,
+                  42.0
+                ],
+                "SOFT": [
+                  2.0,
+                  31.0
+                ]
+              },
+              "coefficients_original_units": {
+                "race_lap_proxy": -0.050605181456359935,
+                "compound:MEDIUM": -0.09112269086768855,
+                "age:MEDIUM": 0.013691102450191818,
+                "age_squared:MEDIUM": 0.0018476597430261343,
+                "compound:SOFT": 0.09112269086768761,
+                "age:SOFT": 0.012932757571558326,
+                "age_squared:SOFT": 0.0011362993532149782,
+                "driver:3": -0.4011120710909708,
+                "driver:4": 0.0152399752503308,
+                "driver:5": 0.36693132785049143,
+                "driver:6": 0.8841521833431361,
+                "driver:7": 0.286428920801833,
+                "driver:9": 1.9094058547349773,
+                "driver:10": 0.10950369586407752,
+                "driver:11": -0.7170781305372982,
+                "driver:14": 0.19313274636613914,
+                "driver:16": -0.760657688494558,
+                "driver:18": 0.3048506261553363,
+                "driver:22": 0.21497938750004142,
+                "driver:31": 0.07226453558147126,
+                "driver:33": -1.3471687274657944,
+                "driver:44": -1.6900496849278763,
+                "driver:47": 1.0673966850905752,
+                "driver:55": -0.4484590721551978,
+                "driver:63": 0.7224783593074421,
+                "driver:77": -1.1720025267876837,
+                "driver:99": 0.3897636036135275,
+                "track_temp": 0.17220419944003695,
+                "air_temp": -0.4901291347389512,
+                "wind_speed": -0.25975460612061824,
+                "gap_ahead_prior": -0.015531264511617326
+              },
+              "coefficient_warning": "Regularized predictive associations, not causal effects."
+            },
+            "reason": "At least 5% lower selection MAE with complete folds; final-test MAE within 1.5 s safety bound; candidate domain supported."
+          }
+        ],
+        "clean_field_laps": 1087,
+        "missing_or_constant_features": [],
+        "selection_rule": "A more complex model needs at least 5% lower model-selection MAE. The separate final test can reject a model above the 1.5 s error limit; it isn\u2019t used to tune parameters.",
+        "validation_scope": "Models are checked against later laps from the same race. Accuracy on other races and the effects of alternative strategies haven\u2019t been established.",
+        "warnings": [
+          "The final fit uses later laps from the recorded race. This analysis isn\u2019t a live race forecast.",
+          "Race lap tracks progress through the race, rather than measured fuel load. Tyre and fuel effects aren\u2019t separated.",
+          "The previous lap\u2019s timing gap estimates traffic, rather than physical distance between cars. It stays at its recorded value when the stop changes.",
+          "Each lap uses the most recent weather reading within the previous 180 s. Missing optional inputs use medians from the training data.",
+          "Tyre compounds are interpreted within the selected race. The same label can refer to different tyres in another season."
+        ],
+        "selected": "ridge_quadratic",
+        "selection_mae": 0.5707410772963238,
+        "test_mae": 0.1718969939474379,
+        "interval": {
+          "level": 0.9,
+          "half_width_seconds": 1.0680174426663314,
+          "calibration_laps": 11,
+          "test_laps": 7,
+          "test_coverage": 1.0,
+          "warning": "Empirical lap-pace residual band; dependent, small samples. Not a counterfactual gap confidence interval."
+        },
+        "search_status": "impossible_within_bounds",
+        "minimum_change": null
+      },
       "status": "loaded"
     },
     {
@@ -1016,10 +1850,10 @@
       "driver": 16,
       "rival": 55,
       "provider": "OpenF1",
-      "sha256": "0ee131cbecbaa1764cb49395d67a99f60ec03fe34496a983760aab911bb08149",
+      "sha256": "7257e22f2b6f416889d930ca323ce4195ade862f86d831fc43f3d6c9859c3c70",
       "audit": {
         "provider": "OpenF1",
-        "source_sha256": "0ee131cbecbaa1764cb49395d67a99f60ec03fe34496a983760aab911bb08149",
+        "source_sha256": "7257e22f2b6f416889d930ca323ce4195ade862f86d831fc43f3d6c9859c3c70",
         "driver": "Charles LECLERC",
         "rival": "Carlos SAINZ",
         "pit_lap": 15,
@@ -1055,9 +1889,9 @@
           "heldout_laps": 14
         },
         "warnings": [
-          "Rival actions and historical traffic residuals stay fixed.",
-          "No stationary service-time observation; duration means hypothetical total pit-lane saving.",
-          "OpenF1 has no FastF1 IsAccurate flag."
+          "The other driver\u2019s strategy and recorded traffic effects stay unchanged.",
+          "Pit duration changes total pit-lane time. A separate stationary stop time isn\u2019t available.",
+          "OpenF1 doesn\u2019t include FastF1\u2019s lap-accuracy flag."
         ],
         "validation": {
           "training": {
@@ -1535,6 +2369,855 @@
         "exact_duration_threshold": 11.664
       },
       "identity_max_error": 0.0,
+      "modeling": {
+        "version": "pace-v1",
+        "case_id": "f1-2024-16-16-55-p15-7257e22f2b6f",
+        "profile": "context",
+        "recommended": "ridge_quadratic",
+        "eligible_models": [
+          "stint_linear",
+          "ridge_linear",
+          "ridge_quadratic"
+        ],
+        "candidates": [
+          {
+            "model": "stint_linear",
+            "selection": {
+              "n": 8,
+              "mae": 0.5802586580086668,
+              "rmse": 0.6377166218251829,
+              "bias": -0.5802586580086668
+            },
+            "test": {
+              "n": 10,
+              "mae": 0.1909152820512773,
+              "rmse": 0.23080857505517044,
+              "bias": -0.18633025641025114
+            },
+            "folds": [
+              {
+                "role": "selection",
+                "stint": 1,
+                "train_max_lap": 7,
+                "test_min_lap": 9,
+                "test_max_lap": 11,
+                "train_max_crossing": 868.6959998607635,
+                "test_min_start": 896.6600000858307,
+                "training_rows": 118,
+                "n": 3,
+                "mae": 0.7308095238095357,
+                "rmse": 0.8146642603814614,
+                "bias": -0.7308095238095357
+              },
+              {
+                "role": "selection",
+                "stint": 2,
+                "train_max_lap": 37,
+                "test_min_lap": 39,
+                "test_max_lap": 43,
+                "train_max_crossing": 3439.882999897003,
+                "test_min_start": 3441.6059999465942,
+                "training_rows": 634,
+                "n": 5,
+                "mae": 0.4899281385281455,
+                "rmse": 0.5024791232655076,
+                "bias": -0.4899281385281455
+              },
+              {
+                "role": "test",
+                "stint": 2,
+                "train_max_lap": 42,
+                "test_min_lap": 44,
+                "test_max_lap": 53,
+                "train_max_crossing": 3859.0650000572205,
+                "test_min_start": 3860.1559998989105,
+                "training_rows": 722,
+                "n": 10,
+                "mae": 0.1909152820512773,
+                "rmse": 0.23080857505517044,
+                "bias": -0.18633025641025114
+              }
+            ],
+            "selection_predictions": [
+              {
+                "driver": 16,
+                "lap": 9,
+                "stint": 1,
+                "observed": 84.362,
+                "predicted": 84.00342857142856,
+                "error": -0.3585714285714374
+              },
+              {
+                "driver": 16,
+                "lap": 10,
+                "stint": 1,
+                "observed": 84.432,
+                "predicted": 83.81585714285713,
+                "error": -0.6161428571428758
+              },
+              {
+                "driver": 16,
+                "lap": 11,
+                "stint": 1,
+                "observed": 84.846,
+                "predicted": 83.62828571428571,
+                "error": -1.217714285714294
+              },
+              {
+                "driver": 16,
+                "lap": 39,
+                "stint": 2,
+                "observed": 83.718,
+                "predicted": 83.28143030303029,
+                "error": -0.4365696969697126
+              },
+              {
+                "driver": 16,
+                "lap": 40,
+                "stint": 2,
+                "observed": 83.69,
+                "predicted": 83.25135108225108,
+                "error": -0.438648917748921
+              },
+              {
+                "driver": 16,
+                "lap": 41,
+                "stint": 2,
+                "observed": 83.611,
+                "predicted": 83.22127186147186,
+                "error": -0.3897281385281417
+              },
+              {
+                "driver": 16,
+                "lap": 42,
+                "stint": 2,
+                "observed": 83.67,
+                "predicted": 83.19119264069263,
+                "error": -0.4788073593073676
+              },
+              {
+                "driver": 16,
+                "lap": 43,
+                "stint": 2,
+                "observed": 83.867,
+                "predicted": 83.16111341991342,
+                "error": -0.7058865800865846
+              }
+            ],
+            "test_predictions": [
+              {
+                "driver": 16,
+                "lap": 44,
+                "stint": 2,
+                "observed": 83.43,
+                "predicted": 83.42701435897436,
+                "error": -0.002985641025645691
+              },
+              {
+                "driver": 16,
+                "lap": 45,
+                "stint": 2,
+                "observed": 83.731,
+                "predicted": 83.41189333333334,
+                "error": -0.31910666666665577
+              },
+              {
+                "driver": 16,
+                "lap": 46,
+                "stint": 2,
+                "observed": 83.597,
+                "predicted": 83.39677230769232,
+                "error": -0.20022769230767778
+              },
+              {
+                "driver": 16,
+                "lap": 47,
+                "stint": 2,
+                "observed": 83.676,
+                "predicted": 83.3816512820513,
+                "error": -0.29434871794870787
+              },
+              {
+                "driver": 16,
+                "lap": 48,
+                "stint": 2,
+                "observed": 83.518,
+                "predicted": 83.36653025641026,
+                "error": -0.1514697435897432
+              },
+              {
+                "driver": 16,
+                "lap": 49,
+                "stint": 2,
+                "observed": 83.467,
+                "predicted": 83.35140923076924,
+                "error": -0.11559076923076361
+              },
+              {
+                "driver": 16,
+                "lap": 50,
+                "stint": 2,
+                "observed": 83.461,
+                "predicted": 83.33628820512821,
+                "error": -0.12471179487178574
+              },
+              {
+                "driver": 16,
+                "lap": 51,
+                "stint": 2,
+                "observed": 83.555,
+                "predicted": 83.32116717948719,
+                "error": -0.2338328205128164
+              },
+              {
+                "driver": 16,
+                "lap": 52,
+                "stint": 2,
+                "observed": 83.75,
+                "predicted": 83.30604615384615,
+                "error": -0.44395384615384614
+              },
+              {
+                "driver": 16,
+                "lap": 53,
+                "stint": 2,
+                "observed": 83.268,
+                "predicted": 83.29092512820513,
+                "error": 0.022925128205130818
+              }
+            ],
+            "features": [
+              "lap progression",
+              "separate stint intercepts"
+            ],
+            "fit_available": true,
+            "eligible": true,
+            "reason": "Conservative fallback; original eligibility checks still apply."
+          },
+          {
+            "model": "ridge_linear",
+            "selection": {
+              "n": 8,
+              "mae": 0.33960036055530196,
+              "rmse": 0.36709013565799015,
+              "bias": -0.13238766843566907
+            },
+            "test": {
+              "n": 10,
+              "mae": 0.1513429371131707,
+              "rmse": 0.18594643575157013,
+              "bias": -0.1278414355215574
+            },
+            "folds": [
+              {
+                "role": "selection",
+                "stint": 1,
+                "train_max_lap": 7,
+                "test_min_lap": 9,
+                "test_max_lap": 11,
+                "train_max_crossing": 868.6959998607635,
+                "test_min_start": 896.6600000858307,
+                "training_rows": 118,
+                "n": 3,
+                "mae": 0.29115506112538014,
+                "rmse": 0.30256803392355575,
+                "bias": 0.17406564589207582
+              },
+              {
+                "role": "selection",
+                "stint": 2,
+                "train_max_lap": 37,
+                "test_min_lap": 39,
+                "test_max_lap": 43,
+                "train_max_crossing": 3439.882999897003,
+                "test_min_start": 3441.6059999465942,
+                "training_rows": 634,
+                "n": 5,
+                "mae": 0.36866754021325504,
+                "rmse": 0.4008488732981833,
+                "bias": -0.316259657032316
+              },
+              {
+                "role": "test",
+                "stint": 2,
+                "train_max_lap": 42,
+                "test_min_lap": 44,
+                "test_max_lap": 53,
+                "train_max_crossing": 3859.0650000572205,
+                "test_min_start": 3860.1559998989105,
+                "training_rows": 722,
+                "n": 10,
+                "mae": 0.1513429371131707,
+                "rmse": 0.18594643575157013,
+                "bias": -0.1278414355215574
+              }
+            ],
+            "selection_predictions": [
+              {
+                "driver": 16,
+                "lap": 9,
+                "stint": 1,
+                "observed": 84.362,
+                "predicted": 84.69844945970587,
+                "error": 0.33644945970587514
+              },
+              {
+                "driver": 16,
+                "lap": 10,
+                "stint": 1,
+                "observed": 84.432,
+                "predicted": 84.79338160082031,
+                "error": 0.3613816008203088
+              },
+              {
+                "driver": 16,
+                "lap": 11,
+                "stint": 1,
+                "observed": 84.846,
+                "predicted": 84.67036587715005,
+                "error": -0.1756341228499565
+              },
+              {
+                "driver": 16,
+                "lap": 39,
+                "stint": 2,
+                "observed": 83.718,
+                "predicted": 83.84901970795235,
+                "error": 0.13101970795234763
+              },
+              {
+                "driver": 16,
+                "lap": 40,
+                "stint": 2,
+                "observed": 83.69,
+                "predicted": 83.31458458093302,
+                "error": -0.3754154190669823
+              },
+              {
+                "driver": 16,
+                "lap": 41,
+                "stint": 2,
+                "observed": 83.611,
+                "predicted": 83.27333431078502,
+                "error": -0.33766568921498674
+              },
+              {
+                "driver": 16,
+                "lap": 42,
+                "stint": 2,
+                "observed": 83.67,
+                "predicted": 83.29695347725736,
+                "error": -0.3730465227426407
+              },
+              {
+                "driver": 16,
+                "lap": 43,
+                "stint": 2,
+                "observed": 83.867,
+                "predicted": 83.24080963791069,
+                "error": -0.6261903620893179
+              }
+            ],
+            "test_predictions": [
+              {
+                "driver": 16,
+                "lap": 44,
+                "stint": 2,
+                "observed": 83.43,
+                "predicted": 83.43018812696661,
+                "error": 0.00018812696660575057
+              },
+              {
+                "driver": 16,
+                "lap": 45,
+                "stint": 2,
+                "observed": 83.731,
+                "predicted": 83.45681188063841,
+                "error": -0.2741881193615825
+              },
+              {
+                "driver": 16,
+                "lap": 46,
+                "stint": 2,
+                "observed": 83.597,
+                "predicted": 83.43866965568411,
+                "error": -0.15833034431588544
+              },
+              {
+                "driver": 16,
+                "lap": 47,
+                "stint": 2,
+                "observed": 83.676,
+                "predicted": 83.40617501237513,
+                "error": -0.2698249876248724
+              },
+              {
+                "driver": 16,
+                "lap": 48,
+                "stint": 2,
+                "observed": 83.518,
+                "predicted": 83.4190745425518,
+                "error": -0.09892545744820325
+              },
+              {
+                "driver": 16,
+                "lap": 49,
+                "stint": 2,
+                "observed": 83.467,
+                "predicted": 83.43735362783545,
+                "error": -0.02964637216454946
+              },
+              {
+                "driver": 16,
+                "lap": 50,
+                "stint": 2,
+                "observed": 83.461,
+                "predicted": 83.37753654156433,
+                "error": -0.08346345843567349
+              },
+              {
+                "driver": 16,
+                "lap": 51,
+                "stint": 2,
+                "observed": 83.555,
+                "predicted": 83.42685738197893,
+                "error": -0.12814261802107296
+              },
+              {
+                "driver": 16,
+                "lap": 52,
+                "stint": 2,
+                "observed": 83.75,
+                "predicted": 83.3965994941982,
+                "error": -0.35340050580180105
+              },
+              {
+                "driver": 16,
+                "lap": 53,
+                "stint": 2,
+                "observed": 83.268,
+                "predicted": 83.38531938099146,
+                "error": 0.11731938099146078
+              }
+            ],
+            "features": [
+              "race_lap_proxy",
+              "compound:HARD",
+              "age:HARD",
+              "compound:MEDIUM",
+              "age:MEDIUM",
+              "compound:SOFT",
+              "age:SOFT",
+              "driver:1",
+              "driver:3",
+              "driver:4",
+              "driver:10",
+              "driver:11",
+              "driver:14",
+              "driver:16",
+              "driver:18",
+              "driver:20",
+              "driver:22",
+              "driver:23",
+              "driver:24",
+              "driver:27",
+              "driver:31",
+              "driver:43",
+              "driver:44",
+              "driver:55",
+              "driver:63",
+              "driver:77",
+              "driver:81",
+              "track_temp",
+              "air_temp",
+              "wind_speed",
+              "gap_ahead_prior"
+            ],
+            "fit_available": true,
+            "eligible": true,
+            "candidate_domain_supported": true,
+            "diagnostics": {
+              "training_rows": 928,
+              "alpha": 10.0,
+              "tyre_age_support": {
+                "HARD": [
+                  2,
+                  43.0
+                ],
+                "MEDIUM": [
+                  2,
+                  21
+                ],
+                "SOFT": [
+                  2,
+                  2
+                ]
+              },
+              "coefficients_original_units": {
+                "race_lap_proxy": -0.04720118021673263,
+                "compound:HARD": -0.03647098846439486,
+                "age:HARD": 0.04802116253140138,
+                "compound:MEDIUM": 0.09267219576140182,
+                "age:MEDIUM": 0.05172277001060842,
+                "compound:SOFT": -0.05620120729700881,
+                "age:SOFT": -0.11240241459401765,
+                "driver:1": -0.4882930117956474,
+                "driver:3": 0.05270762187615535,
+                "driver:4": -0.9462413281520963,
+                "driver:10": 0.47689030824944517,
+                "driver:11": -0.24850282339699875,
+                "driver:14": -0.05794919038651172,
+                "driver:16": -0.8493009409300935,
+                "driver:18": 0.31921502469931856,
+                "driver:20": -0.08321478488339708,
+                "driver:22": 1.5489475366648249,
+                "driver:23": 0.13635197144670042,
+                "driver:24": 0.8949297361636064,
+                "driver:27": 0.26495123806873416,
+                "driver:31": 0.6453216444803452,
+                "driver:43": 0.27447196366189613,
+                "driver:44": -0.6836677383715958,
+                "driver:55": -0.5982593590675009,
+                "driver:63": -0.6289641044322619,
+                "driver:77": 0.779839624717934,
+                "driver:81": -0.8092333886128613,
+                "track_temp": 0.07119224304182543,
+                "air_temp": 0.1852699164183381,
+                "wind_speed": 0.09572169336390907,
+                "gap_ahead_prior": -0.013978630988131832
+              },
+              "coefficient_warning": "Regularized predictive associations, not causal effects."
+            },
+            "reason": "At least 5% lower selection MAE with complete folds; final-test MAE within 1.5 s safety bound; candidate domain supported."
+          },
+          {
+            "model": "ridge_quadratic",
+            "selection": {
+              "n": 8,
+              "mae": 0.25013929902867105,
+              "rmse": 0.2576253210320288,
+              "bias": -0.04008457939183785
+            },
+            "test": {
+              "n": 10,
+              "mae": 0.2833265313043484,
+              "rmse": 0.35129024324473807,
+              "bias": 0.2721622059117294
+            },
+            "folds": [
+              {
+                "role": "selection",
+                "stint": 1,
+                "train_max_lap": 7,
+                "test_min_lap": 9,
+                "test_max_lap": 11,
+                "train_max_crossing": 868.6959998607635,
+                "test_min_start": 896.6600000858307,
+                "training_rows": 118,
+                "n": 3,
+                "mae": 0.26650545850124746,
+                "rmse": 0.2671578604172677,
+                "bias": 0.10631214755971996
+              },
+              {
+                "role": "selection",
+                "stint": 2,
+                "train_max_lap": 37,
+                "test_min_lap": 39,
+                "test_max_lap": 43,
+                "train_max_crossing": 3439.882999897003,
+                "test_min_start": 3441.6059999465942,
+                "training_rows": 634,
+                "n": 5,
+                "mae": 0.2403196033451252,
+                "rmse": 0.25173258873123694,
+                "bias": -0.12792261556277254
+              },
+              {
+                "role": "test",
+                "stint": 2,
+                "train_max_lap": 42,
+                "test_min_lap": 44,
+                "test_max_lap": 53,
+                "train_max_crossing": 3859.0650000572205,
+                "test_min_start": 3860.1559998989105,
+                "training_rows": 722,
+                "n": 10,
+                "mae": 0.2833265313043484,
+                "rmse": 0.35129024324473807,
+                "bias": 0.2721622059117294
+              }
+            ],
+            "selection_predictions": [
+              {
+                "driver": 16,
+                "lap": 9,
+                "stint": 1,
+                "observed": 84.362,
+                "predicted": 84.63900448099605,
+                "error": 0.27700448099605524
+              },
+              {
+                "driver": 16,
+                "lap": 10,
+                "stint": 1,
+                "observed": 84.432,
+                "predicted": 84.7142219280954,
+                "error": 0.2822219280953959
+              },
+              {
+                "driver": 16,
+                "lap": 11,
+                "stint": 1,
+                "observed": 84.846,
+                "predicted": 84.60571003358771,
+                "error": -0.24028996641229128
+              },
+              {
+                "driver": 16,
+                "lap": 39,
+                "stint": 2,
+                "observed": 83.718,
+                "predicted": 83.99899246945589,
+                "error": 0.28099246945588163
+              },
+              {
+                "driver": 16,
+                "lap": 40,
+                "stint": 2,
+                "observed": 83.69,
+                "predicted": 83.43992910847874,
+                "error": -0.2500708915212613
+              },
+              {
+                "driver": 16,
+                "lap": 41,
+                "stint": 2,
+                "observed": 83.611,
+                "predicted": 83.44713935827181,
+                "error": -0.16386064172819204
+              },
+              {
+                "driver": 16,
+                "lap": 42,
+                "stint": 2,
+                "observed": 83.67,
+                "predicted": 83.51702402706236,
+                "error": -0.15297597293763943
+              },
+              {
+                "driver": 16,
+                "lap": 43,
+                "stint": 2,
+                "observed": 83.867,
+                "predicted": 83.51330195891735,
+                "error": -0.35369804108265157
+              }
+            ],
+            "test_predictions": [
+              {
+                "driver": 16,
+                "lap": 44,
+                "stint": 2,
+                "observed": 83.43,
+                "predicted": 83.60671537371002,
+                "error": 0.17671537371001023
+              },
+              {
+                "driver": 16,
+                "lap": 45,
+                "stint": 2,
+                "observed": 83.731,
+                "predicted": 83.6751783730369,
+                "error": -0.05582162696309467
+              },
+              {
+                "driver": 16,
+                "lap": 46,
+                "stint": 2,
+                "observed": 83.597,
+                "predicted": 83.7027473309091,
+                "error": 0.10574733090911081
+              },
+              {
+                "driver": 16,
+                "lap": 47,
+                "stint": 2,
+                "observed": 83.676,
+                "predicted": 83.7183483234791,
+                "error": 0.042348323479103556
+              },
+              {
+                "driver": 16,
+                "lap": 48,
+                "stint": 2,
+                "observed": 83.518,
+                "predicted": 83.78162293121608,
+                "error": 0.2636229312160765
+              },
+              {
+                "driver": 16,
+                "lap": 49,
+                "stint": 2,
+                "observed": 83.467,
+                "predicted": 83.85315313611261,
+                "error": 0.38615313611261115
+              },
+              {
+                "driver": 16,
+                "lap": 50,
+                "stint": 2,
+                "observed": 83.461,
+                "predicted": 83.84984221412427,
+                "error": 0.3888422141242671
+              },
+              {
+                "driver": 16,
+                "lap": 51,
+                "stint": 2,
+                "observed": 83.555,
+                "predicted": 83.95707806888556,
+                "error": 0.4020780688855581
+              },
+              {
+                "driver": 16,
+                "lap": 52,
+                "stint": 2,
+                "observed": 83.75,
+                "predicted": 83.98834508546709,
+                "error": 0.23834508546708832
+              },
+              {
+                "driver": 16,
+                "lap": 53,
+                "stint": 2,
+                "observed": 83.268,
+                "predicted": 84.04159122217656,
+                "error": 0.7735912221765631
+              }
+            ],
+            "features": [
+              "race_lap_proxy",
+              "compound:HARD",
+              "age:HARD",
+              "age_squared:HARD",
+              "compound:MEDIUM",
+              "age:MEDIUM",
+              "age_squared:MEDIUM",
+              "compound:SOFT",
+              "age:SOFT",
+              "age_squared:SOFT",
+              "driver:1",
+              "driver:3",
+              "driver:4",
+              "driver:10",
+              "driver:11",
+              "driver:14",
+              "driver:16",
+              "driver:18",
+              "driver:20",
+              "driver:22",
+              "driver:23",
+              "driver:24",
+              "driver:27",
+              "driver:31",
+              "driver:43",
+              "driver:44",
+              "driver:55",
+              "driver:63",
+              "driver:77",
+              "driver:81",
+              "track_temp",
+              "air_temp",
+              "wind_speed",
+              "gap_ahead_prior"
+            ],
+            "fit_available": true,
+            "eligible": true,
+            "candidate_domain_supported": true,
+            "diagnostics": {
+              "training_rows": 928,
+              "alpha": 10.0,
+              "tyre_age_support": {
+                "HARD": [
+                  2,
+                  43.0
+                ],
+                "MEDIUM": [
+                  2,
+                  21
+                ],
+                "SOFT": [
+                  2,
+                  2
+                ]
+              },
+              "coefficients_original_units": {
+                "race_lap_proxy": -0.04911886873628656,
+                "compound:HARD": -0.12638676875757215,
+                "age:HARD": 0.03694609742561582,
+                "age_squared:HARD": 0.0003328562715256204,
+                "compound:MEDIUM": 0.15823954637595422,
+                "age:MEDIUM": -0.013831049209477914,
+                "age_squared:MEDIUM": 0.0036613816802283897,
+                "compound:SOFT": -0.03185277761838398,
+                "age:SOFT": -0.063705555236768,
+                "age_squared:SOFT": -0.12741111047353595,
+                "driver:1": -0.47664932083184286,
+                "driver:3": 0.03278368654246852,
+                "driver:4": -0.9394746454548575,
+                "driver:10": 0.4824988752929529,
+                "driver:11": -0.25376941533610975,
+                "driver:14": -0.04523070735915802,
+                "driver:16": -0.8482427044843316,
+                "driver:18": 0.33228455131594137,
+                "driver:20": -0.0897817491098677,
+                "driver:22": 1.5423884413629556,
+                "driver:23": 0.13320706245538103,
+                "driver:24": 0.8908163902522948,
+                "driver:27": 0.2702605911895569,
+                "driver:31": 0.6237072341723565,
+                "driver:43": 0.2698793720256397,
+                "driver:44": -0.6758396474466204,
+                "driver:55": -0.6020108700071508,
+                "driver:63": -0.622656058629099,
+                "driver:77": 0.7640266137256955,
+                "driver:81": -0.7881976996762079,
+                "track_temp": 0.06289370894494929,
+                "air_temp": 0.1735024287274291,
+                "wind_speed": 0.09154836409779342,
+                "gap_ahead_prior": -0.015107921925329023
+              },
+              "coefficient_warning": "Regularized predictive associations, not causal effects."
+            },
+            "reason": "At least 5% lower selection MAE with complete folds; final-test MAE within 1.5 s safety bound; candidate domain supported."
+          }
+        ],
+        "clean_field_laps": 928,
+        "missing_or_constant_features": [],
+        "selection_rule": "A more complex model needs at least 5% lower model-selection MAE. The separate final test can reject a model above the 1.5 s error limit; it isn\u2019t used to tune parameters.",
+        "validation_scope": "Models are checked against later laps from the same race. Accuracy on other races and the effects of alternative strategies haven\u2019t been established.",
+        "warnings": [
+          "The final fit uses later laps from the recorded race. This analysis isn\u2019t a live race forecast.",
+          "Race lap tracks progress through the race, rather than measured fuel load. Tyre and fuel effects aren\u2019t separated.",
+          "The previous lap\u2019s timing gap estimates traffic, rather than physical distance between cars. It stays at its recorded value when the stop changes.",
+          "Each lap uses the most recent weather reading within the previous 180 s. Missing optional inputs use medians from the training data.",
+          "Tyre compounds are interpreted within the selected race. The same label can refer to different tyres in another season."
+        ],
+        "selected": "ridge_quadratic",
+        "selection_mae": 0.25013929902867105,
+        "test_mae": 0.2833265313043484,
+        "interval": {
+          "level": 0.9,
+          "half_width_seconds": 0.35369804108265157,
+          "calibration_laps": 8,
+          "test_laps": 10,
+          "test_coverage": 0.6,
+          "warning": "Empirical lap-pace residual band; dependent, small samples. Not a counterfactual gap confidence interval."
+        },
+        "search_status": "impossible_within_bounds",
+        "minimum_change": null
+      },
       "status": "loaded"
     }
   ]

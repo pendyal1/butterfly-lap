@@ -1,45 +1,96 @@
 {
-  "checked_at": "2026-12-05",
-  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/47569450930",
-  "python_tests": 86,
-  "browser_tests": 22,
+  "checked_at": "2026-12-09T04:33:44Z",
+  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/48228446772",
+  "source_commit": "9dbbe9fc06d1d2f94b5291bf88c28466337bcc72",
+  "python_tests": 94,
+  "browser_tests": 50,
   "sessions": [
     {
       "year": 2018,
       "round": 14,
       "driver": 44,
       "pit_lap": 28,
+      "pit_route": {
+        "status": "recorded",
+        "lane_start": 0,
+        "lane_end": 22,
+        "merge_resolved": true,
+        "underpass": null
+      },
       "status": "recorded",
       "cars": 20,
       "classification_cars": 20,
       "pit_entry": 3600.32,
       "pit_exit": 3624.075,
-      "sha256": "6d3777b5d2b3f395361461e7ddaac852658fba1f8f6c9a3574a480140d924cc4"
+      "sha256": "d527116a5be24442c170ae8f2960dd54199460b5c9a0f33860e0e27b6b8aae66"
     },
     {
       "year": 2021,
       "round": 4,
       "driver": 44,
       "pit_lap": 28,
+      "pit_route": {
+        "status": "recorded",
+        "lane_start": 8,
+        "lane_end": 40,
+        "merge_resolved": true,
+        "underpass": null
+      },
       "status": "recorded",
       "cars": 20,
       "classification_cars": 20,
       "pit_entry": 4447.343,
       "pit_exit": 4469.546,
-      "sha256": "85085fb81870cf8cb2a620aee65224d2318f9049de3ec72f7d58dc6fa7bec875"
+      "sha256": "cd2745370f460ce2c563d7c865e47aef057001b6b9c1dfbd2638bd9c60b93cb4"
     },
     {
       "year": 2024,
       "round": 16,
       "driver": 16,
       "pit_lap": 15,
+      "pit_route": {
+        "status": "recorded",
+        "lane_start": 2,
+        "lane_end": 39,
+        "merge_resolved": true,
+        "underpass": null
+      },
       "status": "recorded",
       "cars": 20,
       "classification_cars": 20,
       "pit_entry": 4628.772,
       "pit_exit": 4653.191,
-      "sha256": "581dee35aed49fe8912974b6f7b6ff2d5e5d32e6c2f0ec767c6e66c0edf29256"
+      "sha256": "65e26b48ebafea38cfc2b6a79b69e854d078f40bf97cce5b603396fc1889a251"
+    },
+    {
+      "year": 2024,
+      "round": 24,
+      "driver": 4,
+      "pit_lap": 26,
+      "pit_route": {
+        "status": "recorded",
+        "lane_start": 7,
+        "lane_end": 40,
+        "merge_resolved": true,
+        "underpass": {
+          "center_distance": 72.28261241424175,
+          "depth": -2.8,
+          "crossing": [
+            4373.778301154304,
+            2824.4154459340543
+          ],
+          "reference": "https://www.formula1.com/en/latest/article/abu-dhabi-grand-prix-helpful-information-when-visiting-the-yas-marina-circuit.2U0AuXq2kXyz6OBxk4iJOc",
+          "schematic": true,
+          "note": "Yas Marina\u2019s pit exit crosses beneath the circuit. Tunnel depth and ramps are schematic; XY follows the recorded path."
+        }
+      },
+      "status": "recorded",
+      "cars": 20,
+      "classification_cars": 20,
+      "pit_entry": 5762.344,
+      "pit_exit": 5783.75,
+      "sha256": "2c430a85ada1548a7c1d5a725e6b090827419fcf74e91b7f4e7e71d61a70291e"
     }
   ],
-  "scope": "Coverage and clock/bound checks, not spatial ground-truth or counterfactual validation."
+  "scope": "Recorded source coverage and shared-clock bounds. These checks do not establish spatial ground truth or counterfactual accuracy."
 }

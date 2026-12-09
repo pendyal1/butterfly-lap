@@ -1,5 +1,7 @@
 {
-  "checked_at": "2026-12-05",
+  "checked_at": "2026-12-09T04:33:44Z",
+  "ci": "https://github.com/pendyal1/butterfly-lap/actions/runs/48228446772",
+  "source_commit": "9dbbe9fc06d1d2f94b5291bf88c28466337bcc72",
   "source_acceptance": [
     {
       "year": 2018,
@@ -18,7 +20,7 @@
       "classification_cars": 20,
       "pit_entry": 3600.32,
       "pit_exit": 3624.075,
-      "sha256": "fe3a2ce692c11dcd4c36c0101cfbdfad1732276f475e40c16aa3dd5a0f04a5fc"
+      "sha256": "d527116a5be24442c170ae8f2960dd54199460b5c9a0f33860e0e27b6b8aae66"
     },
     {
       "year": 2021,
@@ -37,7 +39,7 @@
       "classification_cars": 20,
       "pit_entry": 4447.343,
       "pit_exit": 4469.546,
-      "sha256": "d159a18d912efd43b92fdc7058047db6faa0989bd7674a4476b693e6e8f0b2e0"
+      "sha256": "cd2745370f460ce2c563d7c865e47aef057001b6b9c1dfbd2638bd9c60b93cb4"
     },
     {
       "year": 2024,
@@ -56,7 +58,7 @@
       "classification_cars": 20,
       "pit_entry": 4628.772,
       "pit_exit": 4653.191,
-      "sha256": "7a8064d2535c7b0832903e07d9cdc2b67d54a1db16efdc7e9c35578c77537844"
+      "sha256": "65e26b48ebafea38cfc2b6a79b69e854d078f40bf97cce5b603396fc1889a251"
     },
     {
       "year": 2024,
@@ -85,8 +87,8 @@
       "classification_cars": 20,
       "pit_entry": 5762.344,
       "pit_exit": 5783.75,
-      "sha256": "75b041f2e9b56ddaa2935df9f40e8b643e8fa99e6fd5dd38a581dc59028c239f"
+      "sha256": "2c430a85ada1548a7c1d5a725e6b090827419fcf74e91b7f4e7e71d61a70291e"
     }
   ],
-  "scope": "Recorded XY for each session; Yas Marina depth and road widths are schematic. No geometry enters analytical outcomes."
+  "scope": "Recorded XY for each session. Yas Marina depth and road widths are schematic. No geometry enters analytical outcomes."
 }
