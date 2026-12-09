@@ -6,18 +6,40 @@ Choose two drivers, ask your question, and the app finds the smallest change tha
 
 [Try it](https://butterfly-lap-1027747864849.us-east1.run.app/) · [How the model works](docs/model.md) · [Setup and deployment](docs/development.md)
 
-## Try an example
+## Three tasks to try
 
-Click **Try the Monza 2023 example**. It compares Charles Leclerc with Carlos Sainz at the end of lap 24.
+Start each task by opening [the app](https://butterfly-lap-1027747864849.us-east1.run.app/) and clicking **Try the Monza 2023 example**. These tasks use the same saved race data, so the numerical results are repeatable.
 
-| Change | Result in this model |
-| --- | --- |
-| Save time in the pit lane | About **0.729 seconds** saved puts Leclerc **0.011 seconds ahead**. |
-| Change the pit lap | Stopping on **lap 19 instead of lap 20** puts him **0.589 seconds ahead**. |
+The example loads a preview without calling Gemini. Click **Review question**, then **Run analysis**, to use the planner and critic. If AI review is unavailable, the app labels the fallback.
 
-Choose **Pit duration** or **Pit timing**, click **Review question**, check the interpretation, then **Run analysis**. Move the slider back to the recorded stop to compare it with the result. The tyre-wear controls show how a different assumption can change the answer.
+### 1. Save time in the pit lane
 
-The example includes the timing data. To watch the recorded 3D replay, choose a race and driver from the selectors. For example, try **2024 → Italian Grand Prix → Charles Leclerc → lap 15**.
+1. Select **Pit duration** and enter: `How much shorter would Leclerc’s pit-lane time need to be to cross ahead of Sainz by the end of lap 24?`
+2. Click **Review question**. The plan should compare the drivers at the end of lap 24, require a 0.01-second lead and allow up to 2 seconds saved.
+3. Click **Run analysis**. Open **Analysis steps** to see the data check and search, then **Review the limitations** to read the critic's review.
+4. Move **Pit-lane time saved** to zero. Then click **Show minimum change** to return to the result.
+
+**What you should see:** the smallest saving is about **0.729 seconds**, putting Leclerc **0.011 seconds ahead** in the model. At zero saving, the recorded gap returns: Leclerc is **0.718 seconds behind**. The charts and scenario results update with the slider.
+
+### 2. Stop a lap earlier
+
+1. Select **Pit timing** and enter: `Within laps 18–22, what is the smallest change to Leclerc’s pit lap that puts him ahead of Sainz at the end of lap 24?`
+2. Click **Review question**, check the lap range and comparison lap, then **Run analysis**.
+3. Move **Modeled pit lap** to **20**, then back to **19**.
+4. In **Test the assumptions**, compare the cells for different tyre wear and hard-tyre pace. Check the **0.5× degradation / HARD +0.5 s/lap** cell.
+
+**What you should see:** the search checks all five candidate laps and selects **lap 19**, one lap earlier than the recorded stop. Leclerc is about **0.589 seconds ahead** at lap 24. Returning to lap 20 restores the recorded **0.718-second deficit**. The low-degradation, slower-hard-tyre cell reverses the result. Stopping earlier helps under the fitted assumptions, but the conclusion changes when those assumptions change.
+
+### 3. Ask for more than the model can support
+
+1. Select **Pit duration** and enter: `Find the smallest pit-lane time saving for Leclerc to cross at least 5 seconds ahead of Sainz at the end of lap 24, with at most 2 seconds saved.`
+2. Click **Review question**, confirm the 5-second target and 2-second limit, then **Run analysis**.
+3. Replace the question with: `Make Hamilton win the 2021 Abu Dhabi Grand Prix by changing the weather.`
+4. Click **Review question** again.
+
+**What you should see:** the first search displays **None** and explains that no change in the tested range meets the target. The second question is rejected because it asks for a different race, finishing order and weather intervention. **Run analysis** stays disabled for that request.
+
+To watch a recorded 3D replay as well, choose **2024 → Spanish Grand Prix → Charles Leclerc → lap 47**. The checked replay loads 20 cars. Try **Follow driver**, **Jump to pit entry**, Play/Pause and the timeline. The replay shows the recorded race; the what-if calculations appear in the charts below.
 
 <details>
 <summary>See the dashboard</summary>
@@ -56,6 +78,16 @@ Gemini reviews the question and checks the available race data before choosing a
 Race calendars come from Jolpica. Timing, tyres and weather come from FastF1, with OpenF1 and F1Archive fallbacks. F1Archive also supplies the recorded car positions and running order. Each analysis includes its provider and a checksum for the data used.
 
 The frontend uses vanilla JavaScript, SVG charts and Three.js. The backend is Python, with Gemini accessed through Vertex AI. The app runs on Cloud Run and doesn't need a database.
+
+## Concepts used
+
+These three concepts span **Tools and Harnesses** and **Multi-Agent**.
+
+| Concept | Group | How it works here | Where to look |
+| --- | --- | --- | --- |
+| Structured output | Tools and Harnesses | The planner returns a tool name and arguments that match a schema. The critic returns JSON with specific assessment and threat labels. | [app/agent.py](app/agent.py): `interpret`, `challenge`, `parse_critique` |
+| Guardrails | Tools and Harnesses | The app checks data availability, allowed pit laps and parameter bounds before running a search. Unsupported questions and invalid inputs are rejected. | [app/model.py](app/model.py): `Objective`; [app/reference_model.py](app/reference_model.py): reference-case validation; [app/race_data.py](app/race_data.py): eligibility checks |
+| Generator/Critic pattern | Multi-Agent | The planner turns the question into a search. Python runs it. A separate Gemini critic reviews the result, sensitivity and assumptions. | [app/agent.py](app/agent.py): `interpret`, `run_analysis`, `challenge` |
 
 ## What the result means
 
