@@ -15,10 +15,11 @@ const Replay=(()=>{
     if(next&&next[0]-row[0]<=2){const t=(time-row[0])/(next[0]-row[0]||1);return {location:[row[1]+t*(next[1]-row[1]),row[2]+t*(next[2]-row[2])],heading};}
     return {location:row.slice(1,3),heading};
   }
-  function init(onSelect){selectRival=onSelect;
+  function init(onSelect,onRetry=()=>{}){selectRival=onSelect;
     try{if(new URLSearchParams(locationSearch()).has('map'))throw Error('Map requested');scene=window.ButterflyScene.create(el('scene-host'),pick,text=>{el('car-status').textContent=text;el('scene-host').dataset.model=text.startsWith('F1 cars')?'detailed':'simplified';});el('scene-host').dataset.renderer='webgl';}
     catch{fallback=true;el('scene-host').dataset.renderer='map';el('car-status').textContent='2D replay · 3D isn’t available on this device';}
     el('replay-play').addEventListener('click',()=>setPlaying(!playing));
+    el('retry-replay').addEventListener('click',onRetry);
     el('replay-time').addEventListener('input',()=>{setPlaying(false);clock=Number(el('replay-time').value);draw();});
     el('jump-entry').addEventListener('click',()=>jump(data?.pit_entry));el('jump-exit').addEventListener('click',()=>jump(data?.pit_exit));
     for(const b of document.querySelectorAll('[data-camera]'))b.addEventListener('click',()=>{scene?.focus(b.dataset.camera);for(const other of document.querySelectorAll('[data-camera]'))other.setAttribute('aria-pressed',String(other===b));});
@@ -30,13 +31,13 @@ const Replay=(()=>{
   function setPlaying(value){playing=!!value&&data?.kind==='recorded';el('replay-play').textContent=playing?'Pause':'Play';el('replay-play').setAttribute('aria-pressed',String(playing));cancelAnimationFrame(raf);lastFrame=0;if(playing)raf=requestAnimationFrame(tick);}
   function tick(now){if(!playing)return;if(lastFrame)clock+=Math.min((now-lastFrame)/1000,.2)*Number(el('replay-speed').value);lastFrame=now;if(clock>=data.end){clock=data.end;setPlaying(false);}draw();if(playing)raf=requestAnimationFrame(tick);}
   function jump(time){if(!finite(time))return;setPlaying(false);clock=time;draw();}
-  function clear(message='Choose a race and driver to watch the recorded pit stop.'){
-    setPlaying(false);data=null;el('replay-status').textContent=message;el('replay-section').classList.add('empty-replay');el('leaderboard-rows').replaceChildren();el('scene-placeholder').hidden=false;el('scene-placeholder').textContent=message;
+  function clear(message='Choose a race and driver to watch the recorded pit stop.',canRetry=false){
+    setPlaying(false);data=null;clock=0;el('replay-clock').textContent=clockText(0);el('replay-time').value=0;el('pit-state').textContent='PIT WINDOW';el('pit-state').classList.remove('in-pit');el('replay-coverage').textContent=canRetry?'REPLAY UNAVAILABLE':'Recorded replay';el('retry-replay').hidden=!canRetry;el('replay-sources').replaceChildren();el('replay-notes').textContent='';el('replay-status').textContent=message;el('replay-section').classList.add('empty-replay');el('leaderboard-rows').replaceChildren();el('scene-placeholder').hidden=false;el('scene-placeholder').textContent=message;
     for(const id of ['replay-time','replay-play','jump-entry','jump-exit'])el(id).disabled=true;
     scene?.setData({});el('track-map').replaceChildren();el('pit-route-status').textContent='Choose a pit stop to load the pit lane.';document.querySelector('[data-camera=pit]').disabled=true;
   }
-  function loading(){clear('Loading the track, cars and running order…');}
-  function setData(value){setPlaying(false);data=value;el('replay-section').classList.remove('empty-replay');el('scene-placeholder').hidden=!!value.track?.points?.length;scene?.setData(value);el('track-map').hidden=!fallback;
+  function loading(message='Loading the track, cars and running order…'){clear(message);el('replay-coverage').textContent='LOADING REPLAY';}
+  function setData(value){setPlaying(false);data=value;el('retry-replay').hidden=value.kind==='recorded';el('replay-section').classList.remove('empty-replay');el('scene-placeholder').hidden=!!value.track?.points?.length;scene?.setData(value);el('track-map').hidden=!fallback;
     el('replay-sources').innerHTML=(value.sources||[]).map(s=>`<a href="${escape(s.url)}" target="_blank" rel="noreferrer">${escape(s.label)} ↗</a>`).join('');
     el('replay-notes').textContent=(value.notes||[]).join(' ');el('replay-coverage').textContent=value.kind==='recorded'?`${Object.keys(value.positions).length} cars in the replay · ${value.provider}`:'REPLAY DATA UNAVAILABLE';
     for(const id of ['replay-time','replay-play','jump-entry','jump-exit'])el(id).disabled=value.kind!=='recorded';

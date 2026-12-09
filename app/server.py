@@ -102,9 +102,9 @@ def dispatch(method, path, body=b'', identity='local'):
         if not isinstance(data,dict):
             raise ValueError('Request must be a JSON object.')
         if path == '/api/replay':
-            if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'You’ve reached the replay loading limit. Please try again later.'})
-            if not REPLAY_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'Another replay is loading. Please try again shortly.'})
+            if not REPLAY_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'Another replay is loading. This stop will load when it finishes.','code':'replay_busy','retry_after':1})
             try:
+                if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'You’ve reached the replay loading limit. Please try again later.','code':'replay_rate_limited'})
                 try:return 200,'application/json',encoded(replay(data.get('year'),data.get('round'),data.get('driver'),data.get('pit_lap')))
                 except DataUnavailable as exc:
                     session=cached_session(data.get('year'),data.get('round'))

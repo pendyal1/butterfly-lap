@@ -15,9 +15,9 @@ function refreshPrompts(){const a=driverName(),b=rivalName(),o=state.data.defaul
 let toastTimer, sliderTimer;
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5000);}
 function status(message,error=false){$('agent-status').textContent=message;$('agent-status').classList.toggle('error',error);}
-async function jsonRequest(url,body){
-  const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
-  const data=await res.json();if(!res.ok)throw new Error(data.error||'Couldn’t complete the request. Please try again.');return data;
+async function jsonRequest(url,body,signal){
+  const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal});
+  const data=await res.json();if(!res.ok)throw Object.assign(new Error(data.error||'Couldn’t complete the request. Please try again.'),{status:res.status,code:data.code,retryAfter:data.retry_after});return data;
 }
 function setBusy(value){state.busy=value;document.querySelector('.objective-panel').setAttribute('aria-busy',String(value));$('objective').disabled=value||!state.data;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;$('export-evidence').disabled=value||!state.result;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;for(const b of document.querySelectorAll('[data-rival]'))b.disabled=value;}
 function setMode(mode,replacePrompt=true){
@@ -243,6 +243,37 @@ function renderRivals(report){
   $('blocked-drivers').hidden=!report.blocked.length;$('blocked-driver-list').innerHTML=report.blocked.map(d=>`<li><strong>${safe(d.name)}</strong>: ${d.reasons.map(safe).join(' ')}</li>`).join('');
 }
 function markRival(){const number=Number($('rival').value);for(const b of document.querySelectorAll('[data-rival]'))b.setAttribute('aria-pressed',String(Number(b.dataset.rival)===number));Replay.select(Number($('driver').value),number,state.rivals?.eligible.map(d=>d.number)||[]);}
+// Let an in-flight request finish before loading the newest stop. Aborting fetch
+// alone does not stop the server's provider request or free its replay slot.
+let replayRequest=Promise.resolve();
+function loadReplay(params,version){
+  replayRequest=replayRequest.then(async()=>{
+    const deadline=Date.now()+90000;
+    while(version===state.replayVersion){
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),Math.max(1,deadline-Date.now()));
+      try{
+        const data=await jsonRequest('/api/replay',params,controller.signal);
+        if(version===state.replayVersion)Replay.setData(data);
+        return;
+      }catch(error){
+        if(version!==state.replayVersion)return;
+        if(error.code==='replay_busy'&&Date.now()<deadline){
+          Replay.loading('Waiting for the previous replay to finish. This stop will load automatically…');
+          const seconds=Number.isFinite(error.retryAfter)?error.retryAfter:1;
+          await new Promise(resolve=>setTimeout(resolve,Math.min(4000,Math.max(100,seconds*1000))));
+        }else{
+          Replay.clear(error.name==='AbortError'?'The replay took too long to load. Try loading it again.':error.message,true);
+          return;
+        }
+      }finally{clearTimeout(timeout);}
+    }
+  }).catch(()=>{if(version===state.replayVersion)Replay.clear('Couldn’t load the replay. Try loading it again.',true);});
+  return replayRequest;
+}
+function retryReplay(){
+  if(!state.session||!$('driver').value||!$('pit-stop').value)return;
+  Replay.loading();loadReplay(selection(),++state.replayVersion);
+}
 async function inspectPair(version=++state.selectionVersion){
   if(!state.session||!$('rival').value)return;
   clearSelection('Checking the data for these drivers…');dataBusy(true);markRival();
@@ -254,12 +285,12 @@ async function inspectPair(version=++state.selectionVersion){
 async function chooseStop(){
   const version=++state.selectionVersion,replayVersion=++state.replayVersion;clearSelection('Checking which drivers have enough data for this comparison…');state.rivals=null;$('rival-choices').replaceChildren();$('rival').innerHTML='<option value="">Checking available comparisons…</option>';Replay.loading();
   if(!$('driver').value||!$('pit-stop').value){Replay.clear();syncSelectors();return;}dataBusy(true);const params=selection();$('replay-title').textContent=`${state.session.name} · lap ${params.pit_lap}`;
+  // Recorded positions do not depend on whether the analytical pair is eligible.
+  Replay.select(params.driver,null,[]);loadReplay(params,replayVersion);
   try{const report=await jsonRequest('/api/rivals',params);if(version!==state.selectionVersion)return;renderRivals(report);markRival();
-    // Replay has its own generation: changing only the rival does not reload positions.
-    jsonRequest('/api/replay',params).then(d=>{if(replayVersion===state.replayVersion)Replay.setData(d);}).catch(e=>{if(replayVersion===state.replayVersion)Replay.clear(e.message);});
     if(report.eligible.length){$('rival').value=String(report.recommended);await inspectPair(version);}
     else{$('data-status').textContent='No eligible comparison is available at this stop. You can watch the replay, check why other drivers are unavailable, or choose another stop.';status('Choose another stop with enough data to run an analysis.');}
-  }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;Replay.clear(e.message);toast(e.message);}}
+  }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;toast(e.message);}}
   finally{if(version===state.selectionVersion)dataBusy(false);}
 }
 async function restoreReference(){
@@ -272,7 +303,7 @@ $('season').innerHTML=Array.from({length:new Date().getFullYear()-2017},(_,i)=>n
 $('season').addEventListener('change',loadCalendar);$('race').addEventListener('change',loadSession);$('load-session').addEventListener('click',loadSession);$('inspect-case').addEventListener('click',()=>inspectPair());$('reference-case').addEventListener('click',restoreReference);
 $('driver').addEventListener('change',()=>{updateStops();chooseStop();});$('pit-stop').addEventListener('change',chooseStop);$('rival').addEventListener('change',()=>inspectPair());
 $('rival-choices').addEventListener('click',e=>{if(state.busy)return;const b=e.target.closest('[data-rival]');if(b){$('rival').value=b.dataset.rival;inspectPair();}});
-Replay.init(number=>{if(state.busy||!state.rivals?.eligible.some(d=>d.number===number))return;$('rival').value=String(number);inspectPair();});
+Replay.init(number=>{if(state.busy||!state.rivals?.eligible.some(d=>d.number===number))return;$('rival').value=String(number);inspectPair();},retryReplay);
 async function start(){clearSelection('Choose a season and Grand Prix to begin.');if(new URLSearchParams(location.search).has('demo'))await restoreReference();else await loadCalendar();}
 start();
 window.addEventListener('resize',()=>{if(state.rows&&state.objective)drawBranch(state.rows);});

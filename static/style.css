@@ -116,6 +116,7 @@ textarea:focus{border-color:var(--purple)}
 .replay-panel{min-width:0;padding:22px}
 .replay-panel h2{font-size:21px}
 #replay-status{font-size:12px;margin:10px 0 16px}
+#retry-replay{margin:0 0 16px}
 .replay-grid{display:grid;grid-template-columns:minmax(0,1fr) 245px;gap:18px}
 .track-column{min-width:0}
 .track-stage{height:408px;min-height:320px;position:relative;background:#111b20;border:1px solid #394241;border-radius:16px;overflow:hidden;color-scheme:dark;color:#f7f6f2}

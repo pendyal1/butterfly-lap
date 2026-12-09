@@ -1,9 +1,9 @@
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 const replay=JSON.parse(fs.readFileSync('artifacts/test-data/replay-fixture.json','utf8'));
-async function selectRace(page,query=''){
+async function selectRace(page,query='',serveReplay=route=>route.fulfill({json:replay})){
   await page.route('**/api/catalog?year=*',route=>{const year=Number(new URL(route.request().url()).searchParams.get('year'));return route.fulfill({json:{year,races:[{round:2,name:'Synthetic Fixture GP',date:'2018-04-01',completed:true}]}});});
-  await page.route('**/api/replay',route=>route.fulfill({json:replay}));
+  await page.route('**/api/replay',serveReplay);
   await page.goto('/'+query);await page.locator('#season').selectOption('2018');await expect(page.locator('#race')).toContainText('Synthetic Fixture GP');
   await page.locator('#race').selectOption('2');await expect(page.locator('#driver')).toBeEnabled();await page.locator('#driver').selectOption('5');
   await expect(page.locator('#minimum')).toHaveText('0.535');await expect(page.locator('#replay-coverage')).toContainText('2 cars');
@@ -60,4 +60,64 @@ test('pit-exit tunnel is identified on the replay clock with keyboard seeking',a
   await selectRace(page);const i=replay.pit_route.heights.indexOf(Math.min(...replay.pit_route.heights)),time=replay.pit_route.times[i];
   await page.locator('#replay-time').fill(String(time));await expect(page.locator('#pit-state')).toHaveText('IN THE PIT EXIT TUNNEL');
   await page.locator('#replay-time').press('Home');await expect(page.locator('#pit-state')).toHaveText('APPROACHING PIT ENTRY');
+});
+
+test('rapid stop changes finish the active request and load only the latest stop',async({page})=>{
+  await page.route('**/api/session',async route=>{
+    const response=await route.fetch(),body=await response.json();
+    body.drivers.find(d=>d.number===5).stops=[17,30,47];await route.fulfill({response,json:body});
+  });
+  await selectRace(page,'?map=1');
+  await page.route('**/api/rivals',route=>route.request().postDataJSON().pit_lap===17?route.fallback():route.fulfill({json:{eligible:[],blocked:[],recommended:null}}));
+  const calls=[];let releaseOld,releaseLatest;
+  const oldGate=new Promise(resolve=>releaseOld=resolve),latestGate=new Promise(resolve=>releaseLatest=resolve);
+  await page.route('**/api/replay',async route=>{
+    const {pit_lap}=route.request().postDataJSON();calls.push(pit_lap);
+    await (pit_lap===30?oldGate:latestGate);
+    await route.fulfill({json:{...replay,pit_lap}});
+  });
+  await page.locator('#pit-stop').selectOption('30');await expect.poll(()=>calls).toEqual([30]);
+  await page.locator('#pit-stop').selectOption('47');await expect(page.locator('#replay-title')).toContainText('lap 47');
+  await page.locator('#pit-stop').selectOption('17');await expect(page.locator('#replay-title')).toContainText('lap 17');
+  expect(calls).toEqual([30]);releaseOld();await expect.poll(()=>calls).toEqual([30,17]);
+  await expect(page.locator('#replay-play')).toBeDisabled();await expect(page.locator('#replay-coverage')).toHaveText('LOADING REPLAY');
+  releaseLatest();await expect(page.locator('#replay-status')).toContainText('lap 17.');
+  await expect(page.locator('#track-map circle')).toHaveCount(2);await expect(page.locator('#replay-play')).toBeEnabled();
+  expect(calls).toEqual([30,17]);await expect(page.locator('#retry-replay')).toBeHidden();
+});
+
+test('temporary replay contention recovers automatically without another selection',async({page})=>{
+  let calls=0;
+  await selectRace(page,'?map=1',route=>{
+    calls++;
+    return calls<3?route.fulfill({status:429,json:{code:'replay_busy',retry_after:.1,error:'Another replay is loading.'}}):route.fulfill({json:replay});
+  });
+  expect(calls).toBe(3);await expect(page.locator('#replay-play')).toBeEnabled();
+  await expect(page.locator('#track-map circle')).toHaveCount(2);await expect(page.locator('#retry-replay')).toBeHidden();
+  await expect(page.locator('#replay-status')).not.toContainText('Another replay');
+});
+
+test('a replay loading limit offers an explicit retry and does not retry in a loop',async({page})=>{
+  await selectRace(page,'?map=1');await page.locator('#replay-time').press('End');
+  let calls=0;
+  await page.route('**/api/replay',route=>{
+    calls++;
+    return calls===1?route.fulfill({status:429,json:{code:'replay_rate_limited',error:'You’ve reached the replay loading limit. Please try again later.'}}):route.fulfill({json:replay});
+  });
+  await page.locator('#pit-stop').selectOption('17');await expect(page.locator('#retry-replay')).toBeVisible();
+  await expect(page.locator('#replay-clock')).toHaveText('00:00.0');await expect(page.locator('#replay-play')).toBeDisabled();
+  expect(calls).toBe(1);await page.getByRole('button',{name:'Retry replay',exact:true}).click();
+  await expect(page.locator('#replay-play')).toBeEnabled();await expect(page.locator('#track-map circle')).toHaveCount(2);
+  await expect(page.locator('#retry-replay')).toBeHidden();expect(calls).toBe(2);
+});
+
+test('a failed comparison lookup does not clear an independently loaded replay',async({page})=>{
+  await selectRace(page,'?map=1');let release;
+  const gate=new Promise(resolve=>release=resolve);
+  await page.route('**/api/rivals',async route=>{await gate;await route.fulfill({status:503,json:{error:'Comparison data unavailable in this fixture.'}});});
+  await page.locator('#pit-stop').selectOption('17');await expect(page.locator('#replay-play')).toBeEnabled();
+  await expect(page.locator('#track-map circle')).toHaveCount(2);release();
+  await expect(page.locator('#data-status')).toContainText('Comparison data unavailable');
+  await expect(page.locator('#replay-status')).toContainText('Recorded pit stop');await expect(page.locator('#replay-play')).toBeEnabled();
+  await expect(page.locator('#track-map circle')).toHaveCount(2);await expect(page.locator('#retry-replay')).toBeHidden();
 });

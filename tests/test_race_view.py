@@ -84,3 +84,48 @@ class RaceViewTests(unittest.TestCase):
         with patch('app.server.cached_session',return_value=fixture()):
             for _ in range(15):self.assertEqual(dispatch('POST','/api/rivals',json.dumps({'year':2018,'round':2,'driver':5,'pit_lap':17}).encode())[0],200)
         self.assertEqual(len(GLOBAL_CALLS),0)
+
+class ReplayLoadingTests(unittest.TestCase):
+    def setUp(self):
+        RATE.clear();GLOBAL_CALLS.clear()
+        self.body=json.dumps({'year':2018,'round':2,'driver':5,'pit_lap':17}).encode()
+
+    def test_overlapping_load_is_retryable_and_does_not_spend_loading_quota(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        started,release=Event(),Event()
+        def load(*args):
+            started.set()
+            if not release.wait(3):raise RuntimeError('Test did not release the replay request')
+            return replay_fixture()
+        with patch('app.server.replay',side_effect=load),ThreadPoolExecutor(max_workers=1) as pool:
+            first=pool.submit(dispatch,'POST','/api/replay',self.body,'replay-test')
+            try:
+                self.assertTrue(started.wait(2))
+                status,_,body=dispatch('POST','/api/replay',self.body,'replay-test')
+                self.assertEqual(status,429)
+                self.assertEqual(json.loads(body)['code'],'replay_busy')
+                self.assertEqual(json.loads(body)['retry_after'],1)
+                self.assertEqual(len(RATE['replay-test:data']),1)
+                self.assertEqual(len(GLOBAL_CALLS),0)
+            finally:release.set()
+            self.assertEqual(first.result(timeout=2)[0],200)
+            self.assertEqual(dispatch('POST','/api/replay',self.body,'replay-test')[0],200)
+
+    def test_loading_limit_is_distinct_and_releases_the_slot(self):
+        from collections import deque
+        import time
+        RATE['limited:data']=deque([time.monotonic()]*60)
+        with patch('app.server.replay',return_value=replay_fixture()) as load:
+            status,_,body=dispatch('POST','/api/replay',self.body,'limited')
+            self.assertEqual(status,429)
+            self.assertEqual(json.loads(body)['code'],'replay_rate_limited')
+            load.assert_not_called()
+            RATE.clear()
+            self.assertEqual(dispatch('POST','/api/replay',self.body,'limited')[0],200)
+            load.assert_called_once()
+
+    def test_invalid_replay_releases_the_slot_for_the_next_selection(self):
+        with patch('app.server.replay',side_effect=[ValueError('Invalid replay driver or pit lap.'),replay_fixture()]):
+            self.assertEqual(dispatch('POST','/api/replay',self.body,'invalid')[0],422)
+            self.assertEqual(dispatch('POST','/api/replay',self.body,'valid')[0],200)

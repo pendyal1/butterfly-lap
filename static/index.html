@@ -56,6 +56,7 @@
 <section class="replay-panel panel empty-replay" id="replay-section" aria-labelledby="replay-title">
   <div class="panel-heading"><h2 id="replay-title">Watch the pit stop</h2><span class="small-tag" id="replay-coverage">Recorded replay</span></div>
   <p id="replay-status" class="small muted" role="status">Choose a driver to watch their recorded pit stop.</p>
+  <button id="retry-replay" class="textbutton" hidden>Retry replay</button>
   <div class="replay-grid">
     <div class="track-column"><div class="track-stage"><div id="scene-host"></div><svg id="track-map" role="img" aria-label="Recorded track and car locations" hidden></svg><p id="scene-placeholder">Choose a Grand Prix and driver to load the track.</p><div class="track-top"><span class="track-live">RECORDED · NOT LIVE</span><span id="pit-state">PIT WINDOW</span></div><div class="camera-controls" role="group" aria-label="Track camera"><button data-camera="orbit" aria-pressed="true">Orbit</button><button data-camera="top" aria-pressed="false">Top view</button><button data-camera="driver" aria-pressed="false">Follow driver</button><button data-camera="pit" aria-pressed="false" disabled>View pit lane</button></div></div>
       <div class="driver-legend"><span id="selected-car" class="selected">Your driver</span><span id="comparison-car" class="comparison">Comparison driver</span></div>
