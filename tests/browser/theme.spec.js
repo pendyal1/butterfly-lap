@@ -1,4 +1,3 @@
-const journey=require('./journey-helpers');
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs');
 
@@ -56,18 +55,20 @@ test('dark surfaces retain targets, contrast, chart meaning and narrow layouts',
       expect(measured.mutedContrast).toBeGreaterThanOrEqual(4.5);expect(measured.resultContrast).toBeGreaterThanOrEqual(4.5);
       expect(measured.chartColor).not.toBe('rgb(255, 255, 255)');
       if(width===1440){
-        await expect(page.locator('.result-panel')).toBeVisible();await expect(page.locator('.robust-panel')).toBeHidden();
+        const result=await page.locator('.result-panel').boundingBox(),robust=await page.locator('.robust-panel').boundingBox();
+        expect(Math.abs(result.y-robust.y),`${theme}: result and robustness share a row`).toBeLessThan(2);
+        expect(robust.x).toBeGreaterThan(result.x+result.width);
       }
     }
   }
 });
 
 test('search navigation is honest and header export contains the explored evidence',async({page})=>{
-  await page.goto('/');await expect(page.locator('#trace-button')).toBeHidden();
+  await page.goto('/');await page.locator('#trace-button').click();await expect(page.locator('#toast')).toContainText('eligible driver pair');
   await expect(page.locator('#export-evidence')).toBeDisabled();
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
   await page.locator('#trace-button').click();await expect(page.locator('#progress-title')).toBeFocused();await expect(page.locator('#progress-title')).toContainText('No agent search has run');
-  await journey.stage(page,'result');await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
+  await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
   await page.setViewportSize({width:1440,height:1000});
   const download=page.waitForEvent('download');await page.locator('#export-evidence').click();const file=await download;
   expect(file.suggestedFilename()).toBe('what-if-analysis.json');

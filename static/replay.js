@@ -24,8 +24,6 @@ const Replay=(()=>{
     for(const b of document.querySelectorAll('[data-camera]'))b.addEventListener('click',()=>{scene?.focus(b.dataset.camera);for(const other of document.querySelectorAll('[data-camera]'))other.setAttribute('aria-pressed',String(other===b));});
     el('leaderboard-rows').addEventListener('click',e=>{const button=e.target.closest('[data-driver]');if(button)pick(Number(button.dataset.driver));});
     document.addEventListener('visibilitychange',()=>{if(document.hidden)setPlaying(false);});
-    document.addEventListener('journeystagechange',event=>{if(event.detail.stage!=='race')setPlaying(false);});
-    el('replay-preview').addEventListener('toggle',()=>{if(!el('replay-preview').open)setPlaying(false);});
   }
   function locationSearch(){return window.location.search;}
   function pick(id){if(id!==driver&&eligible.has(id))selectRival(id);}
