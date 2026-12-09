@@ -146,7 +146,7 @@ async function explore(){
 }
 async function run(){
   if(state.busy||!state.planValid)return;setBusy(true);++state.exploreVersion;Journey.searching();
-  $('progress').hidden=false;$('progress').classList.remove('done','idle');$('progress-events').replaceChildren();$('candidate-rows').replaceChildren();$('candidate-details').hidden=true;$('progress-title').textContent='Running analytical tools';
+  $('search-error').hidden=true;$('search-error').textContent='';$('progress').hidden=false;$('progress').classList.remove('done','idle');$('progress-events').replaceChildren();$('candidate-rows').replaceChildren();$('candidate-details').hidden=true;$('progress-title').textContent='Running analytical tools';
   try{
     const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objective:state.planObjective,reference:state.reference})});
     if(!res.ok){const error=await res.json();throw new Error(error.error);}
@@ -158,7 +158,7 @@ async function run(){
     }}
     if(!completed)throw new Error('Analysis stream ended before a complete result.');
     $('progress').classList.add('done');$('progress-title').textContent='Search complete · conclusion challenged';status(state.reference?'Reference tools completed. Gemini was not run.':'Agent analysis complete. Inspect the assumptions and critic.');Journey.complete();
-  }catch(e){$('progress-title').textContent='Analysis could not complete';status(e.message,true);toast(e.message);Journey.fail();}finally{setBusy(false);}
+  }catch(e){$('progress-title').textContent='Analysis could not complete';$('search-error').textContent=e.message;$('search-error').hidden=false;status(e.message,true);toast(e.message);Journey.fail();}finally{setBusy(false);}
 }
 async function interpretObjective(){
   if(state.busy)return;Journey.invalidate();setBusy(true);status('Interpreting with Gemini on Vertex AI…');
@@ -261,7 +261,7 @@ async function inspectPair(version=++state.selectionVersion){
   if(!state.session||!$('rival').value)return;
   clearSelection('Checking the selected pair and computing its deterministic preview…');dataBusy(true);markRival();
   try{const data=await jsonRequest('/api/case',{...selection(),rival:Number($('rival').value)});if(version!==state.selectionVersion)return;
-    applyDataset(data.dataset,data.result);$('data-status').textContent=data.result?'Data checked. Preview uses Python only. Enter an objective below to run the AI agent.':'This pair is outside the supported model. Review the data report.';
+    applyDataset(data.dataset,data.result);$('data-status').textContent=data.result?'Data checked. Continue to define your what-if.':'This pair is outside the supported model. Review the data report.';
   }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;toast(e.message);}}
   finally{if(version===state.selectionVersion)dataBusy(false);}
 }

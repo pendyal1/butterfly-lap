@@ -454,3 +454,8 @@ body[data-stage=race] .journey-hero{padding-top:54px;padding-bottom:36px}
   .journey-stage .replay-grid{grid-template-columns:1fr}
 }
 @media(max-width:380px){.journey-step{font-size:9px}.journey-stage .race-selectors{grid-template-columns:1fr}.journey-hero h1{font-size:29px}.brand img{width:154px}}
+
+.search-error{color:var(--error);font-size:14px;line-height:1.7;margin:18px 0}
+
+/* Stage headings receive focus after navigation without a button-like frame. */
+#journey-title:focus{outline:none}

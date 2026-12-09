@@ -12,7 +12,7 @@ async function choose(page){
   await expect(page.locator('#continue-question')).toBeEnabled();
 }
 async function onlyStage(page,name){
-  const visible=await page.locator('[data-stage]').evaluateAll(es=>es.filter(e=>e.checkVisibility()).map(e=>e.dataset.stage));
+  const visible=await page.locator('.journey-stage[data-stage]').evaluateAll(es=>es.filter(e=>e.checkVisibility()).map(e=>e.dataset.stage));
   expect(visible).toEqual([name]);await expect(page.locator('#step-'+name)).toHaveAttribute('aria-current','step');
 }
 
@@ -59,7 +59,7 @@ test('unsupported planning and failed searches keep later stages locked and allo
   await onlyStage(page,'question');await expect(page.locator('#agent-status')).toContainText('outside the supported');await expect(page.locator('#step-review')).toBeDisabled();
   await page.locator('#use-reference-plan').click();await onlyStage(page,'review');
   await page.route('**/api/analyze',route=>route.fulfill({status:503,json:{error:'Temporary search outage.'}}));
-  await page.locator('#run').click();await expect(page.locator('#progress-title')).toHaveText('Analysis could not complete');await onlyStage(page,'search');
+  await page.locator('#run').click();await expect(page.locator('#progress-title')).toHaveText('Analysis could not complete');await expect(page.locator('#search-error')).toHaveText('Temporary search outage.');await onlyStage(page,'search');
   await expect(page.locator('#continue-result')).toBeDisabled();await expect(page.locator('#step-result')).toBeDisabled();await expect(page.locator('#export-evidence')).toBeHidden();
   await page.locator('#search-back').click();await page.unroute('**/api/analyze');await page.locator('#run').click();await journey.finish(page);await onlyStage(page,'result');
 });

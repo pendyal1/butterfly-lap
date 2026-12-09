@@ -35,7 +35,7 @@ const Journey=(()=>{
   function go(stage,{focus=true}={}){
     if(!allowed(stage)||busy||loading)return;
     current=stage;document.body.dataset.stage=stage;
-    for(const section of document.querySelectorAll('[data-stage]'))section.hidden=section.dataset.stage!==stage;
+    for(const section of document.querySelectorAll('.journey-stage[data-stage]'))section.hidden=section.dataset.stage!==stage;
     const i=stages.indexOf(stage),[eyebrow,title,description]=copy[stage];
     el('journey-eyebrow').textContent=`0${i+1} / ${eyebrow}`;
     el('journey-title').textContent=title;el('journey-description').textContent=description;
