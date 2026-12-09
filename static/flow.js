@@ -42,7 +42,7 @@ const Journey=(()=>{
     sync();document.dispatchEvent(new CustomEvent('journeystagechange',{detail:{stage}}));
     if(focus){el('journey-title').focus({preventScroll:true});el('lab').scrollIntoView({block:'start',behavior:'instant'});}
   }
-  function reset(){selected=planned=result=trace=false;busy=loading=false;go('race',{focus:false});el('replay-preview').hidden=true;el('replay-preview').open=false;el('result-charts').open=false;}
+  function reset(){selected=planned=result=trace=false;busy=loading=false;go('race',{focus:false});el('replay-preview').hidden=true;el('replay-preview').open=true;el('result-charts').open=false;}
   function select(data,available){
     selected=!!available;planned=result=trace=false;
     el('journey-selection').textContent=`${data.race} ${data.year} · ${data.driver_code} / ${data.rival_code} · pit lap ${data.observed_pit_lap}`;

@@ -8,7 +8,7 @@ What if? turns a narrow F1 question into a bounded, inspectable experiment. A Ge
 
 The owner-directed identity combines handwritten “What” and “?” with red F1-inspired “if” lettering. The dark-only interface serves the white-handwriting transparent PNG locally, so the gradient shows around the lettering; the favicon uses the compact “if” motif. [Brand provenance](data/brand.json) records the assets and sources. This independent fan project retains its original `butterfly-lap` repository, service URL and internal data identifiers for reproducibility.
 
-The interface follows a six-stage experiment: choose the moment, ask a question, approve the interpretation, follow the search, explore the result, then challenge it. Only one stage is visible and keyboard-reachable at a time. Completed choices stay accessible through a compact step trail; editing a question invalidates its plan and result, and changing the race resets later stages. The recorded replay and timing charts are optional disclosures at the relevant stage. The final review shows one of assumptions, pace-model checks or source evidence at a time. An explicit example-result shortcut retains the frozen reference without claiming an agent has run. [Interaction rules](docs/user-journey.md) describe the transitions.
+The interface follows a six-stage experiment: choose the moment, ask a question, approve the interpretation, follow the search, explore the result, then challenge it. Only one stage is visible and keyboard-reachable at a time. Completed choices stay accessible through a compact step trail; editing a question invalidates its plan and result, and changing the race resets later stages. The interactive 3D track and cars open automatically after driver selection; timing charts are an optional disclosure in the result stage. The final review shows one of assumptions, pace-model checks or source evidence at a time. An explicit example-result shortcut retains the frozen reference without claiming an agent has run. [Interaction rules](docs/user-journey.md) describe the transitions.
 
 The earlier visual direction drew on [Outcrowd’s Investment Dashboard](https://dribbble.com/shots/26847991-Investment-Dashboard); the current progressive disclosure follows the owner’s The Receipts project. The dark glass finish retains its inspiration from [Roohi Koohi’s iOS Liquid glass effect](https://dribbble.com/shots/26303883-IOS-Liquid-glass-effect). A shared optical canvas bends the moving background through rounded tile bezels and lights each edge from the same environment. Muted F1 team colors crossfade over 18 seconds on 9/12-second paths. A pause control, reduced-motion and reduced-transparency preferences, adaptive rendering and CSS fallback preserve usability. [Material design and research](docs/glass-material.md) explains the approximation.
 
@@ -42,7 +42,7 @@ Normalized sessions are cached in a bounded `/tmp` store (12 sessions on disk; 4
 
 ## The experience
 
-1. Choose a race, driver, observed stop and eligible rival. Optionally inspect the recorded pit window.
+1. Choose a race, driver, observed stop and eligible rival. Explore the recorded 3D track, cars and pit window.
 2. Ask a supported what-if question, or choose the clearly labeled data-checked preset.
 3. Review the interpreted objective, checkpoint, bounds and assumptions. Explicitly approve the search.
 4. Follow actual tool events. On completion, choose **Explore the result**; an error keeps results locked and offers a route back to the plan.
@@ -230,7 +230,7 @@ The maximum output budgets across coordinator, modeling specialist and critic to
 
 ## Three exact demo walkthroughs
 
-For the three numerical walkthroughs below, click **Open validated demo** first (or open `/?demo=1`). To demonstrate the race replay first, select **2024 → Italian Grand Prix → Charles Leclerc → lap 15**, keep the suggested Norris comparison, and try Follow driver, pit entry/exit and the clock slider. The checked snapshot gives a +1.127 s lap-19 baseline gap and a 1.138 s duration threshold. Interpret the prefilled objective and run the agent to reproduce it. Source snapshots can differ and are identified in the report.
+For the three numerical walkthroughs below, click **Explore an example result** first (or open `/?demo=1`). To demonstrate the race replay first, select **2024 → Italian Grand Prix → Charles Leclerc → lap 15**, keep the suggested Norris comparison, and try Follow driver, pit entry/exit and the clock slider. The checked snapshot gives a +1.127 s lap-19 baseline gap and a 1.138 s duration threshold. Interpret the prefilled objective and run the agent to reproduce it. Source snapshots can differ and are identified in the report.
 
 **1. The fraction-of-a-second threshold (about 75 seconds)**
 

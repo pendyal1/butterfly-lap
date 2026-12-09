@@ -62,13 +62,13 @@ test('season, race, driver pair and stop load a different real Python context',a
   await journey.stage(page,'race');await page.getByLabel('Season',{exact:true}).selectOption('2018');await expect(page.locator('#data-status')).toContainText('Choose a completed Grand Prix');
   await expect(page.locator('.analysis-column')).toBeHidden();await expect(page.locator('#duration-mode')).toBeDisabled();
   await page.locator('#race').selectOption('2');await expect(page.locator('#data-status')).toContainText('Choose your driver');
-  await page.getByLabel('Driver to change',{exact:true}).selectOption('5');await expect(page.locator('#data-status')).toContainText('Data checked. Preview');
+  await page.getByLabel('Driver to change',{exact:true}).selectOption('5');await expect(page.locator('#data-status')).toContainText('Data checked.');
   await expect(page.locator('#minimum')).toHaveText('0.535');await expect(page.locator('#card-pair')).toContainText('Driver A relative to Driver B');
   await expect(page.locator('#data-report')).toContainText('Pit timing · available');await expect(page.locator('#sensitivity-grid')).toContainText('MEDIUM');await expect(page.locator('#critic-list')).not.toContainText('Leclerc');await expect(page.locator('#critic-list')).not.toContainText('Sainz');
   const saved=await page.request.post('/api/case',{data:{year:2018,round:2,driver:5,rival:44,pit_lap:17}});const view=(await saved.json()).dataset;
   await page.route('**/api/interpret',route=>route.fulfill({json:{supported:true,objective:{...view.default_objective,tool:'search_pit_timing'},data_audit:view.audit,interpretation:'Inspected the selected race. Search neighboring pit laps.'}}));
   await journey.stage(page,'question');await page.locator('#objective').fill('Find the smallest pit-lap change for Driver A.');await page.locator('#interpret').click();
-  await expect(page.locator('#audit-badge')).toHaveText('AI INSPECTED DATA');await page.locator('#run').click();
+  await expect(page.locator('#audit-badge')).toHaveText('AI INSPECTED DATA');await page.locator('#run').click();await journey.finish(page);
   await expect(page.locator('#minimum')).toHaveText('1');await expect(page.locator('#result-description')).toContainText('lap 16 instead of lap 17');
   await page.getByRole('slider',{name:'Modeled pit lap',exact:true}).press('ArrowRight');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.525 s');
   await journey.stage(page,'race');await page.locator('#race').selectOption('');await expect(page.locator('.analysis-column')).toBeHidden();await expect(page.locator('#run')).toBeDisabled();
@@ -88,7 +88,7 @@ test('regression comparison, chronological backtests and selected-model slider',
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
   await journey.stage(page,'race');await page.locator('#season').selectOption('2022');await expect(page.locator('#data-status')).toContainText('Choose a completed Grand Prix');
   await page.locator('#race').selectOption('3');await expect(page.locator('#data-status')).toContainText('Choose your driver');
-  await page.locator('#driver').selectOption('1');await expect(page.locator('#data-status')).toContainText('Data checked. Preview');
+  await page.locator('#driver').selectOption('1');await expect(page.locator('#data-status')).toContainText('Data checked.');
   await expect(page.locator('#model-reason')).toContainText('observed timestamps');
   await journey.referenceSearch(page,'timing');await expect(page.locator('#model-rows tr')).toHaveCount(3);
   await expect(page.locator('#model-provider')).toHaveText('PYTHON MODEL COMPARISON');

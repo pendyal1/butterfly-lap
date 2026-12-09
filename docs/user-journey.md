@@ -4,7 +4,7 @@ The interaction follows The Receipts: a focused entry point, separate active wor
 
 | Stage | Visible task | Gate to the next stage |
 | --- | --- | --- |
-| Race | Season and race; driver after ingestion; stop and eligible rival after driver selection. Recorded replay is optional. | The chosen pair passes model prerequisites. |
+| Race | Season and race; driver after ingestion; stop and eligible rival after driver selection. The interactive 3D track and cars open automatically after driver selection. | The chosen pair passes model prerequisites. |
 | Question | Intervention, one question and relevant examples. | Successful interpretation, or explicit selection of the inspected preset. |
 | Review | Interpretation, checkpoint, bounds and assumptions. | Explicit approval starts analysis. |
 | Search | Tool events, completed candidate evaluations and status. | A complete result unlocks the result button; failure retains the recovery path. |

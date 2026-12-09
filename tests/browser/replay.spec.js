@@ -7,7 +7,7 @@ async function selectRace(page,query=''){
   await page.route('**/api/replay',route=>route.fulfill({json:replay}));
   await page.goto('/'+query);await page.locator('#season').selectOption('2018');await expect(page.locator('#race')).toContainText('Synthetic Fixture GP');
   await page.locator('#race').selectOption('2');await expect(page.locator('#driver')).toBeEnabled();await page.locator('#driver').selectOption('5');
-  await expect(page.locator('#minimum')).toHaveText('0.535');await expect(page.locator('#replay-coverage')).toContainText('2 cars');await page.locator('#replay-preview>summary').click();
+  await expect(page.locator('#minimum')).toHaveText('0.535');await expect(page.locator('#replay-coverage')).toContainText('2 cars');await expect(page.locator('#replay-preview')).toHaveAttribute('open','');await expect(page.locator('.track-stage')).toBeVisible();
 }
 test('automatic race flow, eligible rival and detailed team-colored 3D cars',async({page},info)=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGL|shader|THREE/i.test(m.text()))errors.push(m.text());});
