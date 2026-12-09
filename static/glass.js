@@ -123,7 +123,7 @@
     uniforms=Object.fromEntries(['uViewport','uScale','uLights[0]','uColors[0]','uRects[0]','uRadii[0]','uCount','uTransparency'].map(n=>[n,gl.getUniformLocation(program,n)]));
   }
   locate();
-  let surfaces=[],geometryDirty=true,width=0,height=0,frame=0,lastPaint=0,lastClock=0,sceneTime=0,lost=false;
+  let surfaces=[],geometryDirty=true,width=0,height=0,frame=0,lastPaint=0,lastClock=0,sceneTime=0,lost=false,quality=1,slowFrames=0;
   const rects=new Float32Array(MAX_SURFACES*4),radii=new Float32Array(MAX_SURFACES);
   const lights=new Float32Array(6),colors=new Float32Array(9);
   const ease=x=>x*x*(3-2*x);
@@ -134,7 +134,7 @@
   function layout() {
     width=innerWidth; height=innerHeight;
     // Bound fill-rate on Retina/mobile; no per-tile contexts or DOM cloning.
-    const scale=Math.min(devicePixelRatio||1,1.25,Math.sqrt(1600000/(width*height)));
+    const scale=Math.min(devicePixelRatio||1,1.25,Math.sqrt(900000/(width*height)))*quality;
     canvas.width=Math.max(1,Math.round(width*scale)); canvas.height=Math.max(1,Math.round(height*scale));
     gl.viewport(0,0,canvas.width,canvas.height);
     const all=[...document.querySelectorAll('.panel,.header nav,.header-actions .motion-button,.export-button')];
@@ -166,6 +166,7 @@
     gl.uniform1i(uniforms.uCount,count); gl.uniform1f(uniforms.uTransparency,reducedTransparency.matches?0:1);
     gl.drawArrays(gl.TRIANGLES,0,6);
     root.dataset.glass='refractive';
+    canvas.dataset.quality=quality.toFixed(2);
     canvas.dataset.frame=String(++frame);
     canvas.dataset.time=sceneTime.toFixed(3);
   }
@@ -174,7 +175,16 @@
   function tick(now) {
     request=0;
     if (document.hidden || lost) { lastClock=0; return; }
-    if (running() && lastClock) sceneTime+=Math.min((now-lastClock)/1000,.1);
+    if (running() && lastClock) {
+      const elapsed=now-lastClock;
+      sceneTime+=Math.min(elapsed/1000,.25);
+      // Adapt to sustained missed frames on software renderers or older GPUs.
+      // Changing resolution preserves the same light field and animation clock.
+      slowFrames=elapsed>80?slowFrames+1:Math.max(0,slowFrames-1);
+      if(slowFrames>=4 && quality>.5){
+        quality=Math.max(.5,quality*.75);geometryDirty=true;slowFrames=0;
+      }
+    }
     lastClock=now;
     if (dirty || (running() && now-lastPaint>=1000/30)) { paint(); lastPaint=now; dirty=false; }
     if (running()) request=requestAnimationFrame(tick);

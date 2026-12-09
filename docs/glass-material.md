@@ -16,7 +16,7 @@ This is an original screen-space approximation for the authored wallpaper, not a
 
 Three broad, subdued light pools move continuously with 9/12-second traversals, versus the previous 12/16-second paths. Each color crossfades into the next over 18 seconds. The background interior is capped at 0.37 per channel to preserve text contrast; brighter reflections stay in the bezel.
 
-The renderer targets 30 frames per second, caps canvas size at 1.6 million pixels and device scale at 1.25, uses one low-power context and draws at most 16 visible surfaces. Geometry is read without changing DOM layout. Hidden tabs stop scheduling frames. Pause and reduced-motion preferences freeze the scene clock while allowing repaint after scrolling or resizing. Reduced transparency disables optical regions and makes DOM surfaces opaque.
+The renderer targets 30 frames per second, caps canvas size at 0.9 million pixels and device scale at 1.25, uses one low-power context and draws at most 16 visible surfaces. Sustained slow frames reduce resolution progressively to half scale while preserving the material and animation clock. Flat interiors skip redundant lens calculations. Geometry is read without changing DOM layout. Hidden tabs stop scheduling frames. Pause and reduced-motion preferences freeze the scene clock while allowing repaint after scrolling or resizing. Reduced transparency disables optical regions and makes DOM surfaces opaque.
 
 If WebGL is unavailable or its context is lost, the page uses moving team-colored CSS gradients and frosted translucent surfaces. The fallback preserves the workflow but does not simulate curved-edge refraction.
 
