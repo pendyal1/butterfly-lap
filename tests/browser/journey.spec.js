@@ -12,6 +12,7 @@ async function choose(page){
   await expect(page.locator('#continue-question')).toBeEnabled();
 }
 async function onlyStage(page,name){
+  await expect(page.locator('#stage-'+name)).toBeVisible();
   const visible=await page.locator('.journey-stage[data-stage]').evaluateAll(es=>es.filter(e=>e.checkVisibility()).map(e=>e.dataset.stage));
   expect(visible).toEqual([name]);await expect(page.locator('#step-'+name)).toHaveAttribute('aria-current','step');
 }
