@@ -11,7 +11,7 @@ test('reference, keyboard slider, linked charts and numerical evidence',async({p
   const oldPath=await page.locator('#gap-chart path[stroke="#c5f96a"]').getAttribute('d');
   await slider.press('End');await expect(page.locator('#checkpoint-gap')).toHaveText('−1.282 s');
   await expect(page.locator('#gap-chart path[stroke="#c5f96a"]')).not.toHaveAttribute('d',oldPath);
-  await page.getByRole('button',{name:'Snap to minimum',exact:true}).click();await expect(page.locator('#change-value')).toHaveText('0.729 s');
+  await page.getByRole('button',{name:'Show minimum change',exact:true}).click();await expect(page.locator('#change-value')).toHaveText('0.729 s');
   await page.locator('.evidence-details summary').click();await expect(page.locator('#observation-rows tr')).toHaveCount(11);
   await expect(page.locator('#source-links a')).toHaveCount(6);
 });
@@ -23,10 +23,10 @@ test('objective entry selects validated tool and executes real Python search',as
   await page.getByLabel('What should change?',{exact:true}).fill('Find the smallest pit-lap change for Leclerc to cross ahead of Sainz at lap 24.');
   await expect(page.locator('#run')).toBeDisabled();await page.locator('#interpret').click();await expect(page.locator('#plan-bound')).toHaveText('Laps 18–22');
   await page.locator('#run').click();await expect(page.locator('#minimum')).toHaveText('1');await expect(page.locator('#checkpoint-gap')).toHaveText('−0.589 s');
-  await expect(page.locator('#progress-events')).toContainText('search_pit_timing');await expect(page.locator('#progress-events')).toContainText('400 seeded scenarios');
+  await expect(page.locator('#progress-events')).toContainText('Tested');await expect(page.locator('#progress-events')).toContainText('400 scenarios');
   await expect(page.locator('#candidate-rows tr')).toHaveCount(5);
-  await expect(page.locator('#analysis-badge')).toHaveText('AGENT TOOL RESULT');
-  await expect(page.locator('#critic-status')).toContainText('Gemini critic unavailable');
+  await expect(page.locator('#analysis-badge')).toHaveText('ANALYSIS RESULT');
+  await expect(page.locator('#critic-status')).toContainText('AI review is unavailable');
   await expect(page.locator('#sensitivity-grid .fail')).toHaveCount(1);
 });
 
@@ -39,7 +39,7 @@ test('unsupported objective cannot trigger analysis',async({page})=>{
 
 test('method dialog, validation and keyboard dismissal',async({page})=>{
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
-  await page.getByRole('button',{name:'Model & evidence',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button',{name:'How it works',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.locator('#validation-metrics')).toContainText('0.333 s');await expect(page.locator('#validation-metrics')).toContainText('0.638 s');
   await page.keyboard.press('Escape');await expect(page.getByRole('dialog')).not.toBeVisible();
 });
@@ -60,13 +60,13 @@ test('season, race, driver pair and stop load a different real Python context',a
   await page.getByLabel('Season',{exact:true}).selectOption('2018');await expect(page.locator('#data-status')).toContainText('Choose a completed Grand Prix');
   await expect(page.locator('.analysis-column')).toBeHidden();await expect(page.locator('#duration-mode')).toBeDisabled();
   await page.locator('#race').selectOption('2');await expect(page.locator('#data-status')).toContainText('Choose your driver');
-  await page.getByLabel('Driver to change',{exact:true}).selectOption('5');await expect(page.locator('#data-status')).toContainText('Data checked. Preview');
+  await page.getByLabel('Driver to change',{exact:true}).selectOption('5');await expect(page.locator('#data-status')).toContainText('Your preview is ready.');
   await expect(page.locator('#minimum')).toHaveText('0.535');await expect(page.locator('#card-pair')).toContainText('Driver A relative to Driver B');
   await expect(page.locator('#data-report')).toContainText('Pit timing · available');await expect(page.locator('#sensitivity-grid')).toContainText('MEDIUM');await expect(page.locator('#critic-list')).not.toContainText('Leclerc');await expect(page.locator('#critic-list')).not.toContainText('Sainz');
   const saved=await page.request.post('/api/case',{data:{year:2018,round:2,driver:5,rival:44,pit_lap:17}});const view=(await saved.json()).dataset;
   await page.route('**/api/interpret',route=>route.fulfill({json:{supported:true,objective:{...view.default_objective,tool:'search_pit_timing'},data_audit:view.audit,interpretation:'Inspected the selected race. Search neighboring pit laps.'}}));
   await page.locator('#objective').fill('Find the smallest pit-lap change for Driver A.');await page.locator('#interpret').click();
-  await expect(page.locator('#audit-badge')).toHaveText('AI INSPECTED DATA');await page.locator('#run').click();
+  await expect(page.locator('#audit-badge')).toHaveText('DATA CHECKED');await page.locator('#run').click();
   await expect(page.locator('#minimum')).toHaveText('1');await expect(page.locator('#result-description')).toContainText('lap 16 instead of lap 17');
   await page.getByRole('slider',{name:'Modeled pit lap',exact:true}).press('ArrowRight');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.525 s');
   await page.locator('#race').selectOption('');await expect(page.locator('.analysis-column')).toBeHidden();await expect(page.locator('#run')).toBeDisabled();
@@ -86,17 +86,17 @@ test('regression comparison, chronological backtests and selected-model slider',
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
   await page.locator('#season').selectOption('2022');await expect(page.locator('#data-status')).toContainText('Choose a completed Grand Prix');
   await page.locator('#race').selectOption('3');await expect(page.locator('#data-status')).toContainText('Choose your driver');
-  await page.locator('#driver').selectOption('1');await expect(page.locator('#data-status')).toContainText('Data checked. Preview');
-  await expect(page.locator('#model-reason')).toContainText('observed timestamps');
+  await page.locator('#driver').selectOption('1');await expect(page.locator('#data-status')).toContainText('Your preview is ready.');
+  await expect(page.locator('#model-reason')).toContainText('recorded timestamps');
   await page.locator('#timing-mode').click();await expect(page.locator('#model-rows tr')).toHaveCount(3);
-  await expect(page.locator('#model-provider')).toHaveText('PYTHON MODEL COMPARISON');
+  await expect(page.locator('#model-provider')).toHaveText('MODEL COMPARISON');
   await expect(page.locator('#model-choice')).toContainText('Nonlinear tyre-age ridge');
   await expect(page.locator('#model-features')).toContainText('track_temp');
-  await expect(page.locator('#progress-events')).toContainText('time-ordered selection');
+  await expect(page.locator('#progress-events')).toContainText('later laps');
   const summary=page.locator('.model-details summary');await summary.focus();await summary.press('Enter');
   await expect(page.locator('#pace-chart')).toBeVisible();await expect(page.locator('#model-folds tr')).toHaveCount(3);
   await expect(page.locator('#model-interval')).toContainText('final-test coverage');
-  await expect(page.locator('#model-validation-scope')).toContainText('No held-out-race');
+  await expect(page.locator('#model-validation-scope')).toContainText('Accuracy on other races');
   const slider=page.getByRole('slider',{name:'Modeled pit lap',exact:true});await slider.press('Home');
   await expect(page.locator('#change-value')).toHaveText('Lap 28');
   await slider.press('End');await expect(page.locator('#change-value')).toHaveText('Lap 32');

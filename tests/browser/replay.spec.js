@@ -13,9 +13,9 @@ test('automatic race flow, eligible rival and detailed team-colored 3D cars',asy
   await selectRace(page);await expect(page.locator('#rival option')).toHaveCount(1);await expect(page.locator('#rival')).toHaveValue('44');
   await expect(page.locator('[data-rival="44"]')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#leaderboard-rows tr')).toHaveCount(2);
   await expect(page.locator('#leaderboard-rows tr').first()).toContainText('BBB');await expect(page.locator('#scene-host')).toHaveAttribute('data-renderer','webgl');
-  await expect(page.locator('#car-status')).toContainText('F1 models across the field',{timeout:15000});
+  await expect(page.locator('#car-status')).toContainText('F1 cars in team colors',{timeout:15000});
   await expect(page.locator('#scene-host')).toHaveAttribute('data-pit-route','recorded');await expect(page.locator('#scene-host')).toHaveAttribute('data-underpass','true');await expect(page.locator('#scene-host')).toHaveAttribute('data-focus-scale','1.2');await expect(page.locator('#scene-host')).toHaveAttribute('data-field-scale','0.65');
-  await page.getByRole('button',{name:'View pit lane',exact:true}).click();await expect(page.getByRole('button',{name:'View pit lane',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.locator('#pit-route-status')).toContainText('Tunnel depth is schematic');
+  await page.getByRole('button',{name:'View pit lane',exact:true}).click();await expect(page.getByRole('button',{name:'View pit lane',exact:true})).toHaveAttribute('aria-pressed','true');await expect(page.locator('#pit-route-status')).toContainText('tunnel depth is illustrative');
   await page.getByRole('button',{name:'Jump to pit entry',exact:true}).click();await expect(page.locator('#pit-state')).toHaveText('IN THE PIT LANE');
   await page.getByRole('button',{name:'Jump to pit exit',exact:true}).click();await expect(page.locator('#leaderboard-rows tr').first()).toContainText('AAA');
   await page.getByRole('button',{name:'Top view',exact:true}).click();await expect(page.getByRole('button',{name:'Top view',exact:true})).toHaveAttribute('aria-pressed','true');

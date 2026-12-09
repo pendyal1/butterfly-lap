@@ -102,18 +102,18 @@ def dispatch(method, path, body=b'', identity='local'):
         if not isinstance(data,dict):
             raise ValueError('Request must be a JSON object.')
         if path == '/api/replay':
-            if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'Replay loading limit reached; retry shortly.'})
-            if not REPLAY_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'A replay is loading; retry shortly.'})
+            if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'You’ve reached the replay loading limit. Please try again later.'})
+            if not REPLAY_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'Another replay is loading. Please try again shortly.'})
             try:
                 try:return 200,'application/json',encoded(replay(data.get('year'),data.get('round'),data.get('driver'),data.get('pit_lap')))
                 except DataUnavailable as exc:
                     session=cached_session(data.get('year'),data.get('round'))
                     return 200,'application/json',encoded({'kind':'unavailable','error':str(exc),'track':fallback_track(session),'drivers':session_summary(session)['drivers'],
-                        'notes':['No car locations or instantaneous leaderboard are invented when the recorded feed is missing.']})
+                        'notes':['Recorded car positions and running-order data are unavailable for this replay.']})
             finally:REPLAY_SLOTS.release()
         if path in ('/api/session','/api/case','/api/rivals'):
-            if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'Data loading limit reached; try again shortly.'})
-            if not DATA_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'A race is already loading. Retry shortly.'})
+            if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'You’ve reached the race-data loading limit. Please try again later.'})
+            if not DATA_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'Another race is loading. Please try again shortly.'})
             try:
                 session=cached_session(data.get('year'),data.get('round'))
                 if path=='/api/session':return 200,'application/json',encoded(session_summary(session))
@@ -132,14 +132,14 @@ def dispatch(method, path, body=b'', identity='local'):
             answer = cached(('explore',obj,change),lambda:{'trajectory':points,'sensitivity':robustness(obj,change)})
             return 200,'application/json',encoded(answer)
         if not allow(identity):
-            return 429,'application/json',encoded({'error':'Analysis limit reached. Please try again later. Sliders and reference results remain available.'})
+            return 429,'application/json',encoded({'error':'You’ve reached the analysis limit. Please try again later. You can still explore the results with the sliders.'})
         if not SLOTS.acquire(blocking=False):
-            return 429,'application/json',encoded({'error':'All analysis slots are busy. Please try again shortly.'})
+            return 429,'application/json',encoded({'error':'Other analyses are running. Please try again shortly.'})
         if path == '/api/interpret':
             try:
                 prompt = data.get('prompt')
                 if not isinstance(prompt,str) or not 8 <= len(prompt.strip()) <= 800:
-                    raise ValueError('Describe an objective in 8–800 characters.')
+                    raise ValueError('Write a question between 8 and 800 characters.')
                 case_id=data.get('race',VERSION)
                 if not isinstance(case_id,str) or len(case_id)>100:raise ValueError('Invalid race context.')
                 answer = cached(('plan',case_id,prompt),lambda:interpret(prompt,case_id))
@@ -157,7 +157,7 @@ def dispatch(method, path, body=b'', identity='local'):
                 for event in run_analysis(obj.__dict__,reference=data.get('reference') is True):
                     yield b'data: ' + encoded(event) + b'\n\n'
             except Exception:
-                yield b'data: ' + encoded({'stage':'error','message':'Analysis could not complete. Check the supported bounds and try again.'}) + b'\n\n'
+                yield b'data: ' + encoded({'stage':'error','message':'Couldn’t finish the analysis. Check the range you’re testing and try again.'}) + b'\n\n'
             finally:
                 SLOTS.release()
         return 200,'text/event-stream',events()
@@ -168,7 +168,7 @@ def dispatch(method, path, body=b'', identity='local'):
     except (ValueError,TypeError,KeyError) as exc:
         return 422,'application/json',encoded({'error':str(exc)[:400]})
     except Exception:
-        return 503,'application/json',encoded({'error':'Vertex AI is currently unavailable. The deterministic reference analysis remains available.','agent_available':False})
+        return 503,'application/json',encoded({'error':'AI planning is unavailable right now. You can still run a preset analysis with Pit duration or Pit timing.','agent_available':False})
 
 
 SECURITY = {'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin',

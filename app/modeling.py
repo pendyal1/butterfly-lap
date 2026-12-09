@@ -248,13 +248,13 @@ def _bundle(case_id,profile):
     unavailable=[k for k in OPTIONAL if not fits.get('ridge_linear') or k not in fits['ridge_linear']['spec']['optional']]
     report={'version':MODEL_VERSION,'case_id':case_id,'profile':profile,'recommended':recommended,'eligible_models':eligible,
         'candidates':candidates,'clean_field_laps':len(clean),'missing_or_constant_features':unavailable,
-        'selection_rule':'Choose on chronological selection MAE, requiring >=5% improvement. The separate final test is reported and used only for a disclosed 1.5 s safety rejection, never parameter tuning.',
-        'validation_scope':'Within-race, forward lap-block backtests. No held-out-race or causal validation is claimed.',
-        'warnings':['Final retrospective fits use later historical laps. These are not live race forecasts.',
-            'Race lap proxies race progression, not measured fuel. Tyre and fuel effects remain confounded.',
-            'Prior-lap crossing gap is a traffic proxy, not spatial separation; it stays historical under intervention.',
-            'Weather is aligned backward within 180 s. Missing optional inputs use training-only medians.',
-            'Compound labels are event-relative. No cross-era tyre equivalence is assumed.']}
+        'selection_rule':'A more complex model needs at least 5% lower model-selection MAE. The separate final test can reject a model above the 1.5 s error limit; it isn’t used to tune parameters.',
+        'validation_scope':'Models are checked against later laps from the same race. Accuracy on other races and the effects of alternative strategies haven’t been established.',
+        'warnings':['The final fit uses later laps from the recorded race. This analysis isn’t a live race forecast.',
+            'Race lap tracks progress through the race, rather than measured fuel load. Tyre and fuel effects aren’t separated.',
+            'The previous lap’s timing gap estimates traffic, rather than physical distance between cars. It stays at its recorded value when the stop changes.',
+            'Each lap uses the most recent weather reading within the previous 180 s. Missing optional inputs use medians from the training data.',
+            'Tyre compounds are interpreted within the selected race. The same label can refer to different tyres in another season.']}
     fit_report={'case_id':case_id,'profile':profile,'families':list(FAMILIES),'clean_field_laps':len(clean),
         'fits':[{'model':name,'training_rows':f['training_rows'],'features':f['feature_names'],'alpha':f['alpha']} for name,f in fits.items() if f],
         'missing_or_constant_features':unavailable}

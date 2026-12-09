@@ -290,18 +290,18 @@ def prepare_case(data,driver,rival,pit_lap=None):
     post_rows=[r for n,r in laps[driver].items() if p+1<n<following and after and r.get('stint')==after.get('stint') and clean(r)]
     pre=fit_stint(pre_rows,previous+1);post=fit_stint(post_rows,p+1)
     reasons=[]
-    if not complete or not horizon:reasons.append('Missing or discontinuous lap crossings around this stop.')
-    if not track_known:reasons.append('Track-status coverage is missing in the modeled window.')
-    if neutral:reasons.append('Yellow flag, safety car, VSC or red flag overlaps the modeled window.')
-    if rain or not dry:reasons.append('Wet/unknown compound or recorded rain is outside the dry local model.')
+    if not complete or not horizon:reasons.append('Lap timings are missing or have gaps around this stop.')
+    if not track_known:reasons.append('Track-status data is missing around this stop.')
+    if neutral:reasons.append('A yellow flag, safety car, VSC or red flag occurred in the laps being analyzed.')
+    if rain or not dry:reasons.append('The model needs dry running. Rain was recorded, or a tyre compound is wet or unknown.')
     duration_ok=not reasons
     timing_reasons=list(reasons)
-    if not pre or not post:timing_reasons.append('Need at least six clean laps in each adjacent stint, including disjoint holdout laps.')
-    if low>p or high<p or high-low<1:timing_reasons.append('No neighboring pit-lap candidates fit between adjacent stops.')
-    if pre and post and any(abs(f['slope'])>.75 for f in (pre,post)):timing_reasons.append('Effective stint slope exceeds the supported ±0.75 s/lap range.')
+    if not pre or not post:timing_reasons.append('Pit timing needs at least six clean laps in each stint next to the stop, including separate training and test laps.')
+    if low>p or high<p or high-low<1:timing_reasons.append('There aren’t enough laps between the surrounding stops to test a different pit lap.')
+    if pre and post and any(abs(f['slope'])>.75 for f in (pre,post)):timing_reasons.append('Lap pace changes too sharply for this model: more than 0.75 s per lap.')
     held=(pre['heldout']+post['heldout']) if pre and post else []
     mae=statistics.mean(abs(r['error']) for r in held) if held else None
-    if mae is not None and mae>1.5:timing_reasons.append('Held-out clean-pace MAE exceeds the 1.5 s eligibility limit.')
+    if mae is not None and mae>1.5:timing_reasons.append('Mean lap-time error on test laps exceeds the 1.5 s limit.')
     lane=before.get('pit_lane_seconds') if before else None
     if lane is None and before and after and before.get('pit_in') is not None and after.get('pit_out') is not None:
         lane=after['pit_out']-before['pit_in']
@@ -309,7 +309,7 @@ def prepare_case(data,driver,rival,pit_lap=None):
       'pit_lap':p,'window':[start,end],'candidate_window':[low,min(high,end-1)],'available_checkpoints':[n for n in common if n<=end],
       'capabilities':{'search_pit_duration':{'supported':duration_ok,'reasons':reasons},'search_pit_timing':{'supported':not timing_reasons,'reasons':timing_reasons}},
       'counts':{'driver_laps':len(laps[driver]),'rival_laps':len(laps[rival]),'pre_clean_laps':len(pre_rows),'post_clean_laps':len(post_rows),'heldout_laps':len(held)},
-      'warnings':['Rival actions and historical traffic residuals stay fixed.','No stationary service-time observation; duration means hypothetical total pit-lane saving.']+(['Weather coverage unavailable; dry compounds alone do not prove dry conditions.'] if not data.get('weather') else [])+(['OpenF1 has no FastF1 IsAccurate flag.'] if data['provider']=='OpenF1' else [])}
+      'warnings':['The other driver’s strategy and recorded traffic effects stay unchanged.','Pit duration changes total pit-lane time. A separate stationary stop time isn’t available.']+(['Weather data is missing. Dry tyres alone don’t establish that conditions were dry.'] if not data.get('weather') else [])+(['OpenF1 doesn’t include FastF1’s lap-accuracy flag.'] if data['provider']=='OpenF1' else [])}
     case_id=f'f1-{data["year"]}-{data["round"]}-{driver}-{rival}-p{p}-'+data.get('sha256','fixture')[:12]
     case={'id':case_id,'session':data,'laps':laps,'driver_info':names[driver],'rival_info':names[rival], 'pit':p,'start':start,'horizon':end,
         'min_pit_lap':min(low,p),'max_pit_lap':max(p,min(high,end-1)), 'pre':pre,'post':post,'lane':lane,'audit':report,

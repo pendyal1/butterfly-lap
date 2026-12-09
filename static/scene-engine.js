@@ -75,7 +75,7 @@ export function create(host,onSelect,onStatus){
     }
     for(const d of data.drivers||[]){const g=new THREE.Group();g.add(contactShadow());g.userData={driver:d.number,color:d.color||'#97a9b5',height:1};g.visible=false;scene.add(g);cars.set(d.number,g);const label=document.createElement('span');label.className='car-label';label.textContent=d.code;overlay.append(label);labels.set(d.number,label);}
     focus('orbit');
-    loadCar().then(value=>{if(disposed)return;models=value;modelLoaded=true;select(selected,rival);onStatus('F1 models across the field · focus cars enlarged');host.dataset.model='detailed';render();}).catch(()=>onStatus('F1 display asset unavailable · use driver labels or the 2D map'));
+    loadCar().then(value=>{if(disposed)return;models=value;modelLoaded=true;select(selected,rival);onStatus('F1 cars in team colors · selected cars enlarged');host.dataset.model='detailed';render();}).catch(()=>onStatus('Car models couldn’t load · use the driver labels or 2D map'));
   }
   function upgrade(id){const g=cars.get(id);if(!g||!models)return;const detailed=id===selected||id===rival,lod=detailed?'focus':'field';if(g.userData.lod===lod)return;clearCar(g);const template=detailed?models.detail:models.field;g.add(colorCar(template,g.userData.color),contactShadow());g.userData.lod=lod;g.userData.height=template.userData.height;}
   function select(driver,comparison){selected=driver;rival=comparison;for(const [id,g]of cars){upgrade(id);g.scale.setScalar(id===selected||id===rival?FOCUS_SCALE:FIELD_SCALE);const label=labels.get(id);label.className=`car-label ${id===selected?'selected':id===rival?'rival':''}`;}

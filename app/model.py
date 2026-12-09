@@ -50,13 +50,13 @@ def assumptions_for(obj):
     if case is None:return ASSUMPTIONS
     return [f'{case["session"]["year"]} {case["session"]["name"]}: {case["driver_info"]["name"]} relative to {case["rival_info"]["name"]}; end-of-lap checkpoint {obj.horizon}.',
       'Positive gap means the selected driver crosses later. Earlier crossing is not an overtaking prediction.',
-      'Rival actions and historical residuals remain fixed. No reactive rivals, traffic relocation, DRS or battle model.',
-      'Duration means hypothetical total pit-lane saving, never an observed stationary crew-service improvement.',
+      'The other driver keeps their recorded strategy. Recorded traffic effects stay unchanged; reactions, overtaking and changes in DRS access aren’t simulated.',
+      'Pit duration reduces total pit-lane time. A separate stationary stop time isn’t available.',
       'Only the inspected dry green-flag window is supported. Both candidate and observed stops must complete by the checkpoint.',
       ('Linear pace is fitted separately to the adjacent stints; fuel, traffic and tyre effects remain confounded.' if obj.pace_model=='stint_linear' else
        f'{obj.pace_model} uses whole-field race-specific regression, actual tyre age, compound, race progression and driver effects, plus available context. Fuel and tyre effects are not causally identified.'),
-      'Disjoint chronological holdout laps measure clean-pace error, not alternate-strategy accuracy.',
-      'Uncertainty distributions are illustrative assumptions, not calibrated success probabilities.']
+      'Separate test laps measure the error in clean-lap pace estimates. They don’t verify an alternative race outcome.',
+      'The scenario ranges are illustrative. The percentage of scenarios meeting the target isn’t a real-world probability.']
 
 
 def trajectory(obj,change=0,degradation=None,pace_shift=0.,pit_loss_shift=0.):
@@ -162,7 +162,7 @@ def inspect_available_data(case_id=VERSION):
     if case_id==VERSION:
         return {'provider':'OpenF1 frozen benchmark','pit_lap':20,'window':[14,24],'candidate_window':[18,22],
           'available_checkpoints':[21,22,23,24],'capabilities':{t:{'supported':True,'reasons':[]} for t in ('search_pit_duration','search_pit_timing')},
-          'validation':reference.validation_report(),'warnings':['Fixed Monza regression benchmark. Rival actions remain observed.']}
+          'validation':reference.validation_report(),'warnings':['The Monza 2023 example uses a fixed pace model. The other driver keeps their recorded strategy.']}
     case=get_case(case_id);return {**case['audit'],'validation':case['validation']}
 
 

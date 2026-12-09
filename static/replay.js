@@ -16,8 +16,8 @@ const Replay=(()=>{
     return {location:row.slice(1,3),heading};
   }
   function init(onSelect){selectRival=onSelect;
-    try{if(new URLSearchParams(locationSearch()).has('map'))throw Error('Map requested');scene=window.ButterflyScene.create(el('scene-host'),pick,text=>{el('car-status').textContent=text;el('scene-host').dataset.model=text.startsWith('F1 models')?'detailed':'simplified';});el('scene-host').dataset.renderer='webgl';}
-    catch{fallback=true;el('scene-host').dataset.renderer='map';el('car-status').textContent='Accessible 2D map · 3D unavailable on this device';}
+    try{if(new URLSearchParams(locationSearch()).has('map'))throw Error('Map requested');scene=window.ButterflyScene.create(el('scene-host'),pick,text=>{el('car-status').textContent=text;el('scene-host').dataset.model=text.startsWith('F1 cars')?'detailed':'simplified';});el('scene-host').dataset.renderer='webgl';}
+    catch{fallback=true;el('scene-host').dataset.renderer='map';el('car-status').textContent='2D replay · 3D isn’t available on this device';}
     el('replay-play').addEventListener('click',()=>setPlaying(!playing));
     el('replay-time').addEventListener('input',()=>{setPlaying(false);clock=Number(el('replay-time').value);draw();});
     el('jump-entry').addEventListener('click',()=>jump(data?.pit_entry));el('jump-exit').addEventListener('click',()=>jump(data?.pit_exit));
@@ -30,24 +30,24 @@ const Replay=(()=>{
   function setPlaying(value){playing=!!value&&data?.kind==='recorded';el('replay-play').textContent=playing?'Pause':'Play';el('replay-play').setAttribute('aria-pressed',String(playing));cancelAnimationFrame(raf);lastFrame=0;if(playing)raf=requestAnimationFrame(tick);}
   function tick(now){if(!playing)return;if(lastFrame)clock+=Math.min((now-lastFrame)/1000,.2)*Number(el('replay-speed').value);lastFrame=now;if(clock>=data.end){clock=data.end;setPlaying(false);}draw();if(playing)raf=requestAnimationFrame(tick);}
   function jump(time){if(!finite(time))return;setPlaying(false);clock=time;draw();}
-  function clear(message='Choose a race and driver to load the recorded pit window.'){
+  function clear(message='Choose a race and driver to watch the recorded pit stop.'){
     setPlaying(false);data=null;el('replay-status').textContent=message;el('replay-section').classList.add('empty-replay');el('leaderboard-rows').replaceChildren();el('scene-placeholder').hidden=false;el('scene-placeholder').textContent=message;
     for(const id of ['replay-time','replay-play','jump-entry','jump-exit'])el(id).disabled=true;
-    scene?.setData({});el('track-map').replaceChildren();el('pit-route-status').textContent='Choose a stop to load its circuit-specific pit route.';document.querySelector('[data-camera=pit]').disabled=true;
+    scene?.setData({});el('track-map').replaceChildren();el('pit-route-status').textContent='Choose a pit stop to load the pit lane.';document.querySelector('[data-camera=pit]').disabled=true;
   }
-  function loading(){clear('Loading recorded coordinates, pit timestamps and running order…');}
+  function loading(){clear('Loading the track, cars and running order…');}
   function setData(value){setPlaying(false);data=value;el('replay-section').classList.remove('empty-replay');el('scene-placeholder').hidden=!!value.track?.points?.length;scene?.setData(value);el('track-map').hidden=!fallback;
     el('replay-sources').innerHTML=(value.sources||[]).map(s=>`<a href="${escape(s.url)}" target="_blank" rel="noreferrer">${escape(s.label)} ↗</a>`).join('');
-    el('replay-notes').textContent=(value.notes||[]).join(' ');el('replay-coverage').textContent=value.kind==='recorded'?`${Object.keys(value.positions).length} cars with coordinates · ${value.provider}`:'COORDINATES UNAVAILABLE';
+    el('replay-notes').textContent=(value.notes||[]).join(' ');el('replay-coverage').textContent=value.kind==='recorded'?`${Object.keys(value.positions).length} cars in the replay · ${value.provider}`:'REPLAY DATA UNAVAILABLE';
     for(const id of ['replay-time','replay-play','jump-entry','jump-exit'])el(id).disabled=value.kind!=='recorded';
-    if(value.kind==='recorded'){clock=Math.max(value.start,value.pit_entry-8);el('replay-time').min=value.start;el('replay-time').max=value.end;el('replay-time').step='.1';el('replay-status').textContent=`Recorded pit window · lap ${value.pit_lap}. Move the clock to inspect the order; choose an eligible rival in the leaderboard.`;}
-    else{el('replay-status').textContent=value.error||'Recorded replay unavailable.';el('scene-placeholder').textContent=value.track?'Downloaded geographical outline only. Car locations are unavailable.':'This source has no recorded track or car locations for this stop.';clock=0;}
-    scene?.select(driver,rival);document.querySelector('[data-camera=pit]').disabled=value.pit_route?.status!=='recorded';el('pit-route-status').textContent=value.pit_route?.status==='recorded'?(value.pit_route.underpass?'Yas Marina · pit exit passes under the main track. Tunnel depth is schematic.':`Recorded entry branch · pit lane · exit${value.pit_route.merge_resolved?' & merge':''}. Road widths are illustrative.`):(value.pit_route?.reason||'Pit-route geometry unavailable for this stop.');draw();
+    if(value.kind==='recorded'){clock=Math.max(value.start,value.pit_entry-8);el('replay-time').min=value.start;el('replay-time').max=value.end;el('replay-time').step='.1';el('replay-status').textContent=`Recorded pit stop · lap ${value.pit_lap}. Move the replay slider to follow the race. Select an eligible driver in the running order to compare.`;}
+    else{el('replay-status').textContent=value.error||'Recorded replay unavailable.';el('scene-placeholder').textContent=value.track?'The track outline is available, but recorded car positions are missing.':'Recorded track and car positions aren’t available for this stop. Try another pit stop.';clock=0;}
+    scene?.select(driver,rival);document.querySelector('[data-camera=pit]').disabled=value.pit_route?.status!=='recorded';el('pit-route-status').textContent=value.pit_route?.status==='recorded'?(value.pit_route.underpass?'Yas Marina’s pit exit passes under the track. The tunnel depth is illustrative.':`Recorded pit entry · pit lane · exit${value.pit_route.merge_resolved?' & merge':''}. Road widths are illustrative.`):(value.pit_route?.reason||'The recorded pit-lane route is unavailable for this stop.');draw();
   }
   function select(a,b,allowed){driver=a;rival=b;eligible=new Set(allowed||[]);scene?.select(a,b);if(data)draw();}
   function clockText(t){const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=(t%60).toFixed(1).padStart(4,'0');return `${h?`${h}:`:''}${String(m).padStart(2,'0')}:${s}`;}
   function draw(){if(!data)return;
-    if(data.kind!=='recorded'){el('leaderboard-rows').innerHTML='<tr><td colspan="4">No instantaneous running order available for this replay.</td></tr>';if(fallback)drawMap([]);return;}
+    if(data.kind!=='recorded'){el('leaderboard-rows').innerHTML='<tr><td colspan="4">Running-order data is unavailable for this replay.</td></tr>';if(fallback)drawMap([]);return;}
     const rows=data.drivers.map(d=>{const c=asOf(data.classification?.[d.number],clock).row,l=location(data.positions?.[d.number],clock);return {...d,position:c?.[1]??null,gap:c?.[2]??'Unavailable',updated:c?.[0]??null,...l};}).sort((a,b)=>(a.position??999)-(b.position??999)||a.number-b.number);
     el('replay-time').value=clock;el('replay-clock').textContent=clockText(clock);const inPit=clock>=data.pit_entry&&clock<=data.pit_exit;
     el('pit-state').textContent=clock<data.pit_entry?'APPROACHING PIT ENTRY':inPit?'IN THE PIT LANE':'BACK ON TRACK';el('pit-state').classList.toggle('in-pit',inPit);if((window.ButterflyScene?.routeHeight(data.pit_route,clock)||0)<-.2)el('pit-state').textContent='IN THE PIT EXIT TUNNEL';

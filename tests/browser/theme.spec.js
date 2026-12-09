@@ -64,10 +64,10 @@ test('dark surfaces retain targets, contrast, chart meaning and narrow layouts',
 });
 
 test('search navigation is honest and header export contains the explored evidence',async({page})=>{
-  await page.goto('/');await page.locator('#trace-button').click();await expect(page.locator('#toast')).toContainText('eligible driver pair');
+  await page.goto('/');await page.locator('#trace-button').click();await expect(page.locator('#toast')).toContainText('two eligible drivers');
   await expect(page.locator('#export-evidence')).toBeDisabled();
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
-  await page.locator('#trace-button').click();await expect(page.locator('#progress-title')).toBeFocused();await expect(page.locator('#progress-title')).toContainText('No agent search has run');
+  await page.locator('#trace-button').click();await expect(page.locator('#progress-title')).toBeFocused();await expect(page.locator('#progress-title')).toContainText('No analysis has run');
   await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
   await page.setViewportSize({width:1440,height:1000});
   const download=page.waitForEvent('download');await page.locator('#export-evidence').click();const file=await download;

@@ -35,7 +35,7 @@ def client():
                             http_options=types.HttpOptions(api_version='v1', timeout=25000,
                                 retry_options=types.HttpRetryOptions(attempts=2)))
     except Exception as exc:
-        raise AgentUnavailable('Vertex AI is unavailable. Use the reference objective or configure Google Cloud credentials.') from exc
+        raise AgentUnavailable('AI planning is unavailable right now. You can still run a preset analysis with Pit duration or Pit timing.') from exc
 
 
 TOOL_PROPERTIES = {
@@ -51,7 +51,7 @@ TOOL_PROPERTIES = {
 def interpret(prompt, case_id=VERSION):
     """Two-turn function-calling planner: inspect evidence first, then select a search."""
     if not isinstance(prompt,str) or not 8<=len(prompt.strip())<=800:
-        raise ValueError('Describe an objective in 8–800 characters.')
+        raise ValueError('Write a question between 8 and 800 characters.')
     from google.genai import types
     context=dataset(case_id)
     system=('You are Butterfly Lap, a bounded historical F1 analysis planner. '
@@ -102,7 +102,7 @@ def interpret(prompt, case_id=VERSION):
           'assumptions':assumptions_for(obj),'data_audit':audit,'inspection':inspection,'tool_call':{'name':call.name,'arguments':dict(call.args)}}
     except ValueError:raise
     except Exception as exc:
-        raise AgentUnavailable('Vertex AI could not complete data inspection and planning. Retry or explore the deterministic reference.') from exc
+        raise AgentUnavailable('Couldn’t check your question against the race data. Try again, or run a preset analysis with Pit duration or Pit timing.') from exc
 
 
 def describe(obj):
@@ -110,21 +110,22 @@ def describe(obj):
     driver=case['driver_info']['name'] if case else 'Leclerc'
     rival=case['rival_info']['name'] if case else 'Sainz'
     pit=case['pit'] if case else 20
-    action=(f'reduce {driver}’s total pit-lane time by at most {obj.max_reduction} seconds' if obj.tool=='search_pit_duration'
-      else f'move {driver}’s pit stop from lap {pit} within laps {obj.min_pit_lap}–{min(obj.max_pit_lap,obj.horizon-1)}')
-    return f'Find the smallest change to {action}, so they cross the end of lap {obj.horizon} at least {obj.margin:.2f} s before {rival}. Hold the rival’s observed actions fixed.'
+    action=(f'How much time would {driver} need to save in the pit lane' if obj.tool=='search_pit_duration'
+      else f'How much would {driver}’s pit lap need to change from lap {pit}')
+    return f'{action} to be at least {obj.margin:.2f} s ahead of {rival} at the end of lap {obj.horizon}? {rival} keeps their recorded strategy.'
+
 
 
 CAVEATS = {
-    'rival_reaction': 'A different strategy could change the rival’s decisions. Rival reactions are held fixed here.',
-    'traffic': 'An altered stop may put the selected driver in different traffic or change DRS access. Those interactions are absent.',
-    'warmup': 'Tyre warm-up, in-lap pace and out-lap residuals may change when a stop moves.',
-    'net_degradation': 'The fitted slopes mix tyre age, fuel burn and traffic. They do not identify pure tyre degradation.',
-    'threshold_fragility': 'The minimum is close to the order boundary. Small unmodeled timing errors can reverse the result.',
-    'holdout_error': 'Held-out clean-lap errors are material relative to a narrow lead. Identity replay does not validate a counterfactual.',
-    'service_time_missing': 'Stationary service time is missing. This is an assumed pit-lane timing saving, not evidence a crew could achieve it.',
-    'window_only': 'This conclusion ends at a common lap checkpoint and does not predict the finishing order.',
-    'regression_limits': 'More predictive variables do not identify a causal tyre effect. These within-race backtests do not establish transfer to another race.',
+    'rival_reaction': 'The other driver keeps their recorded strategy. They might have reacted differently to a changed stop.',
+    'traffic': 'A different stop could change traffic or DRS access. The model doesn’t simulate those changes.',
+    'warmup': 'Moving the stop could change tyre warm-up and the time lost on the in-lap and out-lap.',
+    'net_degradation': 'The pace trend includes tyre wear, fuel use and traffic. It doesn’t separate their individual effects.',
+    'threshold_fragility': 'The estimated lead is small. Timing errors outside the model could reverse the order.',
+    'holdout_error': 'Lap-time errors on test laps can be larger than a narrow lead. Reproducing the recorded race doesn’t prove that a different strategy would have worked.',
+    'service_time_missing': 'The saving applies to total pit-lane time. We don’t have a separate stationary stop time or evidence that the crew could achieve this saving.',
+    'window_only': 'The result compares the drivers at the end of the selected lap. It doesn’t predict the finishing order.',
+    'regression_limits': 'Additional inputs may improve lap-time estimates, but they don’t isolate the effect of tyre wear. Tests on this race don’t establish accuracy on other races.',
 }
 
 
@@ -179,8 +180,8 @@ def modeling_specialist(obj,reference=False):
     """Bounded three-call specialist; it must fit, backtest, then select in that order."""
     from app.modeling import fit_pace_regressions, backtest_pace_models, select_pace_model
     if obj.tool=='search_pit_duration' or obj.race==VERSION:
-        reason=('Direct pit-duration threshold uses observed timestamps; fitting a pace model would not change this calculation.'
-                if obj.tool=='search_pit_duration' else 'The frozen benchmark retains its independently checked model. Load a historical race to compare regressions.')
+        reason=('Pit duration uses the recorded timestamps directly. Fitting a pace model wouldn’t change this calculation.'
+                if obj.tool=='search_pit_duration' else 'The Monza example uses its original checked pace model. Choose another race to compare pace models.')
         yield {'stage':'modeling_complete','message':reason,'tool':'select_pace_model',
             'modeling':{'provider':'not needed','selected':'stint_linear','status':'not_needed','reason':reason},'objective':asdict(obj)}
         return
@@ -222,12 +223,12 @@ def modeling_specialist(obj,reference=False):
             profile=args['feature_profile']
         fit_report=fit_pace_regressions(obj.race,profile)
         if live:feedback(response,'fit_pace_regressions',args,fit_report)
-        yield {'stage':'model_fit','tool':'fit_pace_regressions','message':f'Fitted fixed regression candidates using {fit_report["clean_field_laps"]} clean whole-field laps ({profile} features).'}
+        yield {'stage':'model_fit','tool':'fit_pace_regressions','message':f'Compared pace models using {fit_report["clean_field_laps"]} clean laps across the field.'}
         if live:
             response,args=ask('backtest_pace_models',{})
         report=backtest_pace_models(obj.race,profile)
         if live:feedback(response,'backtest_pace_models',args,compact_modeling(report))
-        yield {'stage':'model_backtest','tool':'backtest_pace_models','message':'Completed time-ordered selection and final-test blocks with a one-lap embargo; compared MAE, RMSE and bias.'}
+        yield {'stage':'model_backtest','tool':'backtest_pace_models','message':'Checked lap-time estimates against later laps, leaving one lap between training and testing.'}
         chosen=report['recommended']
         if live:
             response,args=ask('select_pace_model',{'model':{'type':'string','enum':report['eligible_models']}})
@@ -246,9 +247,9 @@ def modeling_specialist(obj,reference=False):
         except Exception:
             profile='context';chosen='stint_linear'
             final={'provider':'deterministic fallback','selected':chosen,'status':'fallback','unavailable':True,
-                'reason':'Regression comparison unavailable; retaining the checked simple model.','tool_calls':trace}
+                'reason':'Couldn’t compare the pace models. The analysis uses the checked simple model.','tool_calls':trace}
     final['selected']=chosen
-    yield {'stage':'modeling_complete','tool':'select_pace_model','message':f'Selected {chosen}. '+('Gemini modeling specialist completed its tool workflow.' if final['provider']=='Vertex AI specialist' else 'Deterministic comparison; no Gemini modeling review is claimed.'),
+    yield {'stage':'modeling_complete','tool':'select_pace_model','message':'Selected the pace model. '+('AI model review completed.' if final['provider']=='Vertex AI specialist' else 'Used the standard numerical model checks without AI review.'),
         'modeling':final,'objective':asdict(replace(obj,pace_model=chosen,feature_profile=profile))}
 
 
@@ -258,7 +259,7 @@ def run_analysis(values, reference=False):
     audit = inspect_available_data(obj.race)
     if not audit['capabilities'][obj.tool]['supported']:
         raise ValueError('Selected data no longer supports this search.')
-    yield {'stage':'constraints','message':'Rechecked observed data, selected driver pair, eligible window and intervention bounds.', 'tool':'check_constraints'}
+    yield {'stage':'constraints','message':'Checked the drivers, recorded timing and range of changes to test.', 'tool':'check_constraints'}
     modeling={}
     for event in modeling_specialist(obj,reference):
         if event['stage']=='modeling_complete':
@@ -266,9 +267,9 @@ def run_analysis(values, reference=False):
         yield event
     result = REGISTRY[obj.tool](obj)
     result['modeling']=modeling
-    yield {'stage':'search','message':f'Executed {obj.tool}; tested {len(result["trace"])} candidates.', 'tool':obj.tool,'trace':result['trace']}
+    yield {'stage':'search','message':f'Tested {len(result["trace"])} changes to the pit stop.', 'tool':obj.tool,'trace':result['trace']}
     sensitivity = robustness(obj, result['selected_change'])
-    yield {'stage':'sensitivity','message':'Completed 400 seeded scenarios and the assumption grid.', 'tool':'sample_robustness'}
+    yield {'stage':'sensitivity','message':'Tested 400 scenarios with different pace and timing assumptions.', 'tool':'sample_robustness'}
     try:
         if reference:
             raise AgentUnavailable('Reference mode')
@@ -278,7 +279,7 @@ def run_analysis(values, reference=False):
             logging.warning('critic_unavailable exception_type=%s', type(exc).__name__)
         critic = {'assessment':'fragile','provider':'deterministic checklist','model':None,
                   'caveats':list(CAVEATS.values()), 'unavailable':not reference}
-    yield {'stage':'critic','message':('Vertex AI critic challenged the conclusion.' if critic['provider']=='Vertex AI' else 'Applied the explicit model-limit checklist; Gemini critic was not run.'),'tool':'critic'}
+    yield {'stage':'critic','message':('AI review checked the result for limitations.' if critic['provider']=='Vertex AI' else 'Applied the standard model checks. AI review wasn’t used.'),'tool':'critic'}
     result.update({'sensitivity':sensitivity,'critic':critic,'interpretation':describe(obj),
                    'assumptions':assumptions_for(obj),'data_audit':audit,'agent_mode':'reference' if reference else 'vertex',
                    'validation':validation_report(obj)})

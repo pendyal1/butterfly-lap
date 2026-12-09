@@ -249,14 +249,14 @@ def validation_report():
             'heldout_max_absolute_error_seconds': round(max(abs(r['error']) for r in errors), 6),
             'baseline_max_error_seconds': 0.0, 'baseline_tolerance_seconds': .001,
             'source_max_sum_vs_timestamp_drift_seconds': round(source_drift, 6),
-            'warning': 'Identity is guaranteed by residual replay, not independent predictive validation. Held-out lap error is for clean pace; it does not validate an alternate pit strategy.'}
+            'warning': 'The no-change calculation reproduces the recorded timing by construction. Test-lap errors check clean-lap pace, rather than proving that another strategy would have worked.'}
 
 
 ASSUMPTIONS = [
     'Only Leclerc relative to Sainz, Monza 2023; end-of-lap checkpoints 21–24.',
     'Positive gap means Leclerc crosses later. Negative gap is modeled earlier crossing, not an overtaking prediction.',
     'Sainz and every other driver retain observed actions. No rival reaction, traffic, DRS, or battling model.',
-    'Pit duration is total pit-lane time. Stationary service time is unavailable; savings are hypothetical, not a crew-performance claim.',
+    'Pit duration changes total pit-lane time. A separate stationary stop time isn’t available, and the saving doesn’t establish what the crew could achieve.',
     'Duration changes 0–2 seconds; pit timing 18–22, with both stops complete by the selected checkpoint.',
     'Timing uses linear effective stint pace and an observed in/out-lap loss split. Tyre and fuel effects are confounded.',
     'Residuals stay on their original laps when the stop moves. Traffic and warm-up residuals may not transfer.',
