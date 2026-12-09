@@ -66,8 +66,14 @@
         if(d>14.) continue;
         if(d>0.){color*=1.-.10*exp(-d*.20); continue;}
         if(uTransparency<.5) continue;
-        vec2 normal=normalAt(local,rect.zw,uRadii[i]);
         float depth=-d;
+        // Flat interiors have zero displacement and bezel illumination. Avoid
+        // redundant environment and normal work across most of each panel.
+        if(depth>=19.){
+          color=color*.9248+vec3(.00752,.01128,.01692);
+          break;
+        }
+        vec2 normal=normalAt(local,rect.zw,uRadii[i]);
         float bezel=1.-smoothstep(0.,19.,depth);
         float lens=sin(bezel*1.5707963);
         // Spatial displacement is strongest in the rolled bezel, zero centrally.
