@@ -1,3 +1,4 @@
+const journey=require('./journey-helpers');
 const {test,expect}=require('@playwright/test');
 const {decodePng,frameDifference}=require('./png-metrics');
 const fs=require('node:fs');
@@ -8,7 +9,7 @@ test.beforeEach(async({page})=>{
 });
 
 test('glass surfaces reveal the gradient and the dark PNG has clear margins',async({page})=>{
-  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');await journey.stage(page,'race');
   for(const theme of ['dark']){
     const glass=await page.locator('.selection-panel').evaluate(e=>{
       const s=getComputedStyle(e),layer=document.querySelector('.ambient');
@@ -40,7 +41,7 @@ test('glass surfaces reveal the gradient and the dark PNG has clear margins',asy
 
 test('moving light is visibly different within 1.25 seconds, including through the tiles',async({page},info)=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');await journey.stage(page,'race');
   await page.evaluate(()=>document.fonts.ready);
   fs.mkdirSync('artifacts/screenshots',{recursive:true});
   const results={};
@@ -63,7 +64,7 @@ test('moving light is visibly different within 1.25 seconds, including through t
 
 test('background motion pauses, persists and respects a changing reduced-motion preference',async({page})=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');await journey.stage(page,'race');
   const layer=page.locator('#glass-field');
   const before=await layer.getAttribute('data-time');
   await expect.poll(()=>layer.getAttribute('data-time')).not.toBe(before);
@@ -79,7 +80,7 @@ test('background motion pauses, persists and respects a changing reduced-motion 
   await page.waitForTimeout(180);expect(await layer.getAttribute('data-time')).toBe(reduced);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await expect(page.getByRole('button',{name:'Pause background motion',exact:true})).toBeEnabled();
-  await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
+  await journey.stage(page,'result');await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
   await page.locator('#snap').click();await expect(page.locator('#checkpoint-gap')).toHaveText('−0.011 s');
 });
 
@@ -96,7 +97,7 @@ function rimSamples(frame,box){
 
 test('the bezel relights when scrolled through a frozen environment',async({page},info)=>{
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');await journey.stage(page,'race');
   await expect(page.locator('html')).toHaveAttribute('data-glass','refractive');
   await page.evaluate(()=>document.fonts.ready);
   await page.getByRole('button',{name:'Pause background motion',exact:true}).click();
@@ -122,10 +123,10 @@ test('WebGL loss falls back safely and motion controls still work',async({page})
       return this.id==='glass-field'&&type==='webgl'?null:original.call(this,type,...args);
     };
   });
-  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');await journey.stage(page,'race');
   await expect(page.locator('html')).toHaveAttribute('data-glass','css');
   await expect(page.locator('#glass-field')).toBeHidden();
   await page.getByRole('button',{name:'Pause background motion',exact:true}).click();
   await expect(page.getByRole('button',{name:'Resume background motion',exact:true})).toBeVisible();
-  await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
+  await journey.stage(page,'result');await page.locator('#change').press('Home');await expect(page.locator('#checkpoint-gap')).toHaveText('+0.718 s');
 });

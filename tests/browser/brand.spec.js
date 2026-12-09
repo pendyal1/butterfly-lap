@@ -1,3 +1,4 @@
+const journey=require('./journey-helpers');
 const {test,expect}=require('@playwright/test');
 
 test.beforeEach(async({page})=>{
@@ -63,13 +64,13 @@ test('review controls, suggestions, evidence export and error feedback work',asy
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
   for(const id of ['method-button','method-inline']){
-    if(id==='method-inline')await page.locator('.evidence-details summary').click();
+    if(id==='method-inline')await journey.evidence(page);
     await page.locator('#'+id).click();await expect(page.getByRole('dialog')).toBeVisible();
     if(id==='method-button')await page.locator('#close-method').click();else await page.keyboard.press('Escape');
     await expect(page.getByRole('dialog')).not.toBeVisible();await expect(page.locator('#'+id)).toBeFocused();
   }
   const download=page.waitForEvent('download');await page.locator('#download').click();expect((await download).suggestedFilename()).toBe('what-if-analysis.json');
-  for(const mode of ['timing-mode','duration-mode']){await page.locator('#'+mode).click();await expect(page.locator('#'+mode)).toHaveAttribute('aria-pressed','true');}
+  await journey.stage(page,'question');for(const mode of ['timing-mode','duration-mode']){await page.locator('#'+mode).click();await expect(page.locator('#'+mode)).toHaveAttribute('aria-pressed','true');}
   for(const kind of ['duration','timing','robustness']){await page.locator('[data-prompt="'+kind+'"]').click();await expect(page.locator('#objective')).not.toHaveValue('');await expect(page.locator('#run')).toBeDisabled();}
   await page.route('**/api/interpret',route=>route.fulfill({status:503,json:{error:'Analysis temporarily unavailable. Please try again.'}}));
   await page.locator('#interpret').click();await expect(page.locator('#agent-status')).toContainText('temporarily unavailable');await expect(page.locator('#interpret')).toBeEnabled();

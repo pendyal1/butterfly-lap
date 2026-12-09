@@ -19,7 +19,7 @@ async function jsonRequest(url,body){
   const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   const data=await res.json();if(!res.ok)throw new Error(data.error||'Request could not complete.');return data;
 }
-function setBusy(value){state.busy=value;document.querySelector('.objective-panel').setAttribute('aria-busy',String(value));$('objective').disabled=value||!state.data;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;$('export-evidence').disabled=value||!state.result;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;for(const b of document.querySelectorAll('[data-rival]'))b.disabled=value;}
+function setBusy(value){state.busy=value;document.querySelector('.objective-panel').setAttribute('aria-busy',String(value));$('objective').disabled=value||!state.data;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;$('export-evidence').disabled=value||!state.result;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;for(const b of document.querySelectorAll('[data-rival]'))b.disabled=value;Journey.busy(value);}
 function setMode(mode,replacePrompt=true){
   const duration=mode==='duration';$('duration-mode').classList.toggle('active',duration);$('timing-mode').classList.toggle('active',!duration);
   $('duration-mode').setAttribute('aria-pressed',String(duration));$('timing-mode').setAttribute('aria-pressed',String(!duration));
@@ -28,11 +28,11 @@ function setMode(mode,replacePrompt=true){
 function showPlan(obj,reference){
   state.planObjective=obj;state.planValid=true;state.reference=reference;
   const duration=obj.tool==='search_pit_duration';setMode(duration?'duration':'timing',false);
-  $('plan-label').textContent=reference?'REFERENCE OBJECTIVE · READY TO EXPLORE':'VERTEX AI PLAN · REVIEW BEFORE SEARCH';
+  $('plan-label').textContent=reference?'PRESET OBJECTIVE · REVIEW BEFORE SEARCH':'AI INTERPRETATION · REVIEW BEFORE SEARCH';
   $('interpretation').textContent=`Find the smallest ${duration?'total pit-lane time saving':`pit-lap change from lap ${pitLap()}`} so ${driverName()} crosses the end of lap ${obj.horizon} at least ${obj.margin.toFixed(2)} s before ${rivalName()}. The rival’s observed actions stay fixed.`;
   $('plan-horizon').textContent=`End of lap ${obj.horizon}`;
   $('plan-bound').textContent=duration?`0–${obj.max_reduction.toFixed(2)} s saved`:`Laps ${obj.min_pit_lap}–${Math.min(obj.max_pit_lap,obj.horizon-1)}`;
-  $('run').textContent=reference?'Search reference & challenge':'Run agent’s search & critic';$('run').disabled=false;
+  $('run').textContent=reference?'Approve plan & run reference tools':'Approve plan & start search';$('run').disabled=false;$('plan').hidden=false;
 }
 function svgText(x,y,text,extra=''){return `<text x="${x}" y="${y}" fill="#a4b2b6" font-size="11" ${extra}>${safe(text)}</text>`;}
 function drawBranch(rows){
@@ -99,6 +99,7 @@ function updateExploration(rows,sensitivity){
   for(const d of [.5,1,1.5]){grid+=`<div class="row-label">${d.toFixed(1)}× degradation</div>`;for(const p of [-.5,0,.5]){const r=sensitivity.scenarios.find(s=>s.degradation===d&&s.compound_offset===p);grid+=`<div class="${r.achieves?'pass':'fail'}" title="${r.achieves?'Meets':'Does not meet'} the required modeled lead">${signed(r.gap)} s ${r.achieves?'✓':'·'}</div>`;}}
   $('sensitivity-grid').innerHTML=grid;
   $('observation-rows').innerHTML=rows.map(r=>{const o=state.data.observations.find(s=>s.lap===r.lap);return `<tr><td>${r.lap}</td><td>${o.leclerc.toFixed(3)}</td><td>${o.sainz.toFixed(3)}</td><td>${signed(r.observed_gap)}</td><td>${signed(r.modeled_gap)}</td></tr>`;}).join('');
+  $('challenge-context').textContent=`Reviewing ${state.objective.tool==='search_pit_duration'?state.change.toFixed(3)+' s saved':'pit lap '+state.change}. Return to the result to explore another intervention.`;
   drawBranch(rows);drawThreshold();drawGap();
 }
 function renderResult(result){
@@ -144,7 +145,7 @@ async function explore(){
   try{const data=await jsonRequest('/api/explore',{objective:obj,change});if(version!==state.exploreVersion)return;updateExploration(data.trajectory,data.sensitivity);}catch(e){if(version===state.exploreVersion)toast(e.message);}
 }
 async function run(){
-  if(state.busy)return;setBusy(true);++state.exploreVersion;
+  if(state.busy||!state.planValid)return;setBusy(true);++state.exploreVersion;Journey.searching();
   $('progress').hidden=false;$('progress').classList.remove('done','idle');$('progress-events').replaceChildren();$('candidate-rows').replaceChildren();$('candidate-details').hidden=true;$('progress-title').textContent='Running analytical tools';
   try{
     const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objective:state.planObjective,reference:state.reference})});
@@ -156,38 +157,47 @@ async function run(){
       else{const li=document.createElement('li');li.textContent=event.message;$('progress-events').append(li);if(event.stage==='search'&&event.trace){$('candidate-details').hidden=false;$('candidate-rows').innerHTML=event.trace.map(row=>`<tr><td>${state.planObjective.tool==='search_pit_duration'?Number(row.change).toFixed(3)+' s saved':'Pit lap '+row.change}</td><td>${signed(row.gap)} s</td><td>${row.achieves?'Met':'Not met'}</td></tr>`).join('');}}
     }}
     if(!completed)throw new Error('Analysis stream ended before a complete result.');
-    $('progress').classList.add('done');$('progress-title').textContent='Search complete · conclusion challenged';status(state.reference?'Reference tools completed. Gemini was not run.':'Agent analysis complete. Inspect the assumptions and critic.');
-  }catch(e){$('progress-title').textContent='Analysis could not complete';status(e.message,true);toast(e.message);}finally{setBusy(false);}
+    $('progress').classList.add('done');$('progress-title').textContent='Search complete · conclusion challenged';status(state.reference?'Reference tools completed. Gemini was not run.':'Agent analysis complete. Inspect the assumptions and critic.');Journey.complete();
+  }catch(e){$('progress-title').textContent='Analysis could not complete';status(e.message,true);toast(e.message);Journey.fail();}finally{setBusy(false);}
 }
 async function interpretObjective(){
-  if(state.busy)return;setBusy(true);status('Interpreting with Gemini on Vertex AI…');
+  if(state.busy)return;Journey.invalidate();setBusy(true);status('Interpreting with Gemini on Vertex AI…');
   try{const plan=await jsonRequest('/api/interpret',{prompt:$('objective').value,race:state.data.id});
     if(plan.data_audit){renderAudit(plan.data_audit);$('audit-badge').textContent='AI INSPECTED DATA';}
     if(!plan.supported){status(plan.reason,true);state.planValid=false;return;}
-    showPlan(plan.objective,false);$('interpretation').textContent=plan.interpretation;status('Review the interpreted objective, then run the search.');
+    showPlan(plan.objective,false);$('interpretation').textContent=plan.interpretation;status('Review the interpreted objective, then run the search.');Journey.plan();
   }catch(e){status(e.message,true);toast(e.message);}finally{setBusy(false);}
 }
-async function referenceMode(mode){
-  if(!state.data||state.busy||!state.data.audit.capabilities[mode==='duration'?'search_pit_duration':'search_pit_timing'].supported)return;setMode(mode);const obj={...state.data.default_objective,tool:mode==='duration'?'search_pit_duration':'search_pit_timing'};showPlan(obj,true);status('Reference objective selected. Run the tools or interpret your own request.');await run();
+function referenceMode(mode){
+  if(!state.data||state.busy||!state.data.audit.capabilities[mode==='duration'?'search_pit_duration':'search_pit_timing'].supported)return;
+  setMode(mode);state.planValid=false;$('run').disabled=true;Journey.invalidate();status('Intervention selected. Interpret your question or review the inspected default.');
 }
+$('use-reference-plan').addEventListener('click',()=>{
+  if(!state.data||state.busy)return;
+  const timing=$('timing-mode').getAttribute('aria-pressed')==='true';
+  showPlan({...state.data.default_objective,tool:timing?'search_pit_timing':'search_pit_duration'},true);
+  Journey.plan();
+});
 $('interpret').addEventListener('click',interpretObjective);$('run').addEventListener('click',run);
 $('duration-mode').addEventListener('click',()=>referenceMode('duration'));$('timing-mode').addEventListener('click',()=>referenceMode('timing'));
-for(const button of document.querySelectorAll('[data-prompt]'))button.addEventListener('click',()=>{const kind=button.dataset.prompt;$('objective').value=prompts[kind];state.planValid=false;$('run').disabled=true;setMode(kind==='duration'?'duration':'timing',false);status('Suggested request selected. Interpret it to create an agent plan.');});
-$('objective').addEventListener('input',()=>{state.planValid=false;status('Objective edited. Interpret it before running a new agent analysis.');$('run').disabled=true;});
+for(const button of document.querySelectorAll('[data-prompt]'))button.addEventListener('click',()=>{const kind=button.dataset.prompt;$('objective').value=prompts[kind];state.planValid=false;$('run').disabled=true;Journey.invalidate();setMode(kind==='duration'?'duration':'timing',false);status('Suggested request selected. Interpret it to create an agent plan.');});
+$('objective').addEventListener('input',()=>{state.planValid=false;Journey.invalidate();status('Objective edited. Interpret it before running a new agent analysis.');$('run').disabled=true;});
 $('change').addEventListener('input',()=>{clearTimeout(sliderTimer);sliderTimer=setTimeout(explore,65);});
 $('change').addEventListener('change',()=>{clearTimeout(sliderTimer);explore();});
 $('snap').addEventListener('click',()=>{if(state.result.minimum_change===null)return;$('change').value=state.result.minimum_change;explore();});
 for(const id of ['method-button','method-inline'])$(id).addEventListener('click',()=>$('method-dialog').showModal());$('close-method').addEventListener('click',()=>$('method-dialog').close());
 function downloadAnalysis(){if(!state.result||state.busy)return;const artifact={...state.result,explored_change:state.change,explored_trajectory:state.rows,explored_sensitivity:state.sensitivity,sources:state.data.sources};const url=URL.createObjectURL(new Blob([JSON.stringify(artifact,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='what-if-analysis.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-for(const id of ['download','export-evidence'])$(id).addEventListener('click',downloadAnalysis);
+for(const id of ['download','export-evidence','finish-experiment'])$(id).addEventListener('click',downloadAnalysis);
 $('trace-button').addEventListener('click',()=>{
-  if(!state.result){toast('Choose a race and eligible driver pair before inspecting a search.');return;}
-  if($('progress').hidden){
+  if(!Journey.hasResult&&!Journey.hasTrace)return;
+  if(!Journey.hasTrace){
     $('progress').hidden=false;$('progress').classList.add('idle');$('progress-title').textContent='No agent search has run for this selection';
-    const item=document.createElement('li');item.textContent='The visible preview uses Python only. Interpret an objective, review the plan, then run the search to inspect its tool calls.';$('progress-events').replaceChildren(item);
+    const item=document.createElement('li');item.textContent='This example result uses Python only. Edit the question, review the plan, then start a search to inspect its actual tool calls.';$('progress-events').replaceChildren(item);
   }
-  $('progress-title').focus({preventScroll:true});$('progress').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'start'});
+  Journey.openTrace();$('progress-title').focus({preventScroll:true});
 });
+document.addEventListener('journeystagechange',()=>{if(state.rows&&state.objective){drawBranch(state.rows);drawThreshold();drawGap();}});
+$('result-charts').addEventListener('toggle',()=>{if($('result-charts').open&&state.result){drawThreshold();drawGap();}});
 function renderAudit(audit){
   $('data-report').innerHTML=Object.entries(audit.capabilities).map(([tool,c])=>`<div class="audit-card ${c.supported?'':'blocked'}"><strong>${tool==='search_pit_duration'?'Pit duration':'Pit timing'} · ${c.supported?'available':'unavailable'}</strong>${c.supported?'Observed data passes this model’s prerequisites.':c.reasons.map(safe).join('<br>')}</div>`).join('')+`<div class="audit-meta">Source: ${safe(audit.provider)} · observed stop lap ${audit.pit_lap} · checkpoints ${audit.available_checkpoints.join(', ')||'none'}${audit.counts?` · clean laps ${audit.counts.pre_clean_laps} before / ${audit.counts.post_clean_laps} after · ${audit.counts.heldout_laps} held out`:''}<br>${audit.validation?.heldout_mae_seconds!==null&&audit.validation?.heldout_mae_seconds!==undefined?`Held-out clean-pace MAE: ${audit.validation.heldout_mae_seconds.toFixed(3)} s · not alternate-strategy accuracy.<br>`:''}${audit.source_sha256?`Snapshot SHA-256: ${safe(audit.source_sha256)}<br>`:''}${(audit.warnings||[]).map(safe).join(' ')}</div>`;
 }
@@ -198,12 +208,17 @@ function applyDataset(data,result){
   $('source-links').innerHTML=data.sources.map(s=>`<a href="${safe(s.url)}" target="_blank" rel="noreferrer">${safe(s.label)} ↗</a>`).join('');
   const v=data.validation,metric=x=>x===null||x===undefined?'unavailable':`${x.toFixed(3)} s`;
   $('validation-metrics').innerHTML=`<div><strong>${metric(v.baseline_max_error_seconds)}</strong><span>identity baseline error</span></div><div><strong>${metric(v.heldout_mae_seconds)}</strong><span>held-out lap MAE · ${v.heldout.length} laps</span></div><div><strong>${metric(v.heldout_max_absolute_error_seconds)}</strong><span>largest held-out error</span></div>`;
-  $('objective').value=prompts.duration;$('progress').hidden=true;$('plan').hidden=!result;document.querySelector('.analysis-column').hidden=!result;
+  $('objective').value=prompts.duration;$('progress').hidden=false;$('plan').hidden=!result;
   if(result){showPlan(result.objective,true);renderResult(result);$('objective').value=result.objective.tool==='search_pit_duration'?prompts.duration:prompts.timing;}
   else{state.planValid=false;status('This stop does not support either local model. Review the data report or choose another stop.');}
-  setBusy(false);$('interpret').disabled=!result;
+  state.planValid=false;Journey.select(data,!!result);setBusy(false);$('interpret').disabled=!result;
 }
 function syncSelectors(){
+  $('field-driver').hidden=!state.session&&!state.data;
+  $('field-pit-stop').hidden=!$('driver').value;
+  $('field-rival').hidden=!$('driver').value||!$('pit-stop').value||(!state.rivals&&!state.data);
+  $('data-details').hidden=!state.data?.audit;
+  $('replay-preview').hidden=!state.session||!$('driver').value;
   const locked=state.busy;
   $('season').disabled=locked;$('race').disabled=locked||!$('race').options.length;
   $('driver').disabled=locked||!state.session;$('pit-stop').disabled=locked||!$('pit-stop').value;
@@ -211,11 +226,12 @@ function syncSelectors(){
   for(const id of ['reference-case','load-session','inspect-case'])$(id).disabled=locked;
 }
 function clearSelection(message){
+  Journey.reset();
   state.data=null;state.result=null;state.objective=null;++state.exploreVersion;state.planValid=false;$('objective').disabled=true;$('objective').value='';$('objective').placeholder='Choose a race, driver and eligible rival to ask a precise what-if.';for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=true;
   for(const id of ['duration-mode','timing-mode','snap','run','interpret','export-evidence'])$(id).disabled=true;
-  $('plan').hidden=true;document.querySelector('.analysis-column').hidden=true;$('progress').hidden=true;$('audit-badge').textContent='AWAITING DATA';$('data-report').replaceChildren();$('data-status').textContent=message;
+  $('plan').hidden=true;$('progress').hidden=false;$('audit-badge').textContent='AWAITING DATA';$('data-report').replaceChildren();$('data-status').textContent=message;
 }
-function dataBusy(value){state.dataBusy=value;document.querySelector('.selection-panel').setAttribute('aria-busy',String(value));syncSelectors();}
+function dataBusy(value){state.dataBusy=value;Journey.loading(value);document.querySelector('.selection-panel').setAttribute('aria-busy',String(value));syncSelectors();}
 function resetDrivers(){state.session=null;state.rivals=null;$('driver').innerHTML='<option value="">Choose a driver</option>';$('pit-stop').innerHTML='<option value="">Choose a driver first</option>';$('rival').innerHTML='<option value="">Choose a driver first</option>';$('rival-choices').replaceChildren();$('blocked-drivers').hidden=true;}
 function updateStops(){const d=state.session?.drivers.find(d=>d.number===Number($('driver').value));$('pit-stop').innerHTML=(d?.stops||[]).map(n=>`<option value="${n}">Lap ${n}</option>`).join('')||'<option value="">No observed stop</option>';}
 function selection(){return {year:Number($('season').value),round:Number($('race').value),driver:Number($('driver').value),pit_lap:Number($('pit-stop').value)};}
@@ -262,7 +278,7 @@ async function chooseStop(){
 }
 async function restoreReference(){
   const version=++state.selectionVersion;++state.replayVersion;resetDrivers();Replay.clear('Frozen numerical benchmark. Select a historical race to load its recorded track replay.');dataBusy(true);
-  try{const [data,result]=await Promise.all([jsonRequest('/api/dataset'),jsonRequest('/api/reference')]);if(version!==state.selectionVersion)return;applyDataset(data,result);$('season').value='2023';$('race').innerHTML='<option value="">Choose another Grand Prix</option><option value="14" selected>Italian Grand Prix · 2023-09-03</option>';$('driver').innerHTML='<option value="16">Charles Leclerc</option>';$('rival').innerHTML='<option value="55">Carlos Sainz</option>';$('pit-stop').innerHTML='<option value="20">Lap 20</option>';$('data-status').textContent='Frozen Monza benchmark loaded. Use the season and Grand Prix selectors for historical replay and other drivers.';}
+  try{const [data,result]=await Promise.all([jsonRequest('/api/dataset'),jsonRequest('/api/reference')]);if(version!==state.selectionVersion)return;applyDataset(data,result);$('season').value='2023';$('race').innerHTML='<option value="">Choose another Grand Prix</option><option value="14" selected>Italian Grand Prix · 2023-09-03</option>';$('driver').innerHTML='<option value="16">Charles Leclerc</option>';$('rival').innerHTML='<option value="55">Carlos Sainz</option>';$('pit-stop').innerHTML='<option value="20">Lap 20</option>';$('data-status').textContent='Frozen Monza benchmark loaded. Use the season and Grand Prix selectors for historical replay and other drivers.';state.planValid=true;setBusy(false);Journey.preview();}
   catch(e){status(e.message,true);}finally{if(version===state.selectionVersion)dataBusy(false);}
 }
 state.replayVersion=0;state.rivals=null;
