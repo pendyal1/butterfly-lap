@@ -112,9 +112,9 @@ def dispatch(method, path, body=b'', identity='local'):
                         'notes':['Recorded car positions and running-order data are unavailable for this replay.']})
             finally:REPLAY_SLOTS.release()
         if path in ('/api/session','/api/case','/api/rivals'):
-            if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'You’ve reached the race-data loading limit. Please try again later.'})
-            if not DATA_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'Another race is loading. Please try again shortly.'})
+            if not DATA_SLOTS.acquire(blocking=False):return 429,'application/json',encoded({'error':'Another race is loading. This selection will load when it finishes.','code':'race_busy'})
             try:
+                if not allow(identity+':data',data=True):return 429,'application/json',encoded({'error':'You’ve reached the race-data loading limit. Please try again later.'})
                 session=cached_session(data.get('year'),data.get('round'))
                 if path=='/api/session':return 200,'application/json',encoded(session_summary(session))
                 if path=='/api/rivals':return 200,'application/json',encoded(eligible_rivals(session,data.get('driver'),data.get('pit_lap')))

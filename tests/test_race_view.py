@@ -129,3 +129,22 @@ class ReplayLoadingTests(unittest.TestCase):
         with patch('app.server.replay',side_effect=[ValueError('Invalid replay driver or pit lap.'),replay_fixture()]):
             self.assertEqual(dispatch('POST','/api/replay',self.body,'invalid')[0],422)
             self.assertEqual(dispatch('POST','/api/replay',self.body,'valid')[0],200)
+
+    def test_overlapping_race_lookup_is_retryable_without_spending_quota(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+        started,release=Event(),Event()
+        def load(*args):
+            started.set()
+            if not release.wait(3):raise RuntimeError('Test did not release the race lookup')
+            return fixture()
+        with patch('app.server.cached_session',side_effect=load),ThreadPoolExecutor(max_workers=1) as pool:
+            first=pool.submit(dispatch,'POST','/api/session',self.body,'race-test')
+            try:
+                self.assertTrue(started.wait(2))
+                status,_,body=dispatch('POST','/api/session',self.body,'race-test')
+                self.assertEqual(status,429);self.assertEqual(json.loads(body)['code'],'race_busy')
+                self.assertEqual(len(RATE['race-test:data']),1)
+            finally:release.set()
+            self.assertEqual(first.result(timeout=2)[0],200)
+            self.assertEqual(dispatch('POST','/api/session',self.body,'race-test')[0],200)

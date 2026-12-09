@@ -121,3 +121,26 @@ test('a failed comparison lookup does not clear an independently loaded replay',
   await expect(page.locator('#replay-status')).toContainText('Recorded pit stop');await expect(page.locator('#replay-play')).toBeEnabled();
   await expect(page.locator('#track-map circle')).toHaveCount(2);await expect(page.locator('#retry-replay')).toBeHidden();
 });
+
+test('rapid selections keep the latest analysis ready while an older comparison is loading',async({page})=>{
+  await page.route('**/api/session',async route=>{
+    const response=await route.fetch(),body=await response.json();body.drivers.find(d=>d.number===5).stops=[17,30];
+    await route.fulfill({response,json:body});
+  });
+  await selectRace(page,'?map=1');
+  let release,caseCalls=0,caseActive=false;const gate=new Promise(resolve=>release=resolve),rivalCalls=[];
+  await page.route('**/api/case',async route=>{
+    caseCalls++;
+    if(caseCalls===1){caseActive=true;await gate;caseActive=false;}
+    const response=await route.fetch();await route.fulfill({response});
+  });
+  await page.route('**/api/rivals',route=>{
+    rivalCalls.push(route.request().postDataJSON().pit_lap);
+    return caseActive?route.fulfill({status:429,json:{code:'race_busy',error:'Another race is loading.'}}):route.fallback();
+  });
+  await page.locator('#rival').selectOption('44');await expect.poll(()=>caseActive).toBe(true);
+  await page.locator('#pit-stop').selectOption('30');await page.locator('#pit-stop').selectOption('17');
+  expect(rivalCalls).toEqual([]);release();
+  await expect(page.locator('#data-status')).toContainText('Your preview is ready');await expect(page.locator('#minimum')).toHaveText('0.535');
+  await expect(page.locator('#replay-play')).toBeEnabled();expect(rivalCalls).toEqual([17]);expect(caseCalls).toBe(2);
+});

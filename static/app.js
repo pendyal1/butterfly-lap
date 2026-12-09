@@ -218,6 +218,23 @@ function clearSelection(message){
   $('plan').hidden=true;document.querySelector('.analysis-column').hidden=true;$('progress').hidden=true;$('audit-badge').textContent='CHOOSE A RACE';$('data-report').replaceChildren();$('data-status').textContent=message;
 }
 function dataBusy(value){state.dataBusy=value;document.querySelector('.selection-panel').setAttribute('aria-busy',String(value));syncSelectors();}
+let raceRequest=Promise.resolve();
+function requestRaceData(url,params,version){
+  const request=raceRequest.then(async()=>{
+    const deadline=Date.now()+90000;
+    while(version===state.selectionVersion){
+      try{return await jsonRequest(url,params);}
+      catch(error){
+        if(version!==state.selectionVersion)return null;
+        if(error.code!=='race_busy'||Date.now()>=deadline)throw error;
+        await new Promise(resolve=>setTimeout(resolve,1000));
+      }
+    }
+    return null;
+  });
+  raceRequest=request.catch(()=>{});
+  return request;
+}
 function resetDrivers(){state.session=null;state.rivals=null;$('driver').innerHTML='<option value="">Choose a driver</option>';$('pit-stop').innerHTML='<option value="">Choose a driver first</option>';$('rival').innerHTML='<option value="">Choose a driver first</option>';$('rival-choices').replaceChildren();$('blocked-drivers').hidden=true;}
 function updateStops(){const d=state.session?.drivers.find(d=>d.number===Number($('driver').value));$('pit-stop').innerHTML=(d?.stops||[]).map(n=>`<option value="${n}">Lap ${n}</option>`).join('')||'<option value="">No recorded pit stop</option>';}
 function selection(){return {year:Number($('season').value),round:Number($('race').value),driver:Number($('driver').value),pit_lap:Number($('pit-stop').value)};}
@@ -231,7 +248,7 @@ async function loadCalendar(){
 }
 async function loadSession(){
   const version=++state.selectionVersion;++state.replayVersion;clearSelection('Loading the race data. A race that hasn’t been loaded before can take a minute…');resetDrivers();Replay.clear();if(!$('race').value){syncSelectors();return;}dataBusy(true);
-  try{const data=await jsonRequest('/api/session',selection());if(version!==state.selectionVersion)return;state.session=data;$('replay-title').textContent=`${data.name} · ${data.year}`;
+  try{const data=await requestRaceData('/api/session',selection(),version);if(version!==state.selectionVersion)return;state.session=data;$('replay-title').textContent=`${data.name} · ${data.year}`;
     $('driver').innerHTML='<option value="">Choose your driver</option>'+data.drivers.map(d=>`<option value="${d.number}" ${!d.stops.length?'disabled':''}>${safe(d.name)} · ${safe(d.code)}${!d.stops.length?' · no recorded stop':''}</option>`).join('');
     $('data-status').textContent=`${data.name} · ${data.year} is ready. Choose your driver to see who you can compare with.`;
   }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;toast(e.message);}}
@@ -277,7 +294,7 @@ function retryReplay(){
 async function inspectPair(version=++state.selectionVersion){
   if(!state.session||!$('rival').value)return;
   clearSelection('Checking the data for these drivers…');dataBusy(true);markRival();
-  try{const data=await jsonRequest('/api/case',{...selection(),rival:Number($('rival').value)});if(version!==state.selectionVersion)return;
+  try{const data=await requestRaceData('/api/case',{...selection(),rival:Number($('rival').value)},version);if(version!==state.selectionVersion)return;
     applyDataset(data.dataset,data.result);$('data-status').textContent=data.result?'Your preview is ready. Ask a question below to run a new analysis.':'There isn’t enough usable data for this comparison. Check the race data below.';
   }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;toast(e.message);}}
   finally{if(version===state.selectionVersion)dataBusy(false);}
@@ -287,7 +304,7 @@ async function chooseStop(){
   if(!$('driver').value||!$('pit-stop').value){Replay.clear();syncSelectors();return;}dataBusy(true);const params=selection();$('replay-title').textContent=`${state.session.name} · lap ${params.pit_lap}`;
   // Recorded positions do not depend on whether the analytical pair is eligible.
   Replay.select(params.driver,null,[]);loadReplay(params,replayVersion);
-  try{const report=await jsonRequest('/api/rivals',params);if(version!==state.selectionVersion)return;renderRivals(report);markRival();
+  try{const report=await requestRaceData('/api/rivals',params,version);if(version!==state.selectionVersion)return;renderRivals(report);markRival();
     if(report.eligible.length){$('rival').value=String(report.recommended);await inspectPair(version);}
     else{$('data-status').textContent='No eligible comparison is available at this stop. You can watch the replay, check why other drivers are unavailable, or choose another stop.';status('Choose another stop with enough data to run an analysis.');}
   }catch(e){if(version===state.selectionVersion){$('data-status').textContent=e.message;toast(e.message);}}
