@@ -1,5 +1,14 @@
 # Verification notes
 
+## What if? service migration
+
+On **December 10, 2026, Eastern time**, the repository was renamed to [pendyal1/what-if](https://github.com/pendyal1/what-if). App commit [`e30a1bb`](https://github.com/pendyal1/what-if/commit/e30a1bbec549223dc113d8958e77e9dd89cf1347) was deployed from the Dockerfile as Cloud Run revision **`what-if-00001-8vl`**, receiving **100% of traffic**. The canonical app is [what-if-1027747864849.us-east1.run.app](https://what-if-1027747864849.us-east1.run.app/).
+
+The public health endpoint reports service `what-if`, model `gemini-3.8-flash` and Google Gen AI SDK `2.34.0`. A live Monza question completed Gemini planning, the numerical search, 400 scenario checks and AI critique. The duration result remained **0.729 seconds saved** and **0.011 seconds ahead**. The 3D display-car download from the renamed repository was checked against its pinned SHA-256 digest.
+
+[CI run 46](https://github.com/pendyal1/what-if/actions/runs/48614205530) passed **98 Python tests** with no skips, **30 desktop and 30 mobile browser tests**, the frontend build, rendering checks and live historical-source checks. The new live URL also loaded **20 cars** for Spain 2024, Leclerc, pit lap 47; Follow driver and Play/Pause worked. Earlier evidence below retains the service and revision names used at the time.
+
+
 ## Replay loading fix
 
 [CI run 45](https://github.com/pendyal1/what-if/actions/runs/48234928867) checked app commit [`0363504`](https://github.com/pendyal1/what-if/commit/0363504aacd990863d8e4149a8fa17fff92553f0) on **December 9, 2026, Eastern time**. All **98 Python tests** and **60 browser tests** passed, along with the frontend build, rendering and historical-source checks.

@@ -48,7 +48,7 @@ CI runs the full suite and saves screenshots, render checks, source reports and 
 
 ## Cloud Run
 
-The deployment targets service `what-if`, project `ieor-4570-f26-ap4839`, region `us-east1`. The app supports a Cloud Run HTTP function or the Docker container below. The console editor or the function command below can update it. For a normal source deployment, the repository also includes a Dockerfile that builds the frontend and runs `app.server`:
+The live app is service `what-if`, project `ieor-4570-f26-ap4839`, region `us-east1`: [open What if?](https://what-if-1027747864849.us-east1.run.app/). It is deployed from the repository Dockerfile, which builds the frontend and runs `app.server`. The optional function package below can also deploy the same app.
 
 ```bash
 gcloud run deploy what-if --source . \

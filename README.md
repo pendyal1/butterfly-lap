@@ -4,11 +4,11 @@ Pick an F1 race and test a different pit stop. How much time would a driver need
 
 Choose two drivers, ask your question, and the app finds the smallest change that meets your target. You can move the slider, compare the gaps and change the assumptions to see whether the answer holds up.
 
-[Try it](https://butterfly-lap-1027747864849.us-east1.run.app/) · [How the model works](docs/model.md) · [Setup and deployment](docs/development.md)
+[Try it](https://what-if-1027747864849.us-east1.run.app/) · [How the model works](docs/model.md) · [Setup and deployment](docs/development.md)
 
 ## Three tasks to try
 
-Start each task by opening [the app](https://butterfly-lap-1027747864849.us-east1.run.app/) and clicking **Try the Monza 2023 example**. These tasks use the same saved race data, so the numerical results are repeatable.
+Start each task by opening [the app](https://what-if-1027747864849.us-east1.run.app/) and clicking **Try the Monza 2023 example**. These tasks use the same saved race data, so the numerical results are repeatable.
 
 The example loads a preview without calling Gemini. Click **Review question**, then **Run analysis**, to use the planner and critic. If AI review is unavailable, the app labels the fallback.
 
@@ -143,6 +143,6 @@ The [verification notes](docs/browser-acceptance.md) link the run, source report
 
 ## Credits
 
-Historical data: [FastF1](https://docs.fastf1.dev/), [Jolpica](https://github.com/jolpica/jolpica-f1), [OpenF1](https://openf1.org/) and [F1Archive](https://f1archive.org/). Car model: [2026 Ferrari SF-26 by Dave Love SketchFab / Tyler_Dave](https://sketchfab.com/3d-models/2026-ferrari-sf-26-e5ca6cecdc42449283f4bed27360f2a7), CC BY 4.0. Track outlines: [Tomislav Bacinger](https://github.com/bacinger/f1-circuits), MIT. Full asset credits and design references are in [the app](https://butterfly-lap-1027747864849.us-east1.run.app/credits.html).
+Historical data: [FastF1](https://docs.fastf1.dev/), [Jolpica](https://github.com/jolpica/jolpica-f1), [OpenF1](https://openf1.org/) and [F1Archive](https://f1archive.org/). Car model: [2026 Ferrari SF-26 by Dave Love SketchFab / Tyler_Dave](https://sketchfab.com/3d-models/2026-ferrari-sf-26-e5ca6cecdc42449283f4bed27360f2a7), CC BY 4.0. Track outlines: [Tomislav Bacinger](https://github.com/bacinger/f1-circuits), MIT. Full asset credits and design references are in [the app](https://what-if-1027747864849.us-east1.run.app/credits.html).
 
 Independent fan project, with no affiliation with Formula 1 or the FIA. The code is [MIT licensed](LICENSE); data and asset licenses are covered in [NOTICE](NOTICE).
