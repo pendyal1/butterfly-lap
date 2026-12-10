@@ -65,7 +65,15 @@ For a new service, enable IAP and set its access policy in Cloud Run → Securit
 
 After deploying, check that the new revision is ready and receives traffic. Open the app signed out: it should redirect to Google sign-in, including for `/health` and API requests. Then sign in with a Columbia account and load the Monza example. `/health` is protected too, so an anonymous health request should not return the app's JSON. Cloud Run's container startup checks run separately from this browser authentication.
 
-The [manual GitHub deployment workflow](../.github/workflows/deploy.yml) targets the original project. It needs Workload Identity Federation and repository variables `WIF_PROVIDER`, `DEPLOY_SERVICE_ACCOUNT` and `RUNTIME_SERVICE_ACCOUNT`. It doesn't deploy automatically on pushes. Configure federation for the intended repository and branch before using it. For another project, also change the workflow's project and health URL.
+### Continuous deployment from GitHub
+
+The Cloud Build trigger `what-if-main` in `us-east1` uses [cloudbuild.yaml](../cloudbuild.yaml) for pushes to `main` in `pendyal1/what-if`. The GitHub repository must be connected to Cloud Build and the trigger enabled before pushes can deploy. It uses the project's existing build service account rather than a stored service-account key.
+
+Each build installs the Python dependencies and runs the unit suite, checks and builds the frontend, checks the 3D geometry, then builds and pushes a Docker image tagged with the Git commit SHA. Deployment targets only the existing `what-if` Cloud Run service. It retains the runtime identity and environment variables, enables IAP and prohibits unauthenticated access. Post-deployment checks verify readiness, the retained environment and identity, the absence of public invoker bindings, and the Google sign-in redirect. The IAP policy continues to control Columbia access.
+
+Use the Cloud Build trigger's build history to inspect deployments. The deployed revision has a `commit-sha` label to identify its source. A failed test or build stops before deployment. The separate GitHub validation workflow continues to run the broader browser and live-source suite.
+
+The [manual GitHub deployment workflow](../.github/workflows/deploy.yml) remains an optional recovery path. It needs Workload Identity Federation and repository variables `WIF_PROVIDER`, `DEPLOY_SERVICE_ACCOUNT` and `RUNTIME_SERVICE_ACCOUNT`; it is not the automatic deployment path. For another project, change the project, service, image repository, runtime identity and health URL in the build configuration, then configure a separate trigger.
 
 ### Console function source
 
