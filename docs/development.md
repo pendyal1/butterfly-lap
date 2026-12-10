@@ -67,9 +67,16 @@ After deploying, check that the new revision is ready and receives traffic. Open
 
 ### Continuous deployment from GitHub
 
-The Cloud Build trigger `what-if-main` in `us-east1` uses [cloudbuild.yaml](../cloudbuild.yaml) for pushes to `main` in `pendyal1/what-if`. The GitHub repository must be connected to Cloud Build and the trigger enabled before pushes can deploy. It uses the project's existing build service account rather than a stored service-account key.
+The Cloud Build trigger `what-if-main` in `us-east1` uses [cloudbuild.yaml](../cloudbuild.yaml) for pushes to `main` in `pendyal1/what-if`. The GitHub repository must be connected to Cloud Build and the trigger enabled before pushes can deploy. Configure the dedicated build identity `what-if-deployer@ieor-4570-f26-ap4839.iam.gserviceaccount.com` with the following grants before enabling the trigger. No service-account key is needed.
 
-Each build installs the Python dependencies and runs the unit suite, checks and builds the frontend, checks the 3D geometry, then builds and pushes a Docker image tagged with the Git commit SHA. Deployment targets only the existing `what-if` Cloud Run service. It retains the runtime identity and environment variables, enables IAP and prohibits unauthenticated access. Post-deployment checks verify readiness, the retained environment and identity, the absence of public invoker bindings, and the Google sign-in redirect. The IAP policy continues to control Columbia access.
+| Grant | Resource scope |
+| --- | --- |
+| Cloud Run Developer (`roles/run.developer`) | The existing `what-if` service in `us-east1` only |
+| Artifact Registry Writer (`roles/artifactregistry.writer`) | The dedicated Docker repository `what-if-deployments` in `us-east1` only |
+| Service Account User (`roles/iam.serviceAccountUser`) | Existing runtime identity `1027747864849-compute@developer.gserviceaccount.com` only |
+| Logs Writer (`roles/logging.logWriter`) | Project `ieor-4570-f26-ap4839` |
+
+Each build installs the Python dependencies and runs the unit suite, checks and builds the frontend, checks the 3D geometry, then builds and pushes a Docker image tagged with the Git commit SHA. Deployment updates only the image and source labels of the existing `what-if` Cloud Run service. It retains the runtime identity, environment variables, scaling and authentication settings. The build refuses to deploy if IAP is disabled or public access is present. Post-deployment checks verify readiness, the retained environment and identity, the absence of public invoker bindings, and the Google sign-in redirect. The IAP policy continues to control Columbia access; the build identity cannot edit that policy.
 
 Use the Cloud Build trigger's build history to inspect deployments. The deployed revision has a `commit-sha` label to identify its source. A failed test or build stops before deployment. The separate GitHub validation workflow continues to run the broader browser and live-source suite.
 

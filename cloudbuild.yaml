@@ -1,5 +1,6 @@
 # Trigger: what-if-main, GitHub pendyal1/what-if, branch ^main$, us-east1.
-# The trigger uses the project's existing build identity. No service-account keys.
+# Build identity: what-if-deployer@ieor-4570-f26-ap4839.iam.gserviceaccount.com.
+# Resource-scoped deployment permissions; no service-account keys.
 timeout: 1200s
 options:
   logging: CLOUD_LOGGING_ONLY
@@ -26,10 +27,10 @@ steps:
         npm run check:render
   - id: build-image
     name: gcr.io/cloud-builders/docker
-    args: [build, -t, 'us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/what-if:$COMMIT_SHA', .]
+    args: [build, -t, 'us-east1-docker.pkg.dev/$PROJECT_ID/what-if-deployments/what-if:$COMMIT_SHA', .]
   - id: push-image
     name: gcr.io/cloud-builders/docker
-    args: [push, 'us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/what-if:$COMMIT_SHA']
+    args: [push, 'us-east1-docker.pkg.dev/$PROJECT_ID/what-if-deployments/what-if:$COMMIT_SHA']
   - id: deploy-protected-service
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: bash
@@ -39,18 +40,18 @@ steps:
         test "$PROJECT_ID" = ieor-4570-f26-ap4839
         test "$BRANCH_NAME" = main
         gcloud run services describe what-if --project "$PROJECT_ID" --region us-east1 --format=json > /tmp/before.json
+        gcloud run services get-iam-policy what-if --project "$PROJECT_ID" --region us-east1 --format=json > /tmp/before-policy.json
         python3 - <<'PY'
         import json
         service = json.load(open('/tmp/before.json'))
         assert service['metadata']['annotations']['run.googleapis.com/iap-enabled'] == 'true', 'Expected the existing IAP-protected service'
         assert service['spec']['template']['spec']['serviceAccountName'] == '1027747864849-compute@developer.gserviceaccount.com', 'Runtime identity changed; review deployment configuration'
+        policy = json.load(open('/tmp/before-policy.json'))
+        assert not any(m in ('allUsers', 'allAuthenticatedUsers') for b in policy.get('bindings', []) for m in b.get('members', [])), 'Unexpected public access; review authentication before deployment'
         PY
-        gcloud run deploy what-if \
+        gcloud run services update what-if \
           --project "$PROJECT_ID" --region us-east1 \
-          --image "us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/what-if:$COMMIT_SHA" \
-          --service-account 1027747864849-compute@developer.gserviceaccount.com \
-          --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 \
-          --iap --no-allow-unauthenticated \
+          --image "us-east1-docker.pkg.dev/$PROJECT_ID/what-if-deployments/what-if:$COMMIT_SHA" \
           --update-labels "commit-sha=$COMMIT_SHA,managed-by=cloud-build" \
           --quiet
         gcloud run services describe what-if --project "$PROJECT_ID" --region us-east1 --format=json > /tmp/after.json
@@ -77,4 +78,4 @@ steps:
         print('Deployed successfully; existing environment and runtime identity retained; Google sign-in required.')
         PY
 images:
-  - 'us-east1-docker.pkg.dev/$PROJECT_ID/cloud-run-source-deploy/what-if:$COMMIT_SHA'
+  - 'us-east1-docker.pkg.dev/$PROJECT_ID/what-if-deployments/what-if:$COMMIT_SHA'
