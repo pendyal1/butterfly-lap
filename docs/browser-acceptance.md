@@ -2,7 +2,7 @@
 
 ## Replay loading fix
 
-[CI run 45](https://github.com/pendyal1/butterfly-lap/actions/runs/48234928867) checked app commit [`0363504`](https://github.com/pendyal1/butterfly-lap/commit/0363504aacd990863d8e4149a8fa17fff92553f0) on **December 9, 2026, Eastern time**. All **98 Python tests** and **60 browser tests** passed, along with the frontend build, rendering and historical-source checks.
+[CI run 45](https://github.com/pendyal1/what-if/actions/runs/48234928867) checked app commit [`0363504`](https://github.com/pendyal1/what-if/commit/0363504aacd990863d8e4149a8fa17fff92553f0) on **December 9, 2026, Eastern time**. All **98 Python tests** and **60 browser tests** passed, along with the frontend build, rendering and historical-source checks.
 
 New regression tests hold one replay request open while the user changes stops repeatedly. They check that only the latest queued stop loads and an old response cannot restore the wrong replay. Other tests cover automatic recovery from a busy replay slot, an explicit retry after a loading limit, and keeping the replay available when a comparison lookup fails. Server tests check overlapping requests, quota accounting and slot release after rejected requests.
 
@@ -16,7 +16,7 @@ The live check used **2024 Spain → Charles Leclerc → lap 47 → Carlos Sainz
 
 ## Dashboard and screenshot baseline
 
-[CI run 42](https://github.com/pendyal1/butterfly-lap/actions/runs/48228446772) checked app commit [`9dbbe9f`](https://github.com/pendyal1/butterfly-lap/commit/9dbbe9fc06d1d2f94b5291bf88c28466337bcc72). It finished on **December 8, 2026, Eastern time** (December 9 UTC). Every step passed.
+[CI run 42](https://github.com/pendyal1/what-if/actions/runs/48228446772) checked app commit [`9dbbe9f`](https://github.com/pendyal1/what-if/commit/9dbbe9fc06d1d2f94b5291bf88c28466337bcc72). It finished on **December 8, 2026, Eastern time** (December 9 UTC). Every step passed.
 
 | Check | Result |
 | --- | --- |
@@ -60,4 +60,4 @@ The original live acceptance ran on **November 30, 2026, Eastern time**, using t
 | Critic unavailable in that case | Explicit unavailable label and checklist fallback |
 | Unsupported weather / finishing-order request | Rejected, with search disabled |
 
-That run confirmed `gemini-3.8-flash` and Google Gen AI SDK `2.34.0`. Its [original CI run](https://github.com/pendyal1/butterfly-lap/actions/runs/46561139755) had 33 Python and 10 browser tests. Those counts describe that earlier version; they aren't the current suite totals.
+That run confirmed `gemini-3.8-flash` and Google Gen AI SDK `2.34.0`. Its [original CI run](https://github.com/pendyal1/what-if/actions/runs/46561139755) had 33 Python and 10 browser tests. Those counts describe that earlier version; they aren't the current suite totals.

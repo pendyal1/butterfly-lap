@@ -14,7 +14,7 @@ queries={**{f'{endpoint}{driver}':f'{endpoint}?session_key=9157&driver_number={d
 records=[]
 for filename,query in queries.items():
     url='https://api.openf1.org/v1/'+query
-    with urlopen(Request(url,headers={'User-Agent':'ButterflyLap/1.0 non-commercial research'}),timeout=30) as response:
+    with urlopen(Request(url,headers={'User-Agent':'WhatIf/1.0 non-commercial research'}),timeout=30) as response:
         rows=json.load(response)
     if not isinstance(rows,list) or not rows:raise ValueError('Missing dataset: '+filename)
     data=json.dumps(rows,separators=(',',':')).encode()+b'\n'

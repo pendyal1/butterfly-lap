@@ -1,11 +1,11 @@
-name: Deploy Butterfly Lap to Cloud Run
+name: Deploy What if? to Cloud Run
 on:
   workflow_dispatch:
 permissions:
   contents: read
   id-token: write
 concurrency:
-  group: butterfly-lap-production
+  group: what-if-production
   cancel-in-progress: false
 jobs:
   deploy:
@@ -37,7 +37,7 @@ jobs:
         env:
           RUNTIME_SERVICE_ACCOUNT: ${{ vars.RUNTIME_SERVICE_ACCOUNT }}
         run: |
-          gcloud run deploy butterfly-lap --source . --project ieor-4570-f26-ap4839 --region us-east1 --service-account "$RUNTIME_SERVICE_ACCOUNT" --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 --set-env-vars GOOGLE_CLOUD_PROJECT=ieor-4570-f26-ap4839,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash --quiet
+          gcloud run deploy what-if --source . --project ieor-4570-f26-ap4839 --region us-east1 --service-account "$RUNTIME_SERVICE_ACCOUNT" --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 --set-env-vars GOOGLE_CLOUD_PROJECT=ieor-4570-f26-ap4839,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash --quiet
       - name: Check public health
         run: |
-          curl --fail --retry 3 https://butterfly-lap-1027747864849.us-east1.run.app/health
+          curl --fail --retry 3 https://what-if-1027747864849.us-east1.run.app/health

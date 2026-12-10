@@ -20,7 +20,7 @@ from urllib.request import Request, urlopen
 
 SCHEMA = 2
 MAX_YEAR = datetime.now(timezone.utc).year
-CACHE_DIR = Path(os.environ.get('BUTTERFLY_DATA_CACHE', '/tmp/butterfly-lap-data-v1'))
+CACHE_DIR = Path(os.environ.get('WHAT_IF_DATA_CACHE', os.environ.get('BUTTERFLY_DATA_CACHE', '/tmp/what-if-data-v1')))
 INGEST_LOCK = threading.Lock()
 CASES = OrderedDict()
 CASE_LOCK = threading.Lock()
@@ -40,7 +40,7 @@ def fetch_json(url):
     if not url.startswith(('https://api.jolpi.ca/ergast/f1/', 'https://api.openf1.org/v1/', 'https://f1archive.org/api/v1/')):
         raise ValueError('Unsupported data provider.')
     try:
-        with urlopen(Request(url,headers={'User-Agent':'ButterflyLap/2.0 non-commercial research'}),timeout=25) as response:
+        with urlopen(Request(url,headers={'User-Agent':'WhatIf/2.0 non-commercial research'}),timeout=25) as response:
             raw=response.read(12_000_001)
         if len(raw)>12_000_000:raise DataUnavailable('Provider response exceeded the data limit.')
         return json.loads(raw)
@@ -211,7 +211,7 @@ def _session(year, round_number):
         try:
             import fastf1
             # Raw provider cache lives only for this ingestion; normalized sessions are bounded below.
-            with tempfile.TemporaryDirectory(prefix='butterfly-fastf1-') as raw_cache:
+            with tempfile.TemporaryDirectory(prefix='what-if-fastf1-') as raw_cache:
                 fastf1.Cache.enable_cache(raw_cache)
                 session=fastf1.get_session(year,round_number,'R')
                 session.load(laps=True,telemetry=False,weather=True,messages=True)

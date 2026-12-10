@@ -1,4 +1,4 @@
-/*! Butterfly Lap race scene. Three.js MIT; display car CC-BY-4.0 Dave Love SketchFab. */
+/*! What if? race scene. Three.js MIT; display car CC-BY-4.0 Dave Love SketchFab. */
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';

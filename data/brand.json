@@ -25,6 +25,6 @@
   "glass_scope": "Dark-only shared WebGL wallpaper and rounded-bezel optical material. Curved edges displace the same moving environment and receive position-dependent colored illumination. Muted F1 team colors crossfade over 18 seconds on 9/12-second traversals. Pause and reduced-motion preferences stop the clock; reduced transparency makes surfaces opaque. CSS frosted glass is the WebGL fallback. Original implementation; no reference artwork shipped.",
   "interface_scope": "Owner-approved mockup adapted to the existing analytical workflow, with real source geometry and no invented race scenery.",
   "ownership": "F1 logo and related marks belong to their respective owners. Independent fan project; no affiliation with Formula 1 or the FIA.",
-  "legacy": "The original butterfly-lap service, repository and internal data identifiers are retained. Previous brand SVGs are unused historical assets.",
+  "legacy": "The repository and deployment configuration use what-if. Previous brand SVGs are unused historical assets.",
   "theme": "dark only"
 }

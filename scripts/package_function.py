@@ -38,7 +38,7 @@ DIGEST = %r
 _blob = base64.b64decode(PAYLOAD)
 if hashlib.sha256(_blob).hexdigest() != DIGEST:
     raise RuntimeError('Application snapshot checksum mismatch')
-_tmp = tempfile.TemporaryDirectory(prefix='butterfly-lap-')
+_tmp = tempfile.TemporaryDirectory(prefix='what-if-')
 _root = Path(_tmp.name)
 for _name, _text in json.loads(gzip.decompress(_blob)).items():
     _path = (_root / _name).resolve()
@@ -55,7 +55,7 @@ sys.path.insert(0,str(_root))
 from app.server import dispatch, SECURITY
 
 @functions_framework.http
-def butterfly_lap(request):
+def what_if(request):
     status, kind, content = dispatch(request.method, request.full_path,
         request.get_data(cache=False), request.remote_addr or 'public')
     return Response(content, status=status, content_type=kind,

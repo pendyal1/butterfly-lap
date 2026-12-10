@@ -1,4 +1,4 @@
-name: Validate Butterfly Lap
+name: Validate What if?
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: butterfly-lap-browser-evidence
+          name: what-if-browser-evidence
           path: |
             artifacts/render-validation.json
             artifacts/source-validation

@@ -7,10 +7,10 @@ except ImportError:Flask=None
 @unittest.skipIf(Flask is None,'Flask is optional for the offline model suite')
 class FunctionAdapterTests(unittest.TestCase):
     def test_cloud_run_preserves_season_query_parameter(self):
-        from main import butterfly_lap
+        from main import what_if
         app=Flask(__name__)
         with app.test_request_context('/api/catalog?year=2018'),patch('app.server.dispatch',return_value=(200,'application/json',b'{}')) as dispatch:
-            response=butterfly_lap(request)
+            response=what_if(request)
             self.assertEqual(response.status_code,200)
             self.assertEqual(dispatch.call_args.args[1],'/api/catalog?year=2018')
 

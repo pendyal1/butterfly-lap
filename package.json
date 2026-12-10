@@ -1,11 +1,11 @@
 {
-  "name": "butterfly-lap",
+  "name": "what-if",
   "version": "1.0.0",
   "private": true,
   "description": "F1 pit-strategy analysis and recorded race replay",
   "scripts": {
     "test:browser": "playwright test --project=desktop && playwright test --project=mobile",
-    "build": "esbuild static/scene-engine.js --bundle --minify --format=iife --global-name=ButterflyScene --outfile=static/scene-engine.bundle.js --legal-comments=inline",
+    "build": "esbuild static/scene-engine.js --bundle --minify --format=iife --global-name=WhatIfScene --outfile=static/scene-engine.bundle.js --legal-comments=inline",
     "check:render": "node scripts/check_car_rendering.mjs"
   },
   "devDependencies": {

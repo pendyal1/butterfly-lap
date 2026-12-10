@@ -14,7 +14,7 @@ For natural-language questions and the critic, install `requirements.txt`, authe
 | `GOOGLE_CLOUD_LOCATION` | Vertex location; the deployed app uses `global`. |
 | `GEMINI_MODEL` | Model ID; the deployed app uses `gemini-3.8-flash`. |
 | `PORT` | Local HTTP port; defaults to `8080`. |
-| `BUTTERFLY_DATA_CACHE` | Historical data cache directory; defaults to `/tmp/butterfly-lap-data-v1`. |
+| `WHAT_IF_DATA_CACHE` | Historical data cache directory; defaults to `/tmp/what-if-data-v1`. |
 
 The server reads environment variables directly. It doesn't load a `.env` file. Google credentials stay on the server.
 
@@ -48,10 +48,10 @@ CI runs the full suite and saves screenshots, render checks, source reports and 
 
 ## Cloud Run
 
-The live app is service `butterfly-lap`, project `ieor-4570-f26-ap4839`, region `us-east1`. It runs as a Cloud Run HTTP function. The console editor or the function command below can update it. For a normal source deployment, the repository also includes a Dockerfile that builds the frontend and runs `app.server`:
+The deployment targets service `what-if`, project `ieor-4570-f26-ap4839`, region `us-east1`. The app supports a Cloud Run HTTP function or the Docker container below. The console editor or the function command below can update it. For a normal source deployment, the repository also includes a Dockerfile that builds the frontend and runs `app.server`:
 
 ```bash
-gcloud run deploy butterfly-lap --source . \
+gcloud run deploy what-if --source . \
   --project your-project-id --region us-east1 \
   --service-account your-runtime-service-account \
   --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 \
@@ -72,13 +72,13 @@ npm run build
 python scripts/package_function.py
 ```
 
-Use `artifacts/function/main.py` and `artifacts/function/requirements.txt`, Python 3.12 and entry point `butterfly_lap`. The generated loader embeds a checksummed source snapshot and expands it under `/tmp`. Binary fonts and PNGs are encoded separately so their bytes survive packaging.
+Use `artifacts/function/main.py` and `artifacts/function/requirements.txt`, Python 3.12 and entry point `what_if`. The generated loader embeds a checksummed source snapshot and expands it under `/tmp`. Binary fonts and PNGs are encoded separately so their bytes survive packaging.
 
 The same package can be deployed from a terminal authenticated to the project:
 
 ```bash
-gcloud run deploy butterfly-lap --source artifacts/function \
-  --function butterfly_lap --base-image python312 \
+gcloud run deploy what-if --source artifacts/function \
+  --function what_if --base-image python312 \
   --project your-project-id --region us-east1 \
   --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 \
   --update-env-vars GOOGLE_CLOUD_PROJECT=your-project-id,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash

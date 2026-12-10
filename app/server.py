@@ -77,7 +77,7 @@ def dispatch(method, path, body=b'', identity='local'):
                 sdk_version = importlib.metadata.version('google-genai')
             except importlib.metadata.PackageNotFoundError:
                 sdk_version = None
-            return 200, 'application/json', encoded({'status':'ok','service':'butterfly-lap','dataset':'2018-onward-v2','modeling':'pace-v1','replay':'recorded-v1','min_year':2018,'max_year':MAX_YEAR,'agent_model':MODEL,'google_genai_sdk':sdk_version})
+            return 200, 'application/json', encoded({'status':'ok','service':'what-if','dataset':'2018-onward-v2','modeling':'pace-v1','replay':'recorded-v1','min_year':2018,'max_year':MAX_YEAR,'agent_model':MODEL,'google_genai_sdk':sdk_version})
         if path == '/api/catalog':
             try:
                 year=int(query.get('year',['2023'])[0])
@@ -220,5 +220,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == '__main__':
     port = int(os.environ.get('PORT','8080'))
-    print(f'Butterfly Lap serving on http://127.0.0.1:{port}',flush=True)
+    print(f'What if? serving on http://127.0.0.1:{port}',flush=True)
     ThreadingHTTPServer(('0.0.0.0',port),Handler).serve_forever()

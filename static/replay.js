@@ -16,7 +16,7 @@ const Replay=(()=>{
     return {location:row.slice(1,3),heading};
   }
   function init(onSelect,onRetry=()=>{}){selectRival=onSelect;
-    try{if(new URLSearchParams(locationSearch()).has('map'))throw Error('Map requested');scene=window.ButterflyScene.create(el('scene-host'),pick,text=>{el('car-status').textContent=text;el('scene-host').dataset.model=text.startsWith('F1 cars')?'detailed':'simplified';});el('scene-host').dataset.renderer='webgl';}
+    try{if(new URLSearchParams(locationSearch()).has('map'))throw Error('Map requested');scene=window.WhatIfScene.create(el('scene-host'),pick,text=>{el('car-status').textContent=text;el('scene-host').dataset.model=text.startsWith('F1 cars')?'detailed':'simplified';});el('scene-host').dataset.renderer='webgl';}
     catch{fallback=true;el('scene-host').dataset.renderer='map';el('car-status').textContent='2D replay · 3D isn’t available on this device';}
     el('replay-play').addEventListener('click',()=>setPlaying(!playing));
     el('retry-replay').addEventListener('click',onRetry);
@@ -51,7 +51,7 @@ const Replay=(()=>{
     if(data.kind!=='recorded'){el('leaderboard-rows').innerHTML='<tr><td colspan="4">Running-order data is unavailable for this replay.</td></tr>';if(fallback)drawMap([]);return;}
     const rows=data.drivers.map(d=>{const c=asOf(data.classification?.[d.number],clock).row,l=location(data.positions?.[d.number],clock);return {...d,position:c?.[1]??null,gap:c?.[2]??'Unavailable',updated:c?.[0]??null,...l};}).sort((a,b)=>(a.position??999)-(b.position??999)||a.number-b.number);
     el('replay-time').value=clock;el('replay-clock').textContent=clockText(clock);const inPit=clock>=data.pit_entry&&clock<=data.pit_exit;
-    el('pit-state').textContent=clock<data.pit_entry?'APPROACHING PIT ENTRY':inPit?'IN THE PIT LANE':'BACK ON TRACK';el('pit-state').classList.toggle('in-pit',inPit);if((window.ButterflyScene?.routeHeight(data.pit_route,clock)||0)<-.2)el('pit-state').textContent='IN THE PIT EXIT TUNNEL';
+    el('pit-state').textContent=clock<data.pit_entry?'APPROACHING PIT ENTRY':inPit?'IN THE PIT LANE':'BACK ON TRACK';el('pit-state').classList.toggle('in-pit',inPit);if((window.WhatIfScene?.routeHeight(data.pit_route,clock)||0)<-.2)el('pit-state').textContent='IN THE PIT EXIT TUNNEL';
     el('replay-time').setAttribute('aria-valuetext',`${clockText(clock)}, ${el('pit-state').textContent.toLowerCase()}`);
     const selected=rows.find(d=>d.number===driver),comparison=rows.find(d=>d.number===rival);
     for(const [id,row]of [['selected-car',selected],['comparison-car',comparison]]){el(id).textContent=row?`${row.code} · ${row.team}`:'Choose an eligible rival';el(id).style.setProperty('--team',row?.color||'#97a9b5');}

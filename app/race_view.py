@@ -203,10 +203,10 @@ def car_asset():
     else:
         # Immutable public asset, pinned by commit AND content digest. No user URL.
         url=manifest['url']
-        if not re.fullmatch(r'https://raw\.githubusercontent\.com/pendyal1/butterfly-lap/[a-f0-9]{40}/static/assets/car\.glb\.gz',url):
+        if not re.fullmatch(r'https://raw\.githubusercontent\.com/pendyal1/what-if/[a-f0-9]{40}/static/assets/car\.glb\.gz',url):
             raise DataUnavailable('Invalid car asset manifest.')
         try:
-            with urlopen(Request(url,headers={'User-Agent':'ButterflyLap/3.0'}),timeout=20) as response:
+            with urlopen(Request(url,headers={'User-Agent':'WhatIf/3.0'}),timeout=20) as response:
                 raw=response.read(8_000_001)
         except Exception as exc:raise DataUnavailable('Display car unavailable; simplified cars remain usable.') from exc
     if len(raw)>8_000_000 or hashlib.sha256(raw).hexdigest()!=manifest['sha256']:
