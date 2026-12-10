@@ -6,6 +6,8 @@ Choose two drivers, ask your question, and the app finds the smallest change tha
 
 [Try it](https://what-if-1027747864849.us-east1.run.app/) · [How the model works](docs/model.md) · [Setup and deployment](docs/development.md)
 
+Sign in with your Columbia Google account (`columbia.edu`) to use the deployed app.
+
 ## Three tasks to try
 
 Start each task by opening [the app](https://what-if-1027747864849.us-east1.run.app/) and clicking **Try the Monza 2023 example**. These tasks use the same saved race data, so the numerical results are repeatable.

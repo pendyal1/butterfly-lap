@@ -55,10 +55,15 @@ gcloud run deploy what-if --source . \
   --project your-project-id --region us-east1 \
   --service-account your-runtime-service-account \
   --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 \
+  --iap --no-allow-unauthenticated \
   --set-env-vars GOOGLE_CLOUD_PROJECT=your-project-id,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash
 ```
 
-The runtime service account needs Vertex access. If the service should be public, grant `roles/run.invoker` to `allUsers` on that service. The current app uses service-scoped public invocation. After deploying, check the revision receiving traffic, open the app and request `/health`.
+The runtime service account needs Vertex access. The deployed app requires Columbia Google sign-in through Identity-Aware Proxy (IAP). Its IAP policy grants `roles/iap.httpsResourceAccessor` to `domain:columbia.edu`. The IAP service agent has `roles/run.invoker`; `allUsers` and `allAuthenticatedUsers` do not.
+
+For a new service, enable IAP and set its access policy in Cloud Run → Security → Edit policy. The `--iap` flag enables the sign-in gate; the domain policy decides who can enter. Keep both deployment flags above so later releases retain authentication.
+
+After deploying, check that the new revision is ready and receives traffic. Open the app signed out: it should redirect to Google sign-in, including for `/health` and API requests. Then sign in with a Columbia account and load the Monza example. `/health` is protected too, so an anonymous health request should not return the app's JSON. Cloud Run's container startup checks run separately from this browser authentication.
 
 The [manual GitHub deployment workflow](../.github/workflows/deploy.yml) targets the original project. It needs Workload Identity Federation and repository variables `WIF_PROVIDER`, `DEPLOY_SERVICE_ACCOUNT` and `RUNTIME_SERVICE_ACCOUNT`. It doesn't deploy automatically on pushes. Configure federation for the intended repository and branch before using it. For another project, also change the workflow's project and health URL.
 
@@ -81,6 +86,7 @@ gcloud run deploy what-if --source artifacts/function \
   --function what_if --base-image python312 \
   --project your-project-id --region us-east1 \
   --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 \
+  --iap --no-allow-unauthenticated \
   --update-env-vars GOOGLE_CLOUD_PROJECT=your-project-id,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash
 ```
 

@@ -37,7 +37,24 @@ jobs:
         env:
           RUNTIME_SERVICE_ACCOUNT: ${{ vars.RUNTIME_SERVICE_ACCOUNT }}
         run: |
-          gcloud run deploy what-if --source . --project ieor-4570-f26-ap4839 --region us-east1 --service-account "$RUNTIME_SERVICE_ACCOUNT" --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 --set-env-vars GOOGLE_CLOUD_PROJECT=ieor-4570-f26-ap4839,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash --quiet
-      - name: Check public health
+          gcloud run deploy what-if --source . --project ieor-4570-f26-ap4839 --region us-east1 --service-account "$RUNTIME_SERVICE_ACCOUNT" --min 0 --max 2 --concurrency 8 --cpu 1 --memory 512Mi --timeout 90 --iap --no-allow-unauthenticated --set-env-vars GOOGLE_CLOUD_PROJECT=ieor-4570-f26-ap4839,GOOGLE_CLOUD_LOCATION=global,GEMINI_MODEL=gemini-3.8-flash --quiet
+      - name: Check restricted service
         run: |
-          curl --fail --retry 3 https://what-if-1027747864849.us-east1.run.app/health
+          gcloud run services describe what-if --project ieor-4570-f26-ap4839 --region us-east1 --format=json > /tmp/what-if-service.json
+          python - <<'PYTHON'
+          import json
+          from pathlib import Path
+          service = json.loads(Path('/tmp/what-if-service.json').read_text())
+          assert service['metadata']['annotations']['run.googleapis.com/iap-enabled'] == 'true'
+          assert any(c['type'] == 'Ready' and c['status'] == 'True' for c in service['status']['conditions'])
+          PYTHON
+          curl --silent --show-error --dump-header /tmp/what-if-headers --output /dev/null https://what-if-1027747864849.us-east1.run.app/health
+          python - <<'PYTHON'
+          from pathlib import Path
+          from urllib.parse import urlparse
+          lines = Path('/tmp/what-if-headers').read_text().splitlines()
+          assert any(line.startswith('HTTP/') and line.split()[1] in ('302', '303') for line in lines)
+          location = next(line.split(':', 1)[1].strip() for line in lines if line.lower().startswith('location:'))
+          assert urlparse(location).hostname == 'accounts.google.com'
+          print('Service ready; IAP enabled; anonymous health request requires Google sign-in.')
+          PYTHON

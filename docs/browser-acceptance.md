@@ -1,10 +1,18 @@
 # Verification notes
 
+## Columbia sign-in
+
+On **December 10, 2026, Eastern time**, revision **`what-if-00002-zrb`** became ready and received **100% of traffic**. IAP is enabled. Its access policy grants `roles/iap.httpsResourceAccessor` to `domain:columbia.edu`. The service's only invoker binding is the IAP service agent; there is no `allUsers` or `allAuthenticatedUsers` binding.
+
+The live site showed Google's account chooser. Signing in with a Columbia account opened the dashboard, and the Monza example loaded its **0.729-second** saving and **0.011-second** lead through the protected API. Signed-out requests to the page, `/health` and `/api/catalog?year=2024` on both Cloud Run hostnames redirected to Google sign-in.
+
+The old `butterfly-lap` service is paused with manual scaling set to zero. Its health URL returned **503** when checked before this authentication change. The migration checks below describe the app before IAP was enabled.
+
 ## What if? service migration
 
 On **December 10, 2026, Eastern time**, the repository was renamed to [pendyal1/what-if](https://github.com/pendyal1/what-if). App commit [`e30a1bb`](https://github.com/pendyal1/what-if/commit/e30a1bbec549223dc113d8958e77e9dd89cf1347) was deployed from the Dockerfile as Cloud Run revision **`what-if-00001-8vl`**, receiving **100% of traffic**. The canonical app is [what-if-1027747864849.us-east1.run.app](https://what-if-1027747864849.us-east1.run.app/).
 
-The public health endpoint reports service `what-if`, model `gemini-3.8-flash` and Google Gen AI SDK `2.34.0`. A live Monza question completed Gemini planning, the numerical search, 400 scenario checks and AI critique. The duration result remained **0.729 seconds saved** and **0.011 seconds ahead**. The 3D display-car download from the renamed repository was checked against its pinned SHA-256 digest.
+Before IAP was enabled, the public health endpoint reported service `what-if`, model `gemini-3.8-flash` and Google Gen AI SDK `2.34.0`. A live Monza question completed Gemini planning, the numerical search, 400 scenario checks and AI critique. The duration result remained **0.729 seconds saved** and **0.011 seconds ahead**. The 3D display-car download from the renamed repository was checked against its pinned SHA-256 digest.
 
 [CI run 46](https://github.com/pendyal1/what-if/actions/runs/48614205530) passed **98 Python tests** with no skips, **30 desktop and 30 mobile browser tests**, the frontend build, rendering checks and live historical-source checks. The new live URL also loaded **20 cars** for Spain 2024, Leclerc, pit lap 47; Follow driver and Play/Pause worked. Earlier evidence below retains the service and revision names used at the time.
 
