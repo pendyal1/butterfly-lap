@@ -8,6 +8,8 @@ As a Formula 1 enthusiast, I want to test my theories about lap duration and lap
 
 ![Project architecture and data flow](docs/architecture.png)
 
+![Agent workflow: planner, modeling specialist, Python tools and independent critic](docs/agent-workflow.png)
+
 **Evaluation:**
 
 The results of this application are theoretical cases that haven’t been practically performed. And, due to the nature of the theories, it can’t be backtested on historical data. This makes the evaluation of the output difficult.

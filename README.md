@@ -81,6 +81,8 @@ Race calendars come from Jolpica. Timing, tyres and weather come from FastF1, wi
 
 The frontend uses vanilla JavaScript, SVG charts and Three.js. The backend is Python, with Gemini accessed through Vertex AI. The app runs on Cloud Run and doesn't need a database.
 
+![Agent workflow: planner, modeling specialist, Python tools and independent critic](docs/agent-workflow.png)
+
 ## Concepts used
 
 These three concepts span **Tools and Harnesses** and **Multi-Agent**.
