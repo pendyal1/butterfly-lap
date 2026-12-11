@@ -56,10 +56,18 @@ from app.server import dispatch, SECURITY
 
 @functions_framework.http
 def what_if(request):
-    status, kind, content = dispatch(request.method, request.full_path,
-        request.get_data(cache=False), request.remote_addr or 'public')
-    return Response(content, status=status, content_type=kind,
-        headers={**SECURITY, 'Cache-Control':'no-store'})
+    from app.identity import IdentityError, request_identity
+    from app.server import encoded
+    try:
+        identity=request_identity(request.headers, request.remote_addr or 'public') if request.method=='POST' else 'read-only'
+        status, kind, content = dispatch(request.method, request.full_path,
+            request.get_data(cache=False), identity)
+    except IdentityError as exc:
+        status, kind, content = exc.status, 'application/json', encoded({'error':str(exc),'code':'identity_unavailable'})
+    headers={**SECURITY, 'Cache-Control':'no-store'}
+    if status==429 and isinstance(content,bytes) and (retry:=json.loads(content).get('retry_after')):
+        headers['Retry-After']=str(retry)
+    return Response(content, status=status, content_type=kind, headers=headers)
 ''' % (encoded,digest)
 output=ROOT/'artifacts'/'function'
 output.mkdir(parents=True,exist_ok=True)
