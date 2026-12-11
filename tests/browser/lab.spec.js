@@ -37,6 +37,27 @@ test('unsupported objective cannot trigger analysis',async({page})=>{
   await expect(page.locator('#agent-status')).toContainText('Only Monza');await expect(page.locator('#run')).toBeDisabled();
 });
 
+test('review failure disables an older plan and shows quota recovery',async({page})=>{
+  await page.route('**/api/interpret',route=>route.fulfill({status:429,json:{error:'You’ve reached your AI request limit. Try again in 45 seconds. Preset analyses and sliders are still available.',code:'analysis_rate_limited',retry_after:45}}));
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await expect(page.locator('#run')).toBeEnabled();await page.locator('#interpret').click();
+  await expect(page.locator('#agent-status')).toContainText('45 seconds');
+  await expect(page.locator('#run')).toBeDisabled();
+  await expect(page.locator('#change')).toBeEnabled();
+  await page.locator('#timing-mode').click();
+  await expect(page.locator('#checkpoint-gap')).toHaveText('−0.589 s');
+});
+
+test('temporary analysis capacity automatically retries before running',async({page})=>{
+  let attempts=0;
+  await page.route('**/api/interpret',route=>++attempts===1?route.fulfill({status:429,json:{error:'Other analyses are running.',code:'analysis_busy',retry_after:1}}):route.fulfill({json:{supported:true,objective,interpretation:'Search the supported pit-lap change.'}}));
+  await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
+  await page.locator('#interpret').click();
+  await expect(page.locator('#agent-status')).toContainText('retry shortly');
+  await expect(page.locator('#plan-bound')).toHaveText('Laps 18–22');
+  await expect(page.locator('#run')).toBeEnabled();expect(attempts).toBe(2);
+});
+
 test('method dialog, validation and keyboard dismissal',async({page})=>{
   await page.goto('/?demo=1');await expect(page.locator('#minimum')).toHaveText('0.729');
   await page.getByRole('button',{name:'How it works',exact:true}).click();await expect(page.getByRole('dialog')).toBeVisible();

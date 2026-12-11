@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import math
 import importlib.metadata
 import mimetypes
 import os
@@ -27,36 +29,58 @@ CACHE = OrderedDict()
 GLOBAL_CALLS = deque()
 
 
-def allow(key, data=False):
+class RateLimited(Exception):
+    def __init__(self, scope, retry_after):
+        self.scope = scope
+        self.retry_after = max(1, math.ceil(retry_after))
+
+
+def reserve(key, data=False):
     now = time.monotonic()
     with LOCK:
-        # Bound cardinality. Cloud Run X-Forwarded-For is not trusted for auth or security.
-        if len(RATE) > 2000:
-            RATE.clear()
+        # Evict expired users, never erase active allowances when cardinality grows.
+        for old_key in list(RATE):
+            if not RATE[old_key] or RATE[old_key][-1] <= now - 600:
+                del RATE[old_key]
         q = RATE[key]
-        while q and q[0] < now - 600:
+        while q and q[0] <= now - 600:
             q.popleft()
-        while GLOBAL_CALLS and GLOBAL_CALLS[0] < now - 3600:
+        while GLOBAL_CALLS and GLOBAL_CALLS[0] <= now - 3600:
             GLOBAL_CALLS.popleft()
-        if len(q) >= (60 if data else 12) or (not data and len(GLOBAL_CALLS) >= 100):
-            return False
+        waits=[]
+        if len(q) >= (60 if data else 12):waits.append(('user',q[0]+600-now))
+        if not data and len(GLOBAL_CALLS) >= 100:waits.append(('service',GLOBAL_CALLS[0]+3600-now))
+        if waits:
+            scope,wait=max(waits,key=lambda item:item[1])
+            logging.warning('request_rate_limited scope=%s kind=%s retry_after=%s',scope,'data' if data else 'ai',math.ceil(wait))
+            raise RateLimited(scope,wait)
         q.append(now)
         if not data:GLOBAL_CALLS.append(now)
-        return True
 
 
-def cached(key, calculate):
+def allow(key, data=False):
+    try:reserve(key,data);return True
+    except RateLimited:return False
+
+
+def cache_get(key):
     with LOCK:
         hit = CACHE.get(key)
         if hit and hit[0] > time.monotonic() - 3600:
             CACHE.move_to_end(key)
             return hit[1]
-    answer = calculate()
+
+
+def cache_put(key, answer):
     with LOCK:
         CACHE[key] = (time.monotonic(), answer)
-        while len(CACHE) > 128:
-            CACHE.popitem(last=False)
+        while len(CACHE) > 128:CACHE.popitem(last=False)
     return answer
+
+
+def cached(key, calculate):
+    hit=cache_get(key)
+    return hit if hit is not None else cache_put(key,calculate())
 
 
 def encoded(data):
@@ -131,36 +155,59 @@ def dispatch(method, path, body=b'', identity='local'):
             points = trajectory(obj,change)
             answer = cached(('explore',obj,change),lambda:{'trajectory':points,'sensitivity':robustness(obj,change)})
             return 200,'application/json',encoded(answer)
-        if not allow(identity):
-            return 429,'application/json',encoded({'error':'You’ve reached the analysis limit. Please try again later. You can still explore the results with the sliders.'})
-        if not SLOTS.acquire(blocking=False):
-            return 429,'application/json',encoded({'error':'Other analyses are running. Please try again shortly.'})
         if path == '/api/interpret':
+            prompt = data.get('prompt')
+            if not isinstance(prompt,str) or not 8 <= len(prompt.strip()) <= 800:
+                raise ValueError('Write a question between 8 and 800 characters.')
+            case_id=data.get('race',VERSION)
+            if not isinstance(case_id,str) or len(case_id)>100:raise ValueError('Invalid race context.')
+            dataset(case_id)  # Validate before charging quota, including on cache hits.
+            key=('plan',case_id,prompt)
+            hit=cache_get(key)
+            if hit is not None:return 200,'application/json',encoded(hit)
+            if not SLOTS.acquire(blocking=False):
+                return 429,'application/json',encoded({'error':'Other analyses are running. Please try again shortly.','code':'analysis_busy','retry_after':2})
             try:
-                prompt = data.get('prompt')
-                if not isinstance(prompt,str) or not 8 <= len(prompt.strip()) <= 800:
-                    raise ValueError('Write a question between 8 and 800 characters.')
-                case_id=data.get('race',VERSION)
-                if not isinstance(case_id,str) or len(case_id)>100:raise ValueError('Invalid race context.')
-                answer = cached(('plan',case_id,prompt),lambda:interpret(prompt,case_id))
+                reserve(identity)
+                answer = cache_put(key,interpret(prompt,case_id))
                 return 200,'application/json',encoded(answer)
             finally:
                 SLOTS.release()
+        obj = Objective.parse(data.get('objective',{}))
+        # A full analysis of the same validated objective can reuse its AI review.
+        reference=data.get('reference') is True
+        key=('analysis',obj,reference)
+        hit=cache_get(key)
+        if hit is not None:
+            return 200,'text/event-stream',iter(hit)
+        if not SLOTS.acquire(blocking=False):
+            return 429,'application/json',encoded({'error':'Other analyses are running. Please try again shortly.','code':'analysis_busy','retry_after':2})
         try:
-            obj = Objective.parse(data.get('objective',{}))
+            if not reference:reserve(identity)
         except Exception:
             SLOTS.release()
             raise
         # Streaming keeps actual analytical tool progress visible.
         def events():
+            frames=[]
             try:
-                for event in run_analysis(obj.__dict__,reference=data.get('reference') is True):
-                    yield b'data: ' + encoded(event) + b'\n\n'
+                for event in run_analysis(obj.__dict__,reference=reference):
+                    frame=b'data: ' + encoded(event) + b'\n\n'
+                    frames.append(frame)
+                    if event['stage']=='complete' and (reference or not event['result']['critic'].get('unavailable')):
+                        cache_put(key,frames)
+                    yield frame
             except Exception:
                 yield b'data: ' + encoded({'stage':'error','message':'Couldn’t finish the analysis. Check the range you’re testing and try again.'}) + b'\n\n'
             finally:
                 SLOTS.release()
         return 200,'text/event-stream',events()
+    except RateLimited as exc:
+        seconds=exc.retry_after
+        message=(f'You’ve reached your AI request limit. Try again in {seconds} seconds.' if exc.scope=='user'
+                 else f'The app’s AI allowance is temporarily full. Try again in {seconds} seconds.')
+        return 429,'application/json',encoded({'error':message+' Preset analyses and sliders are still available.',
+            'code':'analysis_rate_limited','scope':exc.scope,'retry_after':seconds})
     except DataUnavailable as exc:
         return 503,'application/json',encoded({'error':str(exc),'data_available':False})
     except AgentUnavailable as exc:
@@ -190,11 +237,19 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             length = 4097
         payload = self.rfile.read(length) if 0 < length <= 4096 else b' ' * 4097 if length else b''
-        status,content_type,content = dispatch(self.command,self.path,payload,self.client_address[0])
+        from app.identity import request_identity, IdentityError
+        try:
+            identity=request_identity(self.headers,self.client_address[0]) if self.command=='POST' else 'read-only'
+            status,content_type,content = dispatch(self.command,self.path,payload,identity)
+        except IdentityError as exc:
+            status,content_type,content=exc.status,'application/json',encoded({'error':str(exc),'code':'identity_unavailable'})
         self.send_response(status)
         self.send_header('Content-Type',content_type + ('; charset=utf-8' if content_type.startswith('text/') else ''))
         for key,value in SECURITY.items():
             self.send_header(key,value)
+        if status==429 and isinstance(content,bytes):
+            retry=json.loads(content).get('retry_after')
+            if retry:self.send_header('Retry-After',str(retry))
         self.send_header('Cache-Control','public, max-age=300' if self.command=='GET' and self.path not in ('/health',) else 'no-store')
         if isinstance(content,bytes):
             self.send_header('Content-Length',str(len(content)))

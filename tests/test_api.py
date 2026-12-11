@@ -53,8 +53,61 @@ class ApiValidation(unittest.TestCase):
 
     def test_rate_limit(self):
         with patch('app.server.interpret',return_value={'supported':False,'reason':'test'}):
-            codes=[self.post('/api/interpret',{'prompt':'Test supported objective'})[0] for _ in range(13)]
+            codes=[self.post('/api/interpret',{'prompt':f'Test supported objective {i}'})[0] for i in range(13)]
         self.assertEqual(codes[-1],429)
+
+    def test_cached_plans_do_not_spend_allowance_or_block_at_limit(self):
+        with patch('app.server.interpret',return_value={'supported':False}) as fn:
+            for i in range(12):self.post('/api/interpret',{'prompt':f'Test supported objective {i}'})
+            for _ in range(20):
+                self.assertEqual(self.post('/api/interpret',{'prompt':'Test supported objective 0'})[0],200)
+        self.assertEqual(fn.call_count,12)
+        self.assertEqual(len(GLOBAL_CALLS),12)
+
+    def test_invalid_requests_and_busy_slots_do_not_spend_allowance(self):
+        from app.server import SLOTS
+        for _ in range(20):self.assertEqual(self.post('/api/interpret',{'prompt':'bad'})[0],422)
+        self.assertFalse(GLOBAL_CALLS)
+        self.assertFalse(RATE)
+        with patch('app.server.SLOTS') as slots:
+            slots.acquire.return_value=False
+            status,_,payload=self.post('/api/interpret',{'prompt':'Test supported objective'})
+        self.assertEqual(status,429)
+        self.assertEqual(json.loads(payload)['code'],'analysis_busy')
+        self.assertFalse(GLOBAL_CALLS)
+
+    def test_reference_workflows_do_not_spend_ai_allowance(self):
+        for _ in range(20):
+            self.assertEqual(self.post('/api/analyze',{'reference':True,'objective':{}})[0],200)
+        self.assertFalse(GLOBAL_CALLS)
+        self.assertFalse(RATE)
+
+    def test_rate_limit_reports_scope_and_exact_recovery(self):
+        with patch('app.server.time.monotonic',return_value=1000),patch('app.server.interpret',return_value={'supported':False}):
+            for i in range(12):self.post('/api/interpret',{'prompt':f'Test supported objective {i}'})
+            status,_,payload=self.post('/api/interpret',{'prompt':'A brand new question'})
+        self.assertEqual(status,429)
+        self.assertEqual(json.loads(payload)['scope'],'user')
+        self.assertEqual(json.loads(payload)['retry_after'],600)
+        with patch('app.server.time.monotonic',return_value=1600),patch('app.server.interpret',return_value={'supported':False}):
+            self.assertEqual(self.post('/api/interpret',{'prompt':'A brand new question'})[0],200)
+
+    def test_separate_users_and_global_budget(self):
+        from app.server import reserve, RateLimited
+        for _ in range(12):reserve('iap:user-one')
+        reserve('iap:user-two')
+        with self.assertRaises(RateLimited):reserve('iap:user-one')
+        for i in range(87):reserve(f'iap:other-{i}')
+        with self.assertRaises(RateLimited) as caught:reserve('iap:new-user')
+        self.assertEqual(caught.exception.scope,'service')
+
+    def test_successful_ai_analysis_is_cached_without_repeating_critic(self):
+        with patch('app.agent.challenge',return_value={'provider':'Vertex AI','assessment':'fragile','caveats':[]}) as critic:
+            first=self.post('/api/analyze',{'objective':{}})
+            second=self.post('/api/analyze',{'objective':{}})
+        self.assertEqual(first,second)
+        self.assertEqual(critic.call_count,1)
+        self.assertEqual(len(GLOBAL_CALLS),1)
 
     def test_plan_cache(self):
         with patch('app.server.interpret',return_value={'supported':False}) as fn:

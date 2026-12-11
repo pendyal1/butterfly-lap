@@ -15,8 +15,19 @@ function refreshPrompts(){const a=driverName(),b=rivalName(),o=state.data.defaul
 let toastTimer, sliderTimer;
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5000);}
 function status(message,error=false){$('agent-status').textContent=message;$('agent-status').classList.toggle('error',error);}
+async function capacityRequest(url,options){
+  for(let attempt=0;;attempt++){
+    const response=await fetch(url,options);
+    if(response.status!==429||attempt>=3)return response;
+    const error=await response.clone().json();
+    // Only retry a rejected admission: a streaming/accepted run is never replayed.
+    if(error.code!=='analysis_busy')return response;
+    status('Other analyses are finishing. Your request will retry shortly…');
+    await new Promise(resolve=>setTimeout(resolve,Math.min(3,Math.max(1,error.retry_after||2))*1000));
+  }
+}
 async function jsonRequest(url,body,signal){
-  const res=await fetch(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal});
+  const res=await capacityRequest(url,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined,signal});
   const data=await res.json();if(!res.ok)throw Object.assign(new Error(data.error||'Couldn’t complete the request. Please try again.'),{status:res.status,code:data.code,retryAfter:data.retry_after});return data;
 }
 function setBusy(value){state.busy=value;document.querySelector('.objective-panel').setAttribute('aria-busy',String(value));$('objective').disabled=value||!state.data;for(const id of ['interpret','duration-mode','timing-mode','change'])$(id).disabled=value;$('run').disabled=value||!state.planValid; if(state.data?.audit){$('duration-mode').disabled=value||!state.data.audit.capabilities.search_pit_duration.supported;$('timing-mode').disabled=value||!state.data.audit.capabilities.search_pit_timing.supported;} syncSelectors();$('snap').disabled=value||!state.result||state.result.minimum_change===null;$('export-evidence').disabled=value||!state.result;for(const b of document.querySelectorAll('[data-prompt]'))b.disabled=value||!state.data;for(const b of document.querySelectorAll('[data-rival]'))b.disabled=value;}
@@ -149,7 +160,7 @@ async function run(){
   if(state.busy)return;setBusy(true);++state.exploreVersion;
   $('progress').hidden=false;$('progress').classList.remove('done','idle');$('progress-events').replaceChildren();$('candidate-rows').replaceChildren();$('candidate-details').hidden=true;$('progress-title').textContent='Running the analysis…';
   try{
-    const res=await fetch('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objective:state.planObjective,reference:state.reference})});
+    const res=await capacityRequest('/api/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({objective:state.planObjective,reference:state.reference})});
     if(!res.ok){const error=await res.json();throw new Error(error.error);}
     const reader=res.body.getReader(),decoder=new TextDecoder();let buffer='',completed=false;
     while(true){const chunk=await reader.read();if(chunk.done)break;buffer+=decoder.decode(chunk.value,{stream:true});let boundary;while((boundary=buffer.indexOf('\n\n'))>=0){const block=buffer.slice(0,boundary);buffer=buffer.slice(boundary+2);if(!block.startsWith('data: '))continue;const event=JSON.parse(block.slice(6));
@@ -162,7 +173,7 @@ async function run(){
   }catch(e){$('progress-title').textContent='Couldn’t finish the analysis';status(e.message,true);toast(e.message);}finally{setBusy(false);}
 }
 async function interpretObjective(){
-  if(state.busy)return;setBusy(true);status('Checking your question against the available data…');
+  if(state.busy)return;state.planValid=false;setBusy(true);status('Checking your question against the available data…');
   try{const plan=await jsonRequest('/api/interpret',{prompt:$('objective').value,race:state.data.id});
     if(plan.data_audit){renderAudit(plan.data_audit);$('audit-badge').textContent='DATA CHECKED';}
     if(!plan.supported){status(plan.reason,true);state.planValid=false;return;}
