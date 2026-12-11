@@ -67,7 +67,7 @@ After deploying, check that the new revision is ready and receives traffic. Open
 
 ### Continuous deployment from GitHub
 
-The Cloud Build trigger `what-if-main` in `us-east1` uses [cloudbuild.yaml](../cloudbuild.yaml) for pushes to `main` in `pendyal1/what-if`. The GitHub repository must be connected to Cloud Build and the trigger enabled before pushes can deploy. Configure the dedicated build identity `what-if-deployer@ieor-4570-f26-ap4839.iam.gserviceaccount.com` with the following grants before enabling the trigger. No service-account key is needed.
+The Cloud Build trigger `what-if-main` in `us-east1` uses [cloudbuild.yaml](../cloudbuild.yaml) for pushes to `main` in `pendyal1/what-if`. The GitHub repository is connected and the trigger is enabled. [Open the trigger](https://console.cloud.google.com/cloud-build/triggers;region=us-east1/edit/28e845b1-2158-42b4-b53c-4fc5522ef41c?project=ieor-4570-f26-ap4839). The dedicated build identity `what-if-deployer@ieor-4570-f26-ap4839.iam.gserviceaccount.com` has the following resource-scoped grants. No service-account key is needed.
 
 | Grant | Resource scope |
 | --- | --- |
