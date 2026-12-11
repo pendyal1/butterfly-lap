@@ -1,0 +1,41 @@
+flowchart LR
+    subgraph DataSources["External APIs Connecting to Data Sources"]
+        Jolpica["Jolpica for Calendar Data"]
+        FastF1["FastF1 is the primary source for data"]
+        OpenF1["OpenF1 is a Fallback Source for years above 2023"]
+        F1Archive["F1Archive is a Fallback Source and for the Replay function "]
+    end
+
+    subgraph CloudRun["Cloud Run - Python"]
+        Calendar["Calendar Loader"]
+        Normalize["Data Loader and Normalizer"]
+        Replay["Replay Loader"]
+        Analysis["Analysis Engine and Working Memory"]
+    end
+
+    subgraph LocalCache["Cache"]
+        Temp[("Temporary Raw Cache")]
+        Session[("Session JSON Cache")]
+        Memory[("In Memory Cache for the models and sessions")]
+    end
+
+    subgraph Browser["Browser"]
+        UI["UI Viewer"]
+        State[("State of the Client")]
+        Export(["Experiment output file - what-if-analysis.json"])
+    end
+
+    Jolpica --> Calendar
+    FastF1 -->|1. Primary| Normalize
+    OpenF1 -->|2. Fallback| Normalize
+    F1Archive -->|3. Fallback| Normalize
+    F1Archive -->|Positions| Replay
+    Normalize <-->|Scratch| Temp
+    Normalize <-->|Read / Write| Session
+    Normalize --> Analysis
+    Analysis <--> Memory
+    Calendar -->|JSON| UI
+    Replay -->|JSON| UI
+    UI <-->|SSE / Requests| Analysis
+    UI --> State
+    State -->|Export| Export

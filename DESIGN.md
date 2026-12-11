@@ -6,53 +6,7 @@ As a Formula 1 enthusiast, I want to test my theories about lap duration and lap
 
 **Design:**
 
-```mermaid
-flowchart LR
-    subgraph External["External APIs"]
-        Jolpica["Jolpica<br/>(Calendar)"]
-        FastF1["FastF1<br/>(Primary)"]
-        OpenF1["OpenF1<br/>(Fallback ≥2023)"]
-        F1Archive["F1Archive<br/>(Fallback & Replay)"]
-    end
-
-    subgraph CloudRun["Cloud Run (Python)"]
-        Cal["Calendar Loader"]
-        Ingest["Data Loader &<br/>Normalizer"]
-        Replay["Replay Loader"]
-        Engine["Analysis Engine<br/>& Working Memory"]
-    end
-
-    subgraph LocalCache["Instance Cache"]
-        TmpRaw[("Temp Raw Cache")]
-        SessionDisk[("Session JSON<br/>(/tmp)")]
-        MemCache[("In-Memory Cache<br/>(Sessions, Models)")]
-    end
-
-    subgraph Client["Browser"]
-        UI["UI & Replay Viewer"]
-        State[("Client State")]
-        Export(["what-if-analysis.json"])
-    end
-
-    Jolpica --> Cal
-    FastF1 -->|1. Primary| Ingest
-    OpenF1 -->|2. Fallback| Ingest
-    F1Archive -->|3. Fallback| Ingest
-    F1Archive -->|Positions| Replay
-
-    Ingest <-->|Scratch| TmpRaw
-    Ingest <-->|Read / Write| SessionDisk
-    Ingest --> Engine
-    Engine <--> MemCache
-
-    Cal -->|JSON| UI
-    Replay -->|JSON| UI
-    UI <-->|SSE / Requests| Engine
-
-    UI --> State
-    State -->|Export| Export
-
-```
+![Project architecture and data flow](docs/architecture.png)
 
 **Evaluation:**
 
