@@ -7,53 +7,51 @@ As a Formula 1 enthusiast, I want to test my theories about lap duration and lap
 **Design:**
 
 ```mermaid
-flowchart TD
-    subgraph EXTERNAL["External sources - read only"]
-        J["Jolpica: race calendar"]
-        F["FastF1: historical race data"]
-        O["OpenF1: fallback for 2023 onward"]
-        A["F1Archive: fallback race data and recorded positions"]
+flowchart LR
+    subgraph External["External APIs"]
+        Jolpica["Jolpica<br/>(Calendar)"]
+        FastF1["FastF1<br/>(Primary)"]
+        OpenF1["OpenF1<br/>(Fallback ≥2023)"]
+        F1Archive["F1Archive<br/>(Fallback & Replay)"]
     end
 
-    subgraph BACKEND["Python backend - Cloud Run"]
-        CAL["Calendar loader"]
-        LOAD["Race-data loader and normalization"]
-        REPLAY["Recorded replay loader"]
-        ANALYSIS["Validation, analysis and exploration"]
-        WORK["Working memory: numerical results and evidence"]
+    subgraph CloudRun["Cloud Run (Python)"]
+        Cal["Calendar Loader"]
+        Ingest["Data Loader &<br/>Normalizer"]
+        Replay["Replay Loader"]
+        Engine["Analysis Engine<br/>& Working Memory"]
     end
 
-    subgraph CACHE["Instance-local caches - no application database"]
-        DISK["Ephemeral filesystem: normalized session JSON"]
-        RAW["Temporary FastF1 raw-data cache"]
-        MEM["Memory caches: sessions, pair contexts, plans, model fits and exploration"]
+    subgraph LocalCache["Instance Cache"]
+        TmpRaw[("Temp Raw Cache")]
+        SessionDisk[("Session JSON<br/>(/tmp)")]
+        MemCache[("In-Memory Cache<br/>(Sessions, Models)")]
     end
 
-    J -- "READ calendar" --> CAL
-    F -- "READ first" --> LOAD
-    O -- "READ if FastF1 fails and year is 2023 or later" --> LOAD
-    A -- "READ fallback historical data" --> LOAD
-    A -- "READ recorded car positions and running order" --> REPLAY
+    subgraph Client["Browser"]
+        UI["UI & Replay Viewer"]
+        State[("Client State")]
+        Export(["what-if-analysis.json"])
+    end
 
-    RAW -- "READ during ingestion" --> LOAD
-    LOAD -- "WRITE during ingestion; delete afterward" --> RAW
-    DISK -- "READ valid cached session" --> LOAD
-    LOAD -- "WRITE normalized session and provenance" --> DISK
+    Jolpica --> Cal
+    FastF1 -->|1. Primary| Ingest
+    OpenF1 -->|2. Fallback| Ingest
+    F1Archive -->|3. Fallback| Ingest
+    F1Archive -->|Positions| Replay
 
-    MEM -- "READ cached objects" --> ANALYSIS
-    ANALYSIS -- "WRITE reusable objects" --> MEM
-    LOAD --> ANALYSIS
-    ANALYSIS -- "WRITE computed evidence" --> WORK
-    WORK -- "READ for scenario checks and critique" --> ANALYSIS
+    Ingest <-->|Scratch| TmpRaw
+    Ingest <-->|Read / Write| SessionDisk
+    Ingest --> Engine
+    Engine <--> MemCache
 
-    CAL -- "Calendar JSON" --> UI["Browser: selections, charts and recorded replay"]
-    REPLAY -- "Recorded replay JSON" --> UI
-    ANALYSIS -- "Stream analysis events and result JSON" --> UI
-    UI -- "Requests and slider changes" --> ANALYSIS
+    Cal -->|JSON| UI
+    Replay -->|JSON| UI
+    UI <-->|SSE / Requests| Engine
 
-    UI -- "WRITE received results and explored state" --> STATE["Browser memory"]
-    STATE -- "READ when Download analysis is clicked" --> BLOB["Browser: JSON.stringify and Blob"]
-    BLOB -- "WRITE download to user device" --> FILE["what-if-analysis.json"]
+    UI --> State
+    State -->|Export| Export
+
 ```
 
 **Evaluation:**
