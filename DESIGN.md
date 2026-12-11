@@ -6,7 +6,7 @@ As a Formula 1 enthusiast, I want to test my theories about lap duration and lap
 
 **Design:**
 
-![Project architecture and data flow](docs/architecture.png)
+![Project architecture: data sources, Cloud Run, instance caches and browser](docs/architecture.png)
 
 ![Agent workflow: planner, modeling specialist, Python tools and independent critic](docs/agent-workflow.png)
 
