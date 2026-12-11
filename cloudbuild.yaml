@@ -39,11 +39,11 @@ steps:
       - |
         test "$PROJECT_ID" = ieor-4570-f26-ap4839
         test "$BRANCH_NAME" = main
-        WHAT_IF_PYTHON="$(gcloud info --format='value(basic.python_location)')"
-        test -x "$WHAT_IF_PYTHON"
+        WHAT_IF_PYTHON="$$(gcloud info --format='value(basic.python_location)')"
+        test -x "$$WHAT_IF_PYTHON"
         gcloud run services describe what-if --project "$PROJECT_ID" --region us-east1 --format=json > /tmp/before.json
         gcloud run services get-iam-policy what-if --project "$PROJECT_ID" --region us-east1 --format=json > /tmp/before-policy.json
-        "$WHAT_IF_PYTHON" - <<'PY'
+        "$$WHAT_IF_PYTHON" - <<'PY'
         import json
         service = json.load(open('/tmp/before.json'))
         assert service['metadata']['annotations']['run.googleapis.com/iap-enabled'] == 'true', 'Expected the existing IAP-protected service'
@@ -58,7 +58,7 @@ steps:
           --quiet
         gcloud run services describe what-if --project "$PROJECT_ID" --region us-east1 --format=json > /tmp/after.json
         gcloud run services get-iam-policy what-if --project "$PROJECT_ID" --region us-east1 --format=json > /tmp/policy.json
-        "$WHAT_IF_PYTHON" - <<'PY'
+        "$$WHAT_IF_PYTHON" - <<'PY'
         import json
         before = json.load(open('/tmp/before.json'))
         after = json.load(open('/tmp/after.json'))
@@ -70,7 +70,7 @@ steps:
         assert not any(m in ('allUsers', 'allAuthenticatedUsers') for b in policy.get('bindings', []) for m in b.get('members', [])), 'Unexpected public access'
         PY
         curl --silent --show-error --dump-header /tmp/headers --output /dev/null https://what-if-1027747864849.us-east1.run.app/health
-        "$WHAT_IF_PYTHON" - <<'PY'
+        "$$WHAT_IF_PYTHON" - <<'PY'
         from pathlib import Path
         from urllib.parse import urlparse
         lines = Path('/tmp/headers').read_text().splitlines()
